@@ -134,20 +134,20 @@ func _create_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	var palette := {
-		"market":Color("#a2b9b0"),
-		"civic":Color("#adc3bc"),
-		"campus":Color("#b9c4b0")
+		"market":Color("#789893"),
+		"civic":Color("#859fa0"),
+		"campus":Color("#8a9b88")
 	}
 	environment.background_color = palette.get(hub_id,Color("#a2b9b0"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#d2d0b9")
-	environment.ambient_light_energy = 0.76
+	environment.ambient_light_energy = 0.48
 	sky.environment = environment
 	add_child(sky)
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-53, -25, 0)
-	sun.light_energy = 1.1
+	sun.light_energy = 0.76
 	sun.light_color = Color("#ffebce")
 	sun.shadow_enabled = true
 	add_child(sun)
@@ -419,8 +419,8 @@ func _create_camera() -> void:
 	camera.size = clampf(float(_saved_hub_state().get("zoom",22.0)), 11.0, 34.0)
 	if current_space != "outdoor" and not _saved_hub_state().has("zoom"):
 		camera.size = 13.5
-	camera.position = Vector3(0, 15, 18)
-	camera.rotation_degrees = Vector3(-40, 0, 0)
+	camera.position = Vector3(0, 15, 25)
+	camera.rotation_degrees = Vector3(-31, 0, 0)
 	camera.current = true
 	camera_pivot.add_child(camera)
 
@@ -433,6 +433,16 @@ func _create_hud() -> void:
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(canvas)
+	# Real screenshot QA showed pale buildings behind white status text.
+	# A readable dark glass header is UI, not an imported image.
+	var header_back := ColorRect.new()
+	header_back.name = "LegibleStatusBackdrop"
+	header_back.color = Color(0.055,0.12,0.115,0.92)
+	header_back.anchor_right = 1.0
+	header_back.offset_top = 0
+	header_back.offset_bottom = 123.0
+	header_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(header_back)
 	var title := Label.new()
 	title.position = Vector2(24, 19)
 	title.add_theme_font_size_override("font_size", 25)
