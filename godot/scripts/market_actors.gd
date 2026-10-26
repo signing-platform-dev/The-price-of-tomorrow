@@ -1,7 +1,7 @@
 extends Node3D
 class_name MarketActors
-## Stage 4: deterministic daypart duties and Godot navigation-mesh guided
-## market pedestrians. Canonical life/relationships still live in LifeState.
+## Stage 6: navmesh actors with original, readable geometric movement
+## animation. No imported motion clips, mesh rigging, or 3rd-party assets.
 
 var actors: Array[Dictionary] = []
 var t := 0.0
@@ -48,6 +48,9 @@ func set_shift(next_shift: int) -> void:
 	shift_index = clampi(next_shift,0,SHIFTS.size()-1)
 	for actor in actors:
 		actor["on_duty"] = shift_index < 2 or str(actor.get("kind","")) == "person"
+		var appearance: Node3D = actor.get("node")
+		if is_instance_valid(appearance):
+			appearance.visible = bool(actor["on_duty"])
 		# Keep all NPCs in their canonical *weekly* district, but assign
 		# deterministic local walking destinations by daypart within the market.
 		var start: Vector3 = actor["origin"]
@@ -123,16 +126,19 @@ func advance(delta: float) -> void:
 		if not is_instance_valid(actor_node):
 			continue
 		if str(actor.get("kind","")) != "person" or nav == null or not nav.nav_ready():
+			FigureMotion.animate(actor_node,t,false)
 			continue
 		var target: Vector3 = actor.get("goal",actor["origin"])
 		if actor_node.position.distance_to(target) <= 0.18:
 			actor["route_status"] = "arrived"
+			FigureMotion.animate(actor_node,t,false)
 			continue
 		var planned: PackedVector3Array = actor["path"]
 		if planned.is_empty():
 			planned = nav.route(actor_node.position,target)
 			if not nav.valid_path(planned):
 				actor["route_status"] = "blocked"
+				FigureMotion.animate(actor_node,t,false)
 				continue
 			actor["path"] = planned
 			actor["path_index"] = 1
@@ -140,6 +146,7 @@ func advance(delta: float) -> void:
 		var path_idx: int = int(actor["path_index"])
 		if path_idx >= planned.size():
 			actor["route_status"] = "arrived"
+			FigureMotion.animate(actor_node,t,false)
 			continue
 		var dest: Vector3 = planned[path_idx]
 		dest.y = actor_node.position.y
@@ -153,6 +160,7 @@ func advance(delta: float) -> void:
 		actor_node.position = updated
 		if displacement.length_squared() > 0.00005:
 			actor_node.rotation.y = atan2(-displacement.x,-displacement.z)
+		FigureMotion.animate(actor_node,t,true)
 
 func moving_count() -> int:
 	var tally := 0
@@ -201,7 +209,7 @@ func _capsule(radius: float, height: float) -> CapsuleMesh:
 
 func _part(parent: Node3D, title: String, mesh: Mesh, pos: Vector3, color: Color) -> void:
 	var visual := MeshInstance3D.new()
-	visual.name = title
+	visual.name = title + "_" + str(parent.get_child_count())
 	visual.mesh = mesh
 	visual.position = pos
 	var material := StandardMaterial3D.new()
