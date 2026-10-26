@@ -65,6 +65,19 @@ func _render_review() -> void:
 	if not await _capture("articulated_character_closeup"):
 		_fail("Visible character art review frame missing or blank.")
 		return
+	# One deliberate camera-angle product shot of the *real* Godot art rig.
+	# Distinguish this from the normal game camera, which remains oblique.
+	world.camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	world.camera.fov = 47.0
+	world.camera.position = Vector3(0,1.85,-3.5)
+	world.camera.look_at(world.explorer.global_position+Vector3(0,1.10,0),Vector3.UP)
+	await _stable_frame()
+	if not await _capture("articulated_character_portrait"):
+		_fail("Front-facing Godot character render was missing or blank.")
+		return
+	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	world.camera.position = Vector3(0,15,25)
+	world.camera.rotation_degrees = Vector3(-31,0,0)
 	world.camera.size = 26.0
 	if not world.call("enter_room","cooperative"):
 		_fail("Cannot capture physical market cooperative interior.")
@@ -93,6 +106,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE8 RENDERED REVIEW PASS: three actual images and a runner-labelled metrics.json")
+	print("STAGE8 RENDERED REVIEW PASS: four actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
