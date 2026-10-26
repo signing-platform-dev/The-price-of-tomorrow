@@ -47,3 +47,10 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/market_actors.gd` draws simple original humanoid visual stand-ins from built-in Godot CapsuleMesh, BoxMesh, SphereMesh and Label3D. No downloaded third-party art, real-person likenesses, voice clips, brand marks, photos or commercial character packs were included.
 - Story-NPC names come from the game's existing original `data/world.json`, and public location schedules from `data/simulation.json`.
 - Replacing actor proxies with production-quality licensed meshes, animated rigs, diverse original clothing and authentic local environments requires a separate licensing and cultural review process.
+
+## 3D Stage 4 — procedural navigation and scripted society (October 26, 2026)
+
+- `godot/scripts/market_navigation.gd`: original code creating Godot NavigationMesh polygons and obstruction exclusions. No external 3D assets or geographical imagery.
+- `godot/scripts/market_actors.gd`: existing original primitive NPC proxies with programmed waypoints. No imported models, audio or animation libraries.
+- `godot/scripts/life_state.gd`: original fictional social/economic event rules for the established NPC cast; fictional market, not a verified Ghanaian streetscape.
+- Artistic, technical and cultural review remain prerequisites to a commercial visual release.
