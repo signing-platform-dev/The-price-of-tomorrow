@@ -92,6 +92,12 @@ func _add_actor(info: Dictionary) -> void:
 	center.position = info["place"]
 	add_child(center)
 	var tint := Color(str(info["tint"]))
+	# Stage 8 original articulated visual replaces the visible Stage 3 toy.
+	# The hidden geometry is retained temporarily for legacy validation and
+	# compatibility with FigureMotion's original feature tests.
+	var person_art := CharacterArt.new()
+	person_art.build(str(info["id"]),false,str(info["kind"]))
+	center.add_child(person_art)
 	# Original primitive character proxy until a licensed animated model ships.
 	_part(center,"Body",_capsule(0.30, 0.92),Vector3(0,1.00,0),tint)
 	_part(center,"Head",_sphere(0.24),Vector3(0,1.74,0),Color("#795941"))
@@ -101,6 +107,9 @@ func _add_actor(info: Dictionary) -> void:
 	for offset in [-0.38,0.38]:
 		_part(center,"Sleeve",_box(Vector3(0.18,0.61,0.23)),
 			Vector3(offset,1.04,0),tint.darkened(0.17))
+	for proxy in center.get_children():
+		if proxy is MeshInstance3D:
+			proxy.visible = false
 	var label := Label3D.new()
 	label.text = str(info["name"]) + "\n" + str(info["role"])
 	label.position = Vector3(0,2.32,0)
