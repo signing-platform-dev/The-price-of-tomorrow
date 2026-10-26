@@ -724,6 +724,20 @@ func _render_actor_dialogue() -> void:
 		actions = ["apply_market_job","take_market_shift"]
 		_dialogue_label("Current job: " + str(life.s["finance"].get("job_id","none")) +
 			". Employment and wages use the existing economy. An application may be rejected.")
+	elif kind == "civic":
+		actions = ["canvass","petition"]
+		_dialogue_label("Petition supporters: %d. Completed filings: %d. Every filing uses time and money." % [
+			int(life.s["street"]["civic"]["supporters"]),
+			int(life.s["street"]["civic"]["petitions"])])
+	elif kind == "civic_job":
+		actions = ["apply_civic_job","take_civic_shift"]
+		_dialogue_label("Municipal employment requires experience and contacts. Applications may fail.")
+	elif kind == "education":
+		actions = ["learn"]
+		_dialogue_label("Evening classes cost NC 100 and two time. Career qualifications matter.")
+	elif kind == "accounts_job":
+		actions = ["apply_accounts_job","take_accounts_shift"]
+		_dialogue_label("Clerical posts require education and experience; wages are earned through actual shifts.")
 	elif kind == "person":
 		actions = ["listen","request","challenge"]
 		var id: String = str(selected_actor.get("npc_id",""))
@@ -735,11 +749,17 @@ func _render_actor_dialogue() -> void:
 	for action in actions:
 		var label_text := _action_display(action)
 		var reason := ""
-		if ["buy_basic","buy_quality","sell","join_coop"].has(action):
+		if ["buy_basic","buy_quality","sell","join_coop","canvass","petition"].has(action):
 			reason = life.street_availability(action)
 		elif action == "take_market_shift":
 			if str(life.s["finance"].get("job_id","")) != "market_assistant":
 				reason = "Not employed as a market assistant."
+		elif ["take_civic_shift","take_accounts_shift"].has(action):
+			var needed: String = "civic_officer" if action == "take_civic_shift" else "accounts_clerk"
+			if str(life.s["finance"].get("job_id","")) != needed:
+				reason = "Not employed in this position."
+		elif action == "learn" and (int(life.s["focus"]) < 2 or not life.can_afford({"money":100})):
+			reason = "Need two time units and NC 100."
 		elif kind == "person":
 			var npc_id := str(selected_actor.get("npc_id",""))
 			if int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
@@ -761,6 +781,13 @@ func _action_display(action: String) -> String:
 		"join_coop":"Join cooperative (NC 95 base, 2 time)",
 		"apply_market_job":"Apply for paid market assistant job (1 time)",
 		"take_market_shift":"Work a paid shift (2 time + energy)",
+		"canvass":"Canvass residents (NC 40 base, 1 time)",
+		"petition":"File signed petition (NC 100 base, 2 time, 12 supporters)",
+		"apply_civic_job":"Apply for municipal liaison job (1 time)",
+		"take_civic_shift":"Work municipal liaison shift (2 time + energy)",
+		"learn":"Attend evening classes (NC 100, 2 time)",
+		"apply_accounts_job":"Apply for accounts clerk position (1 time)",
+		"take_accounts_shift":"Work an accounts clerk shift (2 time + energy)",
 		"listen":"Listen and learn (1 time)",
 		"request":"Request an introduction (1 time, network required)",
 		"challenge":"Challenge the person's account (1 time)"
@@ -797,6 +824,20 @@ func perform_world_action(action: String) -> String:
 				response = life.work_shift()
 			else:
 				response = "You have not been hired as a market assistant."
+	elif kind == "civic" and actor_id == "petition_clerk" and ["canvass","petition"].has(action):
+		response = life.street_action(action)
+	elif kind == "civic_job" and actor_id == "municipal_supervisor":
+		if action == "apply_civic_job":
+			response = life.apply_job("civic_officer")
+		elif action == "take_civic_shift":
+			response = life.work_shift() if str(life.s["finance"].get("job_id","")) == "civic_officer" else "You are not employed as a municipal liaison."
+	elif kind == "education" and actor_id == "registrar" and action == "learn":
+		response = life.take_action("learn")
+	elif kind == "accounts_job" and actor_id == "accounts_supervisor":
+		if action == "apply_accounts_job":
+			response = life.apply_job("accounts_clerk")
+		elif action == "take_accounts_shift":
+			response = life.work_shift() if str(life.s["finance"].get("job_id","")) == "accounts_clerk" else "You are not employed as an accounts clerk."
 	elif kind == "person" and ["listen","request","challenge"].has(action):
 		var npc_id: String = str(selected_actor.get("npc_id",""))
 		if market_people != null and market_people.npc_visible(npc_id) and 				str(life.s["npcs"].get(npc_id,{}).get("district","")) == hub_id:
@@ -809,9 +850,15 @@ func _refresh_resource_line() -> void:
 	if resource_line == null or life == null:
 		return
 	var local_terms: String = str(life.s.get("city",{}).get("market_society",{}).get("credit_terms","ordinary"))
-	resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d  •  Trade: %s" % [
-		int(life.s["week"]), int(life.s["stats"]["money"]), int(life.s["focus"]),
-		int(life.s["stats"]["energy"]), int(life.s["stats"]["debt"]),local_terms]
+	if hub_id == "market":
+		resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d  •  Trade: %s" % [
+			int(life.s["week"]),int(life.s["stats"]["money"]),int(life.s["focus"]),
+			int(life.s["stats"]["energy"]),int(life.s["stats"]["debt"]),local_terms]
+	else:
+		resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Education %d  •  Civic exp. %d" % [
+			int(life.s["week"]),int(life.s["stats"]["money"]),int(life.s["focus"]),
+			int(life.s["stats"]["energy"]),int(life.s["stats"]["education"]),
+			int(life.s["stats"]["civic_experience"])]
 
 func _advance_week() -> void:
 	if life == null or not life.is_alive():
