@@ -17,6 +17,8 @@ var market_quality: MarketQuality
 var graphics_profile := "Balanced"
 var reduced_motion := false
 var graphics_button: Button
+var settings_toggle: Button
+var settings_open := false
 var motion_button: Button
 var metrics_button: Button
 var metrics_line: Label
@@ -516,13 +518,22 @@ func _create_hud() -> void:
 	shift_button.pressed.connect(_change_market_shift)
 	canvas.add_child(shift_button)
 	_update_shift_caption()
+	settings_toggle = Button.new()
+	settings_toggle.anchor_left = 1.0
+	settings_toggle.anchor_right = 1.0
+	settings_toggle.offset_left = -280
+	settings_toggle.offset_right = -21
+	settings_toggle.offset_top = 179
+	settings_toggle.offset_bottom = 218
+	settings_toggle.pressed.connect(_toggle_options_panel)
+	canvas.add_child(settings_toggle)
 	sound_button = Button.new()
 	sound_button.anchor_left = 1.0
 	sound_button.anchor_right = 1.0
 	sound_button.offset_left = -270
 	sound_button.offset_right = -21
-	sound_button.offset_top = 179
-	sound_button.offset_bottom = 218
+	sound_button.offset_top = 225
+	sound_button.offset_bottom = 263
 	sound_button.pressed.connect(_toggle_original_sound)
 	canvas.add_child(sound_button)
 	_update_sound_caption()
@@ -531,8 +542,8 @@ func _create_hud() -> void:
 	graphics_button.anchor_right = 1.0
 	graphics_button.offset_left = -280
 	graphics_button.offset_right = -21
-	graphics_button.offset_top = 225
-	graphics_button.offset_bottom = 263
+	graphics_button.offset_top = 270
+	graphics_button.offset_bottom = 308
 	graphics_button.pressed.connect(_cycle_graphics_profile)
 	canvas.add_child(graphics_button)
 	_update_graphics_caption()
@@ -541,8 +552,8 @@ func _create_hud() -> void:
 	metrics_button.anchor_right = 1.0
 	metrics_button.offset_left = -280
 	metrics_button.offset_right = -21
-	metrics_button.offset_top = 270
-	metrics_button.offset_bottom = 308
+	metrics_button.offset_top = 315
+	metrics_button.offset_bottom = 353
 	metrics_button.pressed.connect(_toggle_device_capture)
 	canvas.add_child(metrics_button)
 	_update_metrics_caption()
@@ -551,8 +562,8 @@ func _create_hud() -> void:
 	motion_button.anchor_right = 1.0
 	motion_button.offset_left = -280
 	motion_button.offset_right = -21
-	motion_button.offset_top = 315
-	motion_button.offset_bottom = 353
+	motion_button.offset_top = 360
+	motion_button.offset_bottom = 398
 	motion_button.pressed.connect(_toggle_reduced_motion)
 	canvas.add_child(motion_button)
 	_update_motion_caption()
@@ -562,12 +573,13 @@ func _create_hud() -> void:
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 362
-	metrics_line.offset_bottom = 405
+	metrics_line.offset_top = 407
+	metrics_line.offset_bottom = 446
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
 	canvas.add_child(metrics_line)
+	_update_options_visibility()
 	var panel := PanelContainer.new()
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
@@ -1169,6 +1181,7 @@ func _toggle_device_capture() -> void:
 		if outcome_line != null:
 			outcome_line.text = "Recording real-device frame diagnostics. Press F5 again to save locally."
 	_update_metrics_caption()
+	_update_options_caption()
 
 func _update_metrics_caption() -> void:
 	if metrics_button != null:
@@ -1191,3 +1204,18 @@ func stage8_metrics() -> Dictionary:
 		"decor_visible":dressing != null and dressing.visible,
 		"market_detail_visible":market_quality != null and market_quality.visible,
 		"metrics_recording":metrics != null and metrics.active}
+
+func _toggle_options_panel() -> void:
+	settings_open = not settings_open
+	_update_options_visibility()
+
+func _update_options_visibility() -> void:
+	for ui in [sound_button,graphics_button,metrics_button,motion_button,metrics_line]:
+		if ui != null:
+			ui.visible = settings_open
+	_update_options_caption()
+
+func _update_options_caption() -> void:
+	if settings_toggle == null:
+		return
+	settings_toggle.text = ("Hide options" if settings_open else "Settings") + 			("  • REC" if metrics != null and metrics.active else "")
