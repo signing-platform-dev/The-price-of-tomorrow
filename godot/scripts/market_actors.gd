@@ -209,7 +209,7 @@ func _capsule(radius: float, height: float) -> CapsuleMesh:
 
 func _part(parent: Node3D, title: String, mesh: Mesh, pos: Vector3, color: Color) -> void:
 	var visual := MeshInstance3D.new()
-	visual.name = title
+	visual.name = title + "_" + str(parent.get_child_count())
 	visual.mesh = mesh
 	visual.position = pos
 	var material := StandardMaterial3D.new()
