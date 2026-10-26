@@ -113,6 +113,8 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 3 (implemented; native CI accepted):** physically approachable market sellers, clerk, employer and week-scheduled named NPCs; actual `LifeState` purchase/sale/stock, wage application/shifts, conversations, social memory, household cost and weekly routes; persistence and regression tests. See `docs/3D_STAGE_3_HANDOFF.md`. Local NPC pacing is cosmetic, not autonomous AI; next: real navigational schedules and richer world simulation.
 
-**3D Stages 4–5:** richer NPC movement and occupation, linked economic/social/political lives, multi-district exploration.
+**3D Stage 4 (implemented and native-tested):** procedural Godot NavigationMesh and routed market pedestrians, local opening/midday/dusk staffing, and conditional Nia/Tarek plus Mira/Bako interactions that affect real market income and civic indicators. See docs/3D_STAGE_4_HANDOFF.md.
+
+**3D Stage 5 (next):** accessible jobs, trade and politics in additional 3D hubs, richer cross-career interplay, and longer end-to-end life playtests.
 
 **3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.
