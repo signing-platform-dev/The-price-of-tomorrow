@@ -205,6 +205,11 @@ func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
 	for choice in evt["choices"]:
 		parent.add_child(_button(choice["text"]+"\n"+choice["hint"],_event_choice.bind(choice["id"]),
 			not life.can_afford(choice.get("requirements",{})) or int(life.s["focus"]) < int(choice.get("cost",0))))
+	parent.add_child(_button("Leave unresolved — return later", _leave_event))
+
+func _leave_event() -> void:
+	life.leave_event()
+	_render()
 
 func _show_status() -> void:
 	var st: Dictionary=life.s["stats"]

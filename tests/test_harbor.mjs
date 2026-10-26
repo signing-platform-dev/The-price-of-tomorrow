@@ -45,6 +45,14 @@ test('No time prevents an expensive choice without mutating economy or story his
  assert.equal(r.ok,false);assert.match(r.error,/time/i);assert.equal(JSON.stringify(s),old);
  assert.equal(E.choose(s,'assist',EVENTS).ok,true);assert.equal(s.focus,0);
 });
+test('An event can be left unresolved with zero time and resumed next week',()=>{
+ let s=mk();setWeek(s,5);E.travel(s,'harbor',WORLD);E.startEvent(s,'h_survey',EVENTS);s.focus=0;
+ assert.equal(E.choose(s,'copies',EVENTS).ok,false);assert.equal(E.endWeek(s).ok,false);
+ assert.equal(E.leaveEvent(s).ok,true);assert.equal(E.endWeek(s).ok,true);
+ assert.equal(E.startEvent(s,'h_survey',EVENTS).ok,true);
+ assert.equal(s.seen_events.includes('h_survey'),false);
+ assert.equal(E.choose(s,'copies',EVENTS).ok,true);
+});
 test('Insufficient funds block discretionary relief without trapping a conversation',()=>{
  let s=mk();setWeek(s,11);s.stats.money=0;E.travel(s,'civic',WORLD);E.startEvent(s,'h_compensation',EVENTS);
  assert.equal(E.choose(s,'appeal',EVENTS).ok,false);assert.equal(E.choose(s,'refuse',EVENTS).ok,true);

@@ -55,6 +55,7 @@ function eventEligible(s,e){
 }
 function availableEvents(s,data){return data.events.filter(e=>eventEligible(s,e));}
 function startEvent(s,id,data){if(s.active_event)return {ok:false,error:'A conversation is already open.'};const e=availableEvents(s,data).find(x=>x.id===id);if(!e)return {ok:false,error:'Story unavailable.'};s.active_event=id;return {ok:true,event:e};}
+function leaveEvent(s){if(!s.active_event)return {ok:false,error:"No story is open."};s.active_event=null;return {ok:true};}
 function choiceBlocked(s,c){const req=requirementMissing(s,c.requirements);
  if(req.length)return `Requires ${req.join(', ')}.`;
  return s.focus<(c.cost||0)?`Needs ${c.cost} free time this week.`:null;
@@ -164,5 +165,5 @@ function safeLoad(raw,world){const p=JSON.parse(raw);
  // Stage 1/2 saves contained no Harbor File structure; retain all existing choices.
  n.story={outcome:null,choices:[],chapter_announcements:[],last_resolution:null};n.schema_version=VERSION;
  log(n,'Your existing life was upgraded. Your previous decisions and finances remain.','system');return n;}
-root.PriceOfTomorrowEngine={VERSION,configure,newGame,storyChapter,storyDocuments,storyProgress,choiceBlocked,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
+root.PriceOfTomorrowEngine={VERSION,configure,newGame,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);

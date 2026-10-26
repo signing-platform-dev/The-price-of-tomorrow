@@ -1,30 +1,56 @@
-# THE PRICE OF TOMORROW · The Harbor File 0.3
+# THE PRICE OF TOMORROW · Living Society 0.2
 
-A **single-player, offline-first African political, economic and philosophical life RPG** set in the fictional Republic of Namera (working canon). **One player character, no fixed starting profession, no universal morality score.**
+A **single-player, offline-first political and economic life RPG** in a fictional African republic. The player controls one person across a changing society, without a locked career class or a morality meter.
 
-**Status:** Stage 3 narrative vertical slice with supporting economics and independent NPC behavior. **Not the finished Version 1.0.** Full lifetime, permanent death, legacy, final art and complete career breadth remain future work.
+**Development status:** Stage 2 simulation systems implemented; **not Version 1.0**. The intended full game has a complete lifetime, mature storyline, irreversible opportunity costs, mortality and legacy. Those final systems and the substantial narrative content remain in development.
 
-## Play on Android or PC without installing an engine
+## Try the gameplay on your phone
 
-Open **`Playable_Preview.html`** directly in a current browser. Choose a household, visit the six city districts, work and study, build connections, operate businesses, borrow/repay, save locally and follow **The Harbor File**. After Week 3 its dossier introduces a multi-stage public infrastructure crisis. Some scenes expire. Important scenes consume weekly time; choices may change the future of characters and institutions. The city decides the fate of the corridor in Week 77 even if you never participate.
+Open [`Playable_Preview.html`](Playable_Preview.html) in a modern browser. It is a fully self-contained HTML file; save state remains in that browser. No server or API keys required. Use **New life**, move between districts, work, learn, handle local story decisions, apply for jobs, open a small business, borrow/repay money, interact with NPCs, and advance weeks to see independent societal changes.
 
-A **HARBOR FILE** tab contains five narrative movements, location links, relevant evidence documents with uncertainty notes, a personal decision history and eventually an institutional outcome. The fiction is not political advice or an endorsement of any real party.
+Current preview includes:
 
-## Source and tests
+- 3 unequal starting households and unrestricted career development.
+- 6 districts and 6 written opening story dilemmas.
+- 4 job roles, 3 businesses, applied loans, weekly interest, inflation and finances.
+- 5 independent named NPCs who follow schedules and change civic indicators.
+- Weekly management and opportunity costs, delayed choices and a historical journal.
+- 1-year and longer calendar simulations, relationship contact, health/stress and changing life phases.
+- v1 browser-save migration and exported JSON backups.
 
-- Godot project: `project.godot` (Godot 4 native blockout, source-level integration, **native runtime test pending**)
-- Original narrative: `data/events.json` and `data/harbor.json`
-- Society and rules: `data/simulation.json`, `data/actions.json`, `data/world.json`
-- Browser core and UI: `web/engine.js`, `web/app.js`, `web/styles.css`
-- `npm test` — 40 deterministic checks across Stage 1, Stage 2, and Stage 3
-- `npm run build:preview` — produce self-contained `Playable_Preview.html`
-- `npm run serve` — run local server; open `http://localhost:8765/web/`
-- Stage-specific details: `docs/STAGE_3_HANDOFF.md`
+## Develop locally
 
-**Note:** Browser and Godot implement common content and major rule families but are separate runtimes. No native runtime equivalence claim is made before Godot headless/editor tests and manual device reviews.
+Use **Node.js 22+** for test/build workflows:
 
-## Creative constraints
+```bash
+npm test                # 24 deterministic test scenarios
+npm run build:preview   # Rebuild the standalone offline preview
+npm run serve           # View source web/ using localhost:8765/web/
+```
 
-One life, irreversible opportunity cost, imperfect information, plausible economic and political institutions, independent morally complex NPCs, unequal luck and no guaranteed rewards for decency. Provisional names and chronology must be synchronized with the novel's independently managed Story Bible before publishing. Version 2 should add new content, not be necessary to finish Version 1.
+The Godot 4 project is rooted at `project.godot`. Load the folder in **Godot 4.7.2** and run the default scene. The 3D city blockout and native city/economy/people UI read the JSON in `data/`.
 
-[Full roadmap](docs/ROADMAP.md) · [Stage 3 acceptance](docs/STAGE_3_HANDOFF.md) · [Asset ledger](docs/ASSET_LEDGER.md)
+**Godot verification warning:** We have not executed Godot 4 in the available environment, so native UI, scene and GDScript parsing need a real Godot editor/headless smoke test. The 24 passing tests cover the browser JavaScript simulation, not the Godot runtime. Engine implementations share rules and content, but do not promise perfect random-sequence parity for every possible interaction.
+
+## Repository layout
+
+```text
+project.godot                    Godot native project
+/data/world.json                Provisional world/backgrounds and cast
+/data/actions.json              Time-consuming actions
+/data/events.json               Moral-political story dilemmas
+/data/simulation.json           Jobs, enterprises, NPC agendas, delayed effects
+/web/engine.js                  Deterministic browser economy/society engine
+/web/app.js                     Interactive standalone/browser game UI
+/godot/scripts/                 Godot city view, life state, menus
+/tests/                         Automated scenarios
+/tools/build_preview.mjs        Single-file offline preview builder
+/docs/STAGE_2_HANDOFF.md        Explicit functionality and limitations
+/docs/ROADMAP.md                Remaining development gates
+```
+
+## Creative identity
+
+The Price of Tomorrow is not an educational quiz. It explores financial independence, political judgment, institutional pressures and morally difficult lives through rules and story. Good people can fail; powerful unjust people may prosper. NPCs have independent interests. Principles matter without being represented as a score or mechanically rewarded.
+
+All country, business and character names are currently provisional until the shared novel/game canon is approved. Do not publish private story spoilers from this repository without author approval. Record licenses and attribution for later third-party assets in `docs/ASSET_LEDGER.md`.

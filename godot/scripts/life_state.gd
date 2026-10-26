@@ -259,6 +259,10 @@ func open_event(event_id: String) -> bool:
 			return true
 	return false
 
+func leave_event() -> void:
+	s["active_event"] = ""
+	save_game()
+
 func active_event() -> Dictionary:
 	for evt in events.get("events", []):
 		if evt["id"] == s.get("active_event", ""):
