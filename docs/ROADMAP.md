@@ -119,6 +119,8 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 6 (implemented in source and native CI):** original visual dressing across three hubs, Godot dynamic limb posing, per-hub synthesized audio, ground footsteps and in-world feedback, opt-in sound preference, lighting. All assets original. See docs/3D_STAGE_6_HANDOFF.md. **Not yet** comparable to reference-game professional asset, animation or audio quality. Physical-PC graphical QA / actual speakers, GPU profiling and release art remain pending.
 
-**3D Stage 7 (next):** actual player-facing graphical playtesting and measured performance, one art-quality benchmark neighborhood with properly licensed models/textures and production animation/audio, improved UI accessibility and camera occlusion.
+**3D Stage 7 (implemented in source, engine QA and screenshot pipeline):** Old Market original instanced sidewalk/roof/trade-detail benchmark (588 instances/4 batches), real Mesa-rendered PNG captures and runner-labelled performance diagnostics, improved HUD legibility/oblique camera and persisted context-aware interior zoom. See docs/3D_STAGE_7_HANDOFF.md. This verifies rendering output, **not** Big Ambitions-level visual quality or PC/mobile GPU performance.
+
+**3D Stage 8 (next):** production art and animation integration for one coherent market slice with explicit licenses, independent real-device FPS and human visible gameplay audits, camera/input and audio accessibility, and comprehensive save/long-life stress tests.
 
 **3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.

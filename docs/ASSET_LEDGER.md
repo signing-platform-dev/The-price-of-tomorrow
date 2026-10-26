@@ -69,3 +69,10 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/world_audio.gd`: authored deterministic PCM16 synthesis from mathematics/noise with unique per-district tonal loops and one-shot UI/footstep cues. No recorded samples, background tracks, third-party music, royalty-bearing MIDI, voice recordings or sound-library files.
 - `godot/scripts/free_roam.gd` and `market_actors.gd`: original integration and use of built-in Godot directional shadow, animation poses and player-controlled opt-in audio. Audio OFF by default.
 - Current work is an interactive aesthetic/engineering prototype. Authentic cultural arts direction, final soundscape, artist-created textures, human models and final release licensing remain open.
+
+## 3D Stage 7 — Old Market low-poly batch benchmark (October 26, 2026)
+
+- `godot/scripts/market_quality.gd` creates 588 original paving, crossing, roof and street-marker box decorations using four built-in `MultiMeshInstance3D` batches with vertex-color-albedo instance coloration, plus ~42 standalone original geometric trade details. No imported textures, 3D models, signs, photography or maps.
+- `godot/scripts/free_roam.gd` uses built-in `ColorRect`, `StyleBoxFlat`, and existing Godot orthographic camera/lighting; no externally licensed UI themes or font binaries. Indoor camera framing is technical UX, not a new artistic asset.
+- `tests/visual_render_capture.gd` captures *actual native rendered pixels* through virtual OpenGL Mesa display for review; it does not synthesize generated pictures or insert other companies' visuals.
+- Art quality requires independent human review and external production-art rights checks; this procedural benchmark is original placeholder art, not final commercially polished architecture.

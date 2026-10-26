@@ -1,3 +1,12 @@
+# 3D Stage 7 — Visual Benchmark, Screenshot QA & Camera Readability (October 26, 2026)
+
+- Focused Old Market art improvements: original stall fascias, goods baskets, crossing/sidewalk patterns, rooftop detail and transport trim with 588 repeated decoration instances in just four MultiMesh render batches.
+- Improved street/civic color contrast, 3D title readability (dark teal overlay and dialogue panels), more oblique camera framing, automatic closer interior camera and preserved outdoor zoom.
+- Reduced gameplay hotspot scanning frequency without removing immediate checks on interaction.
+- Established separate real-render OpenGL/Xvfb screenshot and runner-scoped diagnostics pipeline; uploads rendered 1280x800 exterior and cooperative interior PNGs plus draw calls/CPU-frame metrics. Screenshots are rendered engine evidence, not concept art.
+- Added native regressions validating batching, scene limits, camera save/restore, unchanged economic time/money and continued civic simulation.
+- Still unfinished: real target-device GPU profiling, authentic architectural materials, professional rigged characters, camera/input/accessibility user testing, physically accurate ambience and long-term gameplay polish.
+
 # 3D Stage 6 — Original Audiovisual Slice (October 26, 2026)
 
 - Added original authored 3D decorative geometry and three cohesive mood palettes: market awnings and goods, civic plaza inlays, academic pergolas/book stacks, roof parapet details, street furniture and signage; shared material/mesh caching for repeated structures.
