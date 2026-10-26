@@ -36,6 +36,6 @@
 ## 0.5.0 — Stage 5A: authored four-act Life Chronicle (2026-10-26)
 - Added 27 original choice-driven later-life scenes, 32 changing public NPC biographies, three characters and 12 long-tail consequences.
 - Added an accessible Life Chronicle route with age windows, recorded decisions and late-life legacy evidence.
-- Added schema v5 migrations and native Godot reading of expanded content (engine runtime still pending).
+- Added schema v5 migrations and native Godot reading of expanded content (official Godot 4.7.2 headless import and 20-frame startup CI passed; on-device playability not established).
 - Preserved Harbor File and the no-fixed-career, no-morality-score, finite-life contract.
 - Enhanced graphic editorial hierarchy via local CSS; curated free assets remain a later production task.
