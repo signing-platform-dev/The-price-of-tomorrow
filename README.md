@@ -1,3 +1,5 @@
+> **NEW · 3D Stage 1 playable native free-roam scene:** From the Godot city tab, choose ENTER 3D WORLD to walk, run, rotate/zoom the camera, and interact with market hotspots. This is a procedural placeholder neighborhood and not an artist-finished commercial game. See docs/3D_STAGE_1_HANDOFF.md. Browser preview remains the existing 2D/illustrated prototype.
+
 > **Stage 5D · People, Power & Consequences:** New relationship commitments, recurring public NPC developments and 12 authored scenes. See `docs/STAGE_5C_HANDOFF.md`. This is a development milestone, **not a completed game**.
 
 # THE PRICE OF TOMORROW · Stage 5D / 0.5.3

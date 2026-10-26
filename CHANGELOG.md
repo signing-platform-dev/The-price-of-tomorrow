@@ -1,3 +1,12 @@
+# 3D Stage 1 — First Free-Roam Neighborhood (2026-10-26)
+
+- Added actual Godot CharacterBody3D avatar and physics-driven top-down / elevated 3D walking simulation in Old Market.
+- Camera-relative movement with keyboard and analog stick, run, orbit and zoom, collisions against market structures.
+- Six in-world markers link to the existing market street work, economy, harbor, residents, power and district activities.
+- 3D entry obeys travel/energy costs; return preserves original life simulation, saved position, camera settings and tab.
+- Added on-screen touch/clickable interaction and exit buttons, native headless smoke and 3D handoff documentation.
+- Placeholder art only; no polished animation, interior gameplay, sound design, mobile touch movement or human UX QA yet.
+
 # Stage 5D · A City That Breathes (0.5.3)
 
 - Original five district vector panoramas plus existing Old Market art, designed for low-end browser GPUs and zero remote imagery dependencies.

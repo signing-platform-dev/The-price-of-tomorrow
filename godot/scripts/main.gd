@@ -20,6 +20,14 @@ var origin_list: OptionButton
 
 func _ready() -> void:
 	life = LifeState.new()
+	# Restore the actual simulation tab selected by a physical 3D interaction.
+	var from_3d: Dictionary = life.s.get("exploration", {})
+	var resume_tab: String = str(from_3d.get("requested_tab", ""))
+	if ["city", "street", "economy", "people", "harbor", "power"].has(resume_tab):
+		current_tab = resume_tab
+		from_3d.erase("requested_tab")
+		life.s["exploration"] = from_3d
+		life.save_game()
 	_build_root()
 	_render()
 
@@ -212,6 +220,8 @@ func _show_city() -> void:
 	city.set_script(load("res://godot/scripts/city_view.gd"))
 	sub.add_child(city)
 	left.add_child(_label("Procedural city with market stalls and shared road forms. Original, fictional district blockout—not a replica of a specific city.",12,Muted))
+	left.add_child(_button("ENTER 3D WORLD · EXPLORE OLD MARKET", _enter_3d_market))
+	left.add_child(_label("First playable 3D neighborhood: character movement, camera and contextual interactions.",12,Muted))
 	left.add_child(_label("TRAVEL — walking costs time and energy; shared transport costs fare and time",12,Gold))
 	var districts := GridContainer.new()
 	districts.columns=2
@@ -249,6 +259,19 @@ func _show_city() -> void:
 			(int(life.s["stats"]["energy"]) <= 0 and action["id"]!="rest")
 		right.add_child(_button(action["label"]+" · "+str(action["cost"])+" time",_action.bind(action["id"]),insufficient))
 	right.add_child(_button("END WEEK →",_end_week))
+
+func _enter_3d_market() -> void:
+	if not life.is_alive():
+		return
+	if str(life.s.get("district", "")) != "market":
+		var outcome: String = life.travel_with_cost("market")
+		if not outcome.begins_with("Journey completed"):
+			notice.text = "Cannot enter 3D Old Market: " + outcome
+			return
+	life.save_game()
+	var issue: Error = get_tree().change_scene_to_file("res://godot/scenes/free_roam.tscn")
+	if issue != OK:
+		notice.text = "The 3D scene did not load. Your existing life is still saved."
 
 func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
 	parent.add_child(_label("DECISION / "+evt["title"],18,Gold))
