@@ -239,8 +239,8 @@ func _create_transit_points() -> void:
 		var sign := Label3D.new()
 		sign.text = "RIDE → " + district_label(id)
 		sign.position = position_3d + Vector3(0,1.8,0)
-		sign.font_size = 28
-		sign.pixel_size = 0.005
+		sign.font_size = 38
+		sign.pixel_size = 0.0065
 		sign.no_depth_test = true
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(sign)
@@ -337,8 +337,8 @@ func _hotspot(label_text: String, location: Vector3, tab: String, tint: Color) -
 	_sphere("Interaction Marker", location + Vector3(0, 1.0, 0), 0.20, tint)
 	var sign := Label3D.new()
 	sign.text = label_text
-	sign.font_size = 32
-	sign.pixel_size = 0.005
+	sign.font_size = 42
+	sign.pixel_size = 0.0067
 	sign.position = location + Vector3(0, 1.67, 0)
 	sign.no_depth_test = true
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -474,7 +474,7 @@ func _create_hud() -> void:
 	exit_button.pressed.connect(_leave_world)
 	canvas.add_child(exit_button)
 	var week_button := Button.new()
-	week_button.text = "Next week: household costs and NPC changes"
+	week_button.text = "Advance week · Costs & NPCs"
 	week_button.anchor_left = 1.0
 	week_button.anchor_right = 1.0
 	week_button.offset_left = -380
@@ -998,7 +998,7 @@ func _change_market_shift() -> void:
 
 func _update_shift_caption() -> void:
 	if shift_button != null and market_people != null:
-		shift_button.text = "Market time: " + market_people.shift_name() + "  [change shift]"
+		shift_button.text = "Market: " + market_people.shift_name() + "  [switch]"
 
 func _action_failed(reply: String) -> bool:
 	var lowered := reply.to_lower()
