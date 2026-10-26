@@ -72,7 +72,8 @@ func new_game(player_name: String, background_id: String) -> void:
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
 		"power": _initial_power(),
-		"city": {"journeys": [], "conversations": [], "seen": [], "pending": [], "replies": []},
+		"city": {"journeys": [], "conversations": [], "seen": [], "pending": [], "replies": [],
+			"market_society":{"last_week":0,"credit_terms":"ordinary","signals":[]}},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
@@ -356,6 +357,8 @@ func _migrate_city() -> void:
 	for key in ["journeys", "conversations", "seen", "pending", "replies"]:
 		if not s["city"].has(key):
 			s["city"][key] = []
+	if not s["city"].has("market_society"):
+		s["city"]["market_society"] = {"last_week":0,"credit_terms":"ordinary","signals":[]}
 
 func _route_legs(origin: String, destination: String) -> int:
 	if origin == destination:
@@ -906,6 +909,45 @@ func _process_npcs() -> void:
 		_world_effect(selected.get("world_effects", {}))
 		_remember(selected["text"], "news")
 
+func _process_market_society() -> void:
+	# Stage 4: bounded, deterministic NPC-to-NPC commitments, independent
+	# of the player's presence. Works for existing v1–8 saves; no schema bump.
+	# Do not alter existing pseudo-random stream or grant the player free money.
+	if not s.has("city"):
+		return
+	var society: Dictionary = s["city"].get("market_society", {})
+	if society.is_empty():
+		society = {"last_week":0,"credit_terms":"ordinary","signals":[]}
+	if int(society.get("last_week",0)) >= int(s["week"]):
+		return
+	society["last_week"] = int(s["week"])
+	if not society.has("signals"):
+		society["signals"] = []
+	var npcs: Dictionary = s.get("npcs", {})
+	var contractor_here: bool = str(npcs.get("nia", {}).get("district","")) == "market"
+	var lender_here: bool = str(npcs.get("tarek", {}).get("district","")) == "market"
+	var organizer_here: bool = str(npcs.get("bako", {}).get("district","")) == "market"
+	var neighbor_here: bool = str(npcs.get("mira", {}).get("district","")) == "market"
+	var summary := ""
+	if contractor_here and lender_here:
+		# Local lending conditions tighten even if the player never meets them.
+		society["credit_terms"] = "tight"
+		_world_effect({"public_confidence":-1})
+		summary = "Nia and Tarek renegotiated credit: smaller market traders face tighter terms."
+	elif organizer_here and neighbor_here:
+		# Independent safety negotiation changes the civic environment and
+		# restores normal local trade, but does not guarantee anyone justice.
+		society["credit_terms"] = "ordinary"
+		_world_effect({"civic_pressure":1})
+		summary = "Mira and Bako assembled residents and drivers to press for a safer route."
+	if summary != "":
+		society["signals"].push_front({"week":int(s["week"]),"text":summary,
+			"credit_terms":society["credit_terms"]})
+		if society["signals"].size() > 20:
+			society["signals"].resize(20)
+		_remember(summary, "market")
+	s["city"]["market_society"] = society
+
 func _process_character_arcs(announce: bool = true) -> void:
 	if not s.has("life"):
 		return
@@ -1048,7 +1090,11 @@ func street_action(op: String) -> String:
 		var quality_count: int = mini(demand-regular,int(t["inventory"]["quality"]))
 		t["inventory"]["basic"] -= regular
 		t["inventory"]["quality"] -= quality_count
-		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24))
+		# Scarcer contractor-linked credit depresses customer turnover locally.
+		# This deliberately modest modifier only affects actual sold bundles.
+		var credit: String = str(s["city"].get("market_society",{}).get("credit_terms","ordinary"))
+		var customer_factor := 0.93 if credit == "tight" else 1.0
+		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24)*customer_factor)
 		t["units_sold"] += regular+quality_count
 		t["sales_income"] += receipts
 		_effects({"money":receipts,"energy":-1,"stress":1,"enterprise_experience":1})
@@ -1174,6 +1220,7 @@ func end_week() -> String:
 	_business_week()
 	_process_consequences()
 	_process_npcs()
+	_process_market_society()
 	_process_character_arcs()
 	_process_harbor()
 	_process_street()
