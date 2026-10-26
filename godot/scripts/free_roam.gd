@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 3: market people, real transactions and lived economics in 3D.
+## 3D Stage 4: navmesh pedestrians, three dayparts and NPC-to-NPC economics.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -9,7 +9,9 @@ const GRAVITY := 22.0
 
 var life: LifeState
 var kit: MarketKit
+var market_navigation: MarketNavigation
 var market_people: MarketActors
+var shift_button: Button
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
 var resource_line: Label
@@ -35,10 +37,16 @@ func _ready() -> void:
 		return
 	_create_environment()
 	_create_market()
+	market_navigation = MarketNavigation.new()
+	market_navigation.name = "MarketNavigation"
+	add_child(market_navigation)
+	market_navigation.build()
 	market_people = MarketActors.new()
 	market_people.name = "MarketPeople"
 	add_child(market_people)
+	market_people.set_navigation(market_navigation)
 	market_people.refresh(life)
+	market_people.set_shift(int(life.s.get("exploration",{}).get("shift",0)))
 	_create_explorer()
 	_create_camera()
 	_create_hud()
@@ -332,6 +340,16 @@ func _create_hud() -> void:
 	week_button.offset_bottom = 119
 	week_button.pressed.connect(_advance_week)
 	canvas.add_child(week_button)
+	shift_button = Button.new()
+	shift_button.anchor_left = 1.0
+	shift_button.anchor_right = 1.0
+	shift_button.offset_left = -280
+	shift_button.offset_right = -21
+	shift_button.offset_top = 128
+	shift_button.offset_bottom = 170
+	shift_button.pressed.connect(_change_market_shift)
+	canvas.add_child(shift_button)
+	_update_shift_caption()
 	var panel := PanelContainer.new()
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
@@ -398,7 +416,7 @@ func _physics_process(delta: float) -> void:
 	_update_proximity()
 
 func _process(delta: float) -> void:
-	if market_people != null and explorer != null and life != null and life.is_alive():
+	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible):
 		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
 		camera_pivot.position = camera_pivot.position.lerp(
@@ -498,7 +516,8 @@ func _save_exploration(requested_tab: String = "") -> void:
 		"position": [location.x, location.y, location.z],
 		"outside_position": [outside_position.x, outside_position.y, outside_position.z],
 		"yaw": camera_pivot.rotation.y,
-		"zoom": camera.size
+		"zoom": camera.size,
+		"shift": market_people.shift_index if market_people != null else 0
 	}
 	if requested_tab != "":
 		view["requested_tab"] = requested_tab
@@ -679,15 +698,22 @@ func perform_world_action(action: String) -> String:
 func _refresh_resource_line() -> void:
 	if resource_line == null or life == null:
 		return
-	resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d" % [
+	var local_terms: String = str(life.s.get("city",{}).get("market_society",{}).get("credit_terms","ordinary"))
+	resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d  •  Trade: %s" % [
 		int(life.s["week"]), int(life.s["stats"]["money"]), int(life.s["focus"]),
-		int(life.s["stats"]["energy"]), int(life.s["stats"]["debt"])]
+		int(life.s["stats"]["energy"]), int(life.s["stats"]["debt"]),local_terms]
 
 func _advance_week() -> void:
 	if life == null or not life.is_alive():
 		return
 	_close_actor_dialogue()
 	var message: String = life.end_week()
+	market_people.set_shift(0)
+	_update_shift_caption()
+	var society: Dictionary = life.s.get("city",{}).get("market_society",{})
+	var signals: Array = society.get("signals",[])
+	if not signals.is_empty() and int(signals[0].get("week",0)) == int(life.s["week"]):
+		message += "  " + str(signals[0].get("text",""))
 	if outcome_line != null:
 		outcome_line.text = message
 	_refresh_resource_line()
@@ -695,7 +721,23 @@ func _advance_week() -> void:
 		_leave_world()
 		return
 	market_people.refresh(life)
+	_save_exploration()
 	_update_proximity()
 
 func actor_count() -> int:
 	return market_people.actors.size() if market_people != null else 0
+
+func _change_market_shift() -> void:
+	if market_people == null or not life.is_alive():
+		return
+	_close_actor_dialogue()
+	market_people.set_shift((market_people.shift_index + 1) % 3)
+	_update_shift_caption()
+	_update_proximity()
+	_save_exploration()
+	if outcome_line != null:
+		outcome_line.text = "Local daypart: %s. Market shifts change where people go, not the weekly income clock." % market_people.shift_name()
+
+func _update_shift_caption() -> void:
+	if shift_button != null and market_people != null:
+		shift_button.text = "Market time: " + market_people.shift_name() + "  [change shift]"
