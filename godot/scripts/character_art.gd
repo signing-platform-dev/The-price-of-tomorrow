@@ -181,4 +181,4 @@ func pose(elapsed: float, walking: bool, speed: float = 1.0) -> void:
 	head.rotation.x = sin(elapsed*1.23)*0.018
 
 func rig_ready() -> bool:
-	return started and parts >= 29 and is_instance_valid(left_arm) and 			is_instance_valid(right_arm) and is_instance_valid(head)
+	return started and parts >= 27 and is_instance_valid(left_arm) and 			is_instance_valid(right_arm) and is_instance_valid(head)
