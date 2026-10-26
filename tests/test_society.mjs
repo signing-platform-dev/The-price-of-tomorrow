@@ -8,7 +8,7 @@ function test(name,fn){fn();console.log('✓',name);passed++;}
 function fresh(seed=239100){return E.newGame(world,'Amani','trade',seed);}
 function advance(s,n){for(let i=0;i<n;i++)assert.equal(E.endWeek(s).ok,true);}
 test('Stage 2 begins with a coherent economy, households and autonomous named NPCs',()=>{
- const s=fresh();assert.equal(s.schema_version,6);assert.equal(Object.keys(s.npcs).length,world.cast.length);
+ const s=fresh();assert.equal(s.schema_version,7);assert.equal(Object.keys(s.npcs).length,world.cast.length);
  assert.equal(s.economy.price_index,1);assert.equal(s.finance.job_id,null);assert.equal(s.stats.health,85);
 });
 test('A salaried job takes time and pays only for shifts actually worked',()=>{
@@ -65,7 +65,7 @@ test('Story choices schedule delayed, irreversible consequences without morality
 test('A saved Stage 1 game migrates without losing flags or old decisions',()=>{
  const old=fresh();old.schema_version=1;delete old.npcs;delete old.finance;delete old.economy;delete old.pending;delete old.resolved_consequences;
  old.flags.verified_first=true;old.week=10;old.seen_events=['letter'];const migrated=E.safeLoad(JSON.stringify(old),world);
- assert.equal(migrated.schema_version,6);assert.equal(migrated.seen_events[0],'letter');
+ assert.equal(migrated.schema_version,7);assert.equal(migrated.seen_events[0],'letter');
  assert.ok(migrated.pending.some(x=>x.id==='audited_numbers'));assert.ok(migrated.economy.price_index>1);
 });
 test('Identical seeds and actions produce identical economic and NPC futures',()=>{

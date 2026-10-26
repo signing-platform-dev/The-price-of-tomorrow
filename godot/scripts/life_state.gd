@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 5B street labor, finite-life and society simulation. Shared JSON rules with browser.
+# Native Godot Stage 5C social obligations and street labor, finite-life and society simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -12,6 +12,7 @@ var config: Dictionary = {}
 var harbor: Dictionary = {}
 var lifetime: Dictionary = {}
 var character_arcs: Dictionary = {}
+var power_rules: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
@@ -22,6 +23,7 @@ func _init() -> void:
 	harbor = _read("res://data/harbor.json")
 	lifetime = _read("res://data/lifetime.json")
 	character_arcs = _read("res://data/character_arcs.json")
+	power_rules = _read("res://data/power.json")
 	if not load_game():
 		new_game("Amani", "working")
 
@@ -54,7 +56,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
 			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50), "public_role":character.get("role","Resident")}
 	s = {
-		"schema_version": 6, "seed": 239012,
+		"schema_version": 7, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -67,6 +69,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": [], "defaults":0, "last_default_week":0},
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
+		"power": _initial_power(),
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
@@ -87,10 +90,11 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
-	if [4, 5, 6].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
+	if [4, 5, 6, 7].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
 		s = value
 		_migrate_chronicle()
 		_migrate_street()
+		_migrate_power()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
@@ -98,6 +102,7 @@ func load_game() -> bool:
 		_migrate_lifetime()
 		_migrate_chronicle()
 		_migrate_street()
+		_migrate_power()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
@@ -106,6 +111,8 @@ func load_game() -> bool:
 		_migrate_lifetime()
 		_migrate_chronicle()
 		s["story"] = {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}}
+		_migrate_street()
+		_migrate_power()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) != 1:
@@ -125,6 +132,7 @@ func load_game() -> bool:
 	_queue_consequences()
 	_migrate_chronicle()
 	_migrate_street()
+	_migrate_power()
 	_remember("Your previous life was migrated into the living-society simulation.", "system")
 	save_game()
 	return true
@@ -159,6 +167,176 @@ func _migrate_street() -> void:
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]}
 	s["schema_version"] = 6
+
+func _initial_power() -> Dictionary:
+	var links: Dictionary = {}
+	for edge in power_rules.get("links", []):
+		var pair: Array = [str(edge.get("a", "")), str(edge.get("b", ""))]
+		pair.sort()
+		links[":".join(pair)] = edge.get("strength", 0)
+	return {"obligations":[], "contacts":{}, "links":links, "turns":[], "records":[], "stories":[]}
+
+func _migrate_power() -> void:
+	if not s.has("power"):
+		s["power"] = _initial_power()
+	var network: Dictionary = s["power"]
+	var defaults: Dictionary = _initial_power()
+	for key in defaults:
+		if not network.has(key):
+			network[key] = defaults[key]
+	s["schema_version"] = 7
+
+func _power_person(id: String) -> Dictionary:
+	for person in power_rules.get("people", []):
+		if str(person.get("id", "")) == id:
+			return person
+	return {}
+
+func _power_due(id: String) -> Dictionary:
+	for obligation in s["power"]["obligations"]:
+		if obligation.get("npc", "") == id and obligation.get("status", "") == "open":
+			return obligation
+	return {}
+
+func _power_link(a: String, b: String, change: int) -> void:
+	var pair: Array = [a,b]
+	pair.sort()
+	var key: String = ":".join(pair)
+	var links: Dictionary = s["power"]["links"]
+	links[key] = clampi(int(links.get(key, 0)) + change, -10, 10)
+
+func _power_record(id: String, action: String, description: String) -> void:
+	s["power"]["records"].push_front({"week":s["week"],"age":s["player"]["age"],"npc":id,"op":action,"text":description})
+	if s["power"]["records"].size() > 90:
+		s["power"]["records"].resize(90)
+	if s["npcs"].has(id):
+		s["npcs"][id]["memories"].push_front({"week":s["week"],"approach":action,"text":description})
+	_remember(description,"relationship")
+
+func power_availability(id: String, action: String) -> String:
+	var person: Dictionary = _power_person(id)
+	if person.is_empty():return "Unknown person."
+	if not is_alive():return "This life has ended."
+	if str(s.get("active_event", "")) != "":return "Resolve the open story first."
+	if str(s["npcs"].get(id, {}).get("district", "")) != str(s["district"]):return "Find this person in their current district."
+	if int(s["focus"]) < (2 if action == "fulfill" else 1):return "Not enough time this week."
+	if not ["listen","pledge","fulfill","renegotiate","ask","settle","withdraw","question"].has(action):return "Unknown proposal."
+	var obligation: Dictionary = _power_due(id)
+	var contacts: Dictionary = s["power"]["contacts"]
+	if ["listen","pledge","ask"].has(action):
+		var key: String = action + ":" + id
+		var cool: int = 8 if action == "listen" else (24 if action == "pledge" else 26)
+		if contacts.has(key) and int(contacts[key]) > int(s["week"]) - cool:return "They need time before another conversation."
+	if action == "pledge" and not obligation.is_empty():return "Resolve the current undertaking."
+	if ["fulfill","renegotiate","settle","withdraw"].has(action) and obligation.is_empty():return "No outstanding undertaking."
+	if ["fulfill","renegotiate"].has(action) and obligation.get("kind","") != "pledge":return "A favor requires a different repayment."
+	if action == "settle" and obligation.get("kind","") != "favor":return "This is not a reciprocal favor."
+	if action == "renegotiate" and int(obligation.get("revisions",0)) >= 1:return "Already extended once."
+	if ["fulfill","settle"].has(action) and int(s["stats"]["money"]) < int(obligation.get("amount",0)):return "Insufficient cash to settle."
+	if action == "ask":
+		if not obligation.is_empty():return "Resolve your earlier undertaking first."
+		if int(s["stats"]["network"]) < 2 or int(s["relations"].get(id,0)) < 2:return "Requires network 2 and relationship 2."
+	if action == "question" and int(s["street"]["press"]["verified"]) < 1 and not bool(s["flags"].get("street_verified",false)) and not bool(s["flags"].get("backed_audit",false)):
+		return "Checked evidence is required."
+	return ""
+
+func power_action(id: String, action: String) -> String:
+	var reason: String = power_availability(id, action)
+	if reason != "":return reason
+	var person: Dictionary = _power_person(id)
+	var obligation: Dictionary = _power_due(id)
+	var cost: int = 2 if action == "fulfill" else 1
+	s["focus"] = int(s["focus"]) - cost
+	var message: String = ""
+	var contacts: Dictionary = s["power"]["contacts"]
+	var relation: int = int(s["relations"].get(id,0))
+	match action:
+		"listen":
+			contacts["listen:" + id] = s["week"]
+			s["relations"][id] = clampi(relation+1,-20,20)
+			message = "You hear their stated position. Private motives remain uncertain."
+		"pledge":
+			var amount := roundi(float(person.get("pledge",100)) * float(s["economy"]["price_index"]))
+			s["power"]["obligations"].append({"id":"p"+str(s["power"]["obligations"].size()+1),"npc":id,"kind":"pledge","made":s["week"],"due":int(s["week"])+8,"amount":amount,"status":"open","revisions":0})
+			contacts["pledge:"+id] = s["week"]
+			s["flags"]["power_pledged_"+id] = true
+			s["relations"][id] = clampi(relation+2,-20,20)
+			message = "You promise NC %d within eight weeks. Approval arrives sooner than the bill." % amount
+		"fulfill":
+			var amount: int = int(obligation["amount"])
+			s["stats"]["money"] = int(s["stats"]["money"]) - amount
+			obligation["status"] = "kept"
+			obligation["closed"] = s["week"]
+			s["relations"][id] = clampi(relation+3,-20,20)
+			s["flags"]["power_fulfilled_"+id] = true
+			_effects({"trust":1})
+			_ledger("Promise paid",-amount)
+			message = "You keep the promise, spending NC %d and scarce time. No success is guaranteed." % amount
+		"renegotiate":
+			obligation["due"] = int(obligation["due"]) + 6
+			obligation["revisions"] = 1
+			s["relations"][id] = clampi(relation-1,-20,20)
+			message = "They agree to six additional weeks, and trust your timetable less."
+		"ask":
+			contacts["ask:"+id] = s["week"]
+			var probability: float = clampf(float(person.get("reliability",.6))+.025*relation-.015*float(person.get("risk",4))-(.1 if s["economy"]["phase"]=="tight" else 0.0),.08,.83)
+			if _roll() < probability:
+				var amount := roundi((float(person.get("pledge",100))*.48+25.0)*float(s["economy"]["price_index"]))
+				s["power"]["obligations"].append({"id":"f"+str(s["power"]["obligations"].size()+1),"npc":id,"kind":"favor","made":s["week"],"due":int(s["week"])+10,"amount":amount,"status":"open","revisions":0})
+				_effects(person.get("benefit",{}))
+				s["flags"]["power_favor_"+id] = true
+				message = "An introduction is offered in exchange for a contribution and time within ten weeks."
+			else:
+				s["relations"][id] = clampi(relation-1,-20,20)
+				message = "They decline the favor. Their own needs came first."
+		"settle":
+			var amount: int = int(obligation["amount"])
+			s["stats"]["money"] = int(s["stats"]["money"]) - amount
+			obligation["status"] = "settled"
+			obligation["closed"] = s["week"]
+			s["relations"][id] = clampi(relation+2,-20,20)
+			s["flags"]["power_settled_"+id] = true
+			_ledger("Favor repaid",-amount)
+			message = "You repay the favor with NC %d. The introduction may yield nothing." % amount
+		"withdraw":
+			obligation["status"] = "withdrawn"
+			obligation["closed"] = s["week"]
+			s["relations"][id] = clampi(relation-2,-20,20)
+			message = "You withdraw. They can make other plans; the disappointment remains."
+		"question":
+			_effects({"civic_experience":1,"stress":1})
+			_world_effect({"civic_pressure":1})
+			s["relations"][id] = clampi(relation-2,-20,20)
+			s["flags"]["power_questioned_"+id] = true
+			message = "Your checked question enters the public record. No court has ruled."
+	if ["pledge","fulfill","ask","withdraw","question"].has(action):
+		for edge in power_rules.get("links", []):
+			if str(edge["a"]) != id and str(edge["b"]) != id:continue
+			var other: String = str(edge["b"]) if str(edge["a"]) == id else str(edge["a"])
+			if int(edge.get("strength",0)) <= -2 and ["pledge","fulfill"].has(action):
+				s["relations"][other] = clampi(int(s["relations"].get(other,0))-1,-20,20)
+			if int(edge.get("strength",0)) >= 4 and action == "question":
+				s["relations"][other] = clampi(int(s["relations"].get(other,0))-1,-20,20)
+	_power_record(id,action,message)
+	save_game()
+	return message
+
+func _process_power() -> void:
+	for obligation in s["power"]["obligations"]:
+		if str(obligation.get("status", "")) != "open" or int(s["week"]) <= int(obligation["due"]):continue
+		obligation["status"] = "broken"
+		obligation["closed"] = s["week"]
+		var id: String = str(obligation.get("npc", ""))
+		s["relations"][id] = clampi(int(s["relations"].get(id,0))-3,-20,20)
+		s["flags"]["power_breach_any"] = true
+		_effects({"trust":-1})
+		_power_record(id,"missed","An undertaking expired. Other people must revise their plans.")
+	for turn in power_rules.get("independent_turns", []):
+		if int(s["week"]) < int(turn["week"]) or s["power"]["turns"].has(turn["id"]):continue
+		s["power"]["turns"].append(turn["id"])
+		_power_link(str(turn["a"]),str(turn["b"]),int(turn["delta"]))
+		_world_effect(turn.get("world_effects",{}))
+		_remember(str(turn["text"]),"news")
 
 func is_alive() -> bool:
 	return bool(s.get("life", {}).get("alive", true))
@@ -369,6 +547,10 @@ func event_choice(choice_id: String) -> String:
 		s["seen_events"].append(evt["id"])
 		if evt.get("arc", "") == "harbor":
 			s["story"]["choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"], "chapter":evt.get("chapter", 0), "title":evt["title"], "action":choice["text"]})
+		if evt.get("arc", "") == "power":
+			s["power"]["stories"].append({"event":evt["id"],"choice":choice["id"],"week":s["week"],"title":evt["title"],"action":choice["text"]})
+			for impact in choice.get("link_effects", []):
+				_power_link(str(impact["a"]), str(impact["b"]), int(impact["delta"]))
 		if evt.get("arc", "") == "street":
 			s["street"]["stories"].append({"event":evt["id"],"choice":choice["id"],"week":s["week"],"title":evt["title"],"action":choice["text"]})
 		if evt.get("arc", "") == "life":
@@ -880,6 +1062,7 @@ func end_week() -> String:
 	_process_character_arcs()
 	_process_harbor()
 	_process_street()
+	_process_power()
 	if int(s["week"]) % 4 == 0:
 		if int(s["counters"]["weeks_with_family"]) == 0:
 			_effects({"family":-1})
@@ -955,6 +1138,8 @@ func _complete_life(cause: String) -> void:
 		voices.append({"speaker":"A business register", "text":"The business you left behind still has workers, customers, and creditors."})
 	if not s["street"]["history"].is_empty():
 		voices.append({"speaker":"The Old Market register", "text":"Your market sales, reporting and petitions remain in the public and private record. Not everyone agrees on their value."})
+	if not s["power"]["records"].is_empty():
+		voices.append({"speaker":"A register of promises", "text":"Promises were kept, broken or withdrawn. The record cannot explain every private cost."})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"]}

@@ -145,6 +145,14 @@
       "stance": "A patient physician who believes public health requires trade-offs that no spreadsheet can settle.",
       "portrait": "ZO",
       "starting_relationship": 0
+    },
+    {
+      "id": "tarek",
+      "name": "Tarek Nasso",
+      "role": "Private lender",
+      "stance": "A financier who sees delayed payments as human failures and occasionally funds indispensable public services.",
+      "portrait": "TN",
+      "starting_relationship": 0
     }
   ],
   "opening_news": [

@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "note": "Positions are public descriptions, not verified inner motives. Personal ties are asymmetric; trust is not a currency that buys obedience.",
+  "people": [
+    {
+      "id": "ama",
+      "position": "An independent newspaper needs subscribers, sources and corrections. She resists political sponsorship.",
+      "pledge": 110,
+      "benefit": {
+        "press_experience": 1,
+        "network": 1
+      },
+      "risk": 3,
+      "reliability": 0.72
+    },
+    {
+      "id": "daniel",
+      "position": "The deputy minister wants a functioning harbor project and a coalition strong enough to defend it.",
+      "pledge": 230,
+      "benefit": {
+        "civic_experience": 1,
+        "influence": 1
+      },
+      "risk": 7,
+      "reliability": 0.63
+    },
+    {
+      "id": "nia",
+      "position": "Her contracts feed households, yet her company benefits from closed procurement networks.",
+      "pledge": 280,
+      "benefit": {
+        "enterprise_experience": 1,
+        "network": 1
+      },
+      "risk": 6,
+      "reliability": 0.68
+    },
+    {
+      "id": "samuel",
+      "position": "He fears a generation of pupils will inherit debts from decisions they cannot contest.",
+      "pledge": 125,
+      "benefit": {
+        "education": 1,
+        "family": 1
+      },
+      "risk": 2,
+      "reliability": 0.78
+    },
+    {
+      "id": "mira",
+      "position": "She protects the household, and keeps count of who is asked to sacrifice for another person’s ambition.",
+      "pledge": 95,
+      "benefit": {
+        "family": 2,
+        "network": 1
+      },
+      "risk": 1,
+      "reliability": 0.82
+    },
+    {
+      "id": "bako",
+      "position": "A transport organizer needs stable work, but cannot guarantee everyone a place in the new corridor.",
+      "pledge": 190,
+      "benefit": {
+        "civic_experience": 1,
+        "network": 1
+      },
+      "risk": 4,
+      "reliability": 0.72
+    },
+    {
+      "id": "elias",
+      "position": "A meticulous public auditor can ask questions, but cannot compel a reluctant assembly to answer.",
+      "pledge": 170,
+      "benefit": {
+        "education": 1,
+        "trust": 1
+      },
+      "risk": 5,
+      "reliability": 0.76
+    },
+    {
+      "id": "tarek",
+      "position": "A politically connected lender sees himself as the guarantor of order when public institutions hesitate.",
+      "pledge": 260,
+      "benefit": {
+        "network": 2,
+        "enterprise_experience": 1
+      },
+      "risk": 8,
+      "reliability": 0.59
+    },
+    {
+      "id": "zara",
+      "position": "An exhausted clinician must weigh waiting lists, emergency care and the health needs that rarely become headlines.",
+      "pledge": 135,
+      "benefit": {
+        "family": 1,
+        "education": 1
+      },
+      "risk": 3,
+      "reliability": 0.77
+    }
+  ],
+  "links": [
+    {
+      "a": "ama",
+      "b": "elias",
+      "strength": 5,
+      "note": "Occasional exchange of public records; neither promises confidentiality."
+    },
+    {
+      "a": "ama",
+      "b": "daniel",
+      "strength": -3,
+      "note": "The newsroom scrutinizes the minister; his office disputes its methods."
+    },
+    {
+      "a": "daniel",
+      "b": "nia",
+      "strength": 5,
+      "note": "Their policy goals overlap, though their dependence is uncomfortable."
+    },
+    {
+      "a": "daniel",
+      "b": "tarek",
+      "strength": 4,
+      "note": "Political survival and private finance often meet."
+    },
+    {
+      "a": "nia",
+      "b": "bako",
+      "strength": -1,
+      "note": "A contractor and a labor organizer negotiate without shared priorities."
+    },
+    {
+      "a": "samuel",
+      "b": "mira",
+      "strength": 4,
+      "note": "School support and household relief have grown into long-standing cooperation."
+    },
+    {
+      "a": "samuel",
+      "b": "elias",
+      "strength": 2,
+      "note": "They trust records but disagree about how much records can repair."
+    },
+    {
+      "a": "bako",
+      "b": "tarek",
+      "strength": -4,
+      "note": "The transport union distrusts the lender’s redevelopment terms."
+    },
+    {
+      "a": "zara",
+      "b": "mira",
+      "strength": 3,
+      "note": "Two households organize emergency care without full public financing."
+    },
+    {
+      "a": "zara",
+      "b": "samuel",
+      "strength": 2,
+      "note": "The school and clinic argue over how to divide inadequate community funds."
+    }
+  ],
+  "independent_turns": [
+    {
+      "id": "union_open_letter",
+      "week": 13,
+      "a": "bako",
+      "b": "nia",
+      "delta": -1,
+      "text": "The transport association publishes an open letter. Workers want the project and fear its hiring terms.",
+      "world_effects": {
+        "civic_pressure": 1
+      }
+    },
+    {
+      "id": "minister_public_meeting",
+      "week": 31,
+      "a": "daniel",
+      "b": "bako",
+      "delta": 1,
+      "text": "The ministry hosts a hearing. Neither the minister nor the union organizer leaves satisfied.",
+      "world_effects": {
+        "public_confidence": 1
+      }
+    },
+    {
+      "id": "private_finance",
+      "week": 52,
+      "a": "tarek",
+      "b": "daniel",
+      "delta": 1,
+      "text": "A private investment consortium announces financing for corridor suppliers. Its terms are not yet public.",
+      "world_effects": {
+        "public_confidence": 1
+      }
+    },
+    {
+      "id": "audit_request",
+      "week": 68,
+      "a": "elias",
+      "b": "daniel",
+      "delta": -1,
+      "text": "The auditor seeks records of contracts awarded before the tender deadline. The ministry contests the timetable.",
+      "world_effects": {
+        "corridor_integrity": 1
+      }
+    },
+    {
+      "id": "teacher_coalition",
+      "week": 118,
+      "a": "samuel",
+      "b": "bako",
+      "delta": 2,
+      "text": "A school and transport coalition offers evening training for displaced employees. Demand exceeds capacity.",
+      "world_effects": {
+        "public_confidence": 1
+      }
+    },
+    {
+      "id": "newsroom_reform",
+      "week": 170,
+      "a": "ama",
+      "b": "elias",
+      "delta": 1,
+      "text": "Two editors disagree publicly over anonymous evidence and the burden of correction. The newsroom revises its procedures.",
+      "world_effects": {
+        "press_freedom": 1
+      }
+    },
+    {
+      "id": "market_credit",
+      "week": 285,
+      "a": "nia",
+      "b": "tarek",
+      "delta": -2,
+      "text": "An enterprise credit scheme closes without repaying every trader. The financier blames defaults; contractors blame the terms.",
+      "world_effects": {
+        "public_confidence": -1
+      }
+    },
+    {
+      "id": "council_reform",
+      "week": 530,
+      "a": "elias",
+      "b": "bako",
+      "delta": 2,
+      "text": "A new public committee begins publishing procurement minutes. It lacks power to reverse past decisions.",
+      "world_effects": {
+        "corridor_integrity": 2
+      }
+    },
+    {
+      "id": "clinic_shift",
+      "week": 40,
+      "a": "zara",
+      "b": "mira",
+      "delta": 1,
+      "text": "A clinic extends evening consultations. Nurses agree to cover more hours while demanding new hires.",
+      "world_effects": {
+        "public_confidence": 1
+      }
+    }
+  ]
+}
