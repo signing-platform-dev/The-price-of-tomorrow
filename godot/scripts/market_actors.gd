@@ -1,11 +1,21 @@
 extends Node3D
 class_name MarketActors
-## Stage 3: original low-poly 3D actors whose presence follows the canonical
-## LifeState NPC district schedule. Their visual idling is cosmetic; life events
-## and relationship outcomes remain exclusively owned by LifeState.
+## Stage 4: deterministic daypart duties and Godot navigation-mesh guided
+## market pedestrians. Canonical life/relationships still live in LifeState.
 
 var actors: Array[Dictionary] = []
 var t := 0.0
+var nav: MarketNavigation
+var shift_index := 0
+const SHIFTS := ["Opening", "Midday", "Dusk"]
+const WALK_SPEED := 1.18
+const GOAL_BY_ID := {
+	"nia":Vector3(-5.15,0.15,-5.0), "tarek":Vector3(5.50,0.15,-4.2),
+	"mira":Vector3(5.2,0.15,15.5), "bako":Vector3(-5.0,0.15,15.4),
+	"ama":Vector3(5.30,0.15,6.5), "daniel":Vector3(-5.15,0.15,5.6),
+	"samuel":Vector3(-5.30,0.15,4.65), "elias":Vector3(5.15,0.15,5.5),
+	"zara":Vector3(-5.25,0.15,15.0)
+}
 
 const STAFF := [
 	{"id":"vendor", "name":"Stall trader", "role":"Trading desk", "kind":"trade",
@@ -28,6 +38,28 @@ const MARKET_VISITS := {
 	"zara":Vector3(-5.1,0.15,13.9)
 }
 
+func set_navigation(market_navigation: MarketNavigation) -> void:
+	nav = market_navigation
+
+func shift_name() -> String:
+	return SHIFTS[shift_index]
+
+func set_shift(next_shift: int) -> void:
+	shift_index = clampi(next_shift,0,SHIFTS.size()-1)
+	for actor in actors:
+		actor["on_duty"] = shift_index < 2 or str(actor.get("kind","")) == "person"
+		# Keep all NPCs in their canonical *weekly* district, but assign
+		# deterministic local walking destinations by daypart within the market.
+		var start: Vector3 = actor["origin"]
+		var goal: Vector3 = start
+		if str(actor.get("kind","")) == "person":
+			var moving_goal: Vector3 = GOAL_BY_ID.get(str(actor["id"]), start)
+			goal = moving_goal if shift_index == 1 else start
+		actor["goal"] = goal
+		actor["path"] = PackedVector3Array()
+		actor["path_index"] = 0
+		actor["route_status"] = "idle"
+
 func refresh(state: LifeState) -> void:
 	for child in get_children():
 		remove_child(child)
@@ -49,6 +81,7 @@ func refresh(state: LifeState) -> void:
 		_add_actor({"id":id,"name":str(person["name"]),"role":str(person["role"]),
 			"kind":"person","space":"outdoor","place":MARKET_VISITS[id],
 			"tint":"#8f826c", "npc_id":id})
+	set_shift(shift_index)
 
 func _add_actor(info: Dictionary) -> void:
 	var center := Node3D.new()
@@ -77,26 +110,61 @@ func _add_actor(info: Dictionary) -> void:
 	var actor := info.duplicate()
 	actor["node"] = center
 	actor["origin"] = info["place"]
+	actor["on_duty"] = true
+	actor["path"] = PackedVector3Array()
+	actor["path_index"] = 0
+	actor["route_status"] = "idle"
 	actors.append(actor)
 
 func advance(delta: float) -> void:
 	t += delta
-	for index in range(actors.size()):
-		var actor: Dictionary = actors[index]
+	for actor in actors:
 		var actor_node: Node3D = actor["node"]
 		if not is_instance_valid(actor_node):
 			continue
-		# A short, collision-free local pacing/idle path, not fake city-wide AI.
-		var origin: Vector3 = actor["origin"]
-		var pace: float = 0.09 if str(actor["kind"]) != "person" else 0.30
-		var phase := t * 0.8 + float(index) * 1.62
-		actor_node.position = origin + Vector3(sin(phase)*pace, 0, sin(phase * 0.6)*pace)
-		actor_node.rotation.y = sin(phase * 0.35) * 0.30
+		if str(actor.get("kind","")) != "person" or nav == null or not nav.nav_ready():
+			continue
+		var target: Vector3 = actor.get("goal",actor["origin"])
+		if actor_node.position.distance_to(target) <= 0.18:
+			actor["route_status"] = "arrived"
+			continue
+		var planned: PackedVector3Array = actor["path"]
+		if planned.is_empty():
+			planned = nav.route(actor_node.position,target)
+			if not nav.valid_path(planned):
+				actor["route_status"] = "blocked"
+				continue
+			actor["path"] = planned
+			actor["path_index"] = 1
+			actor["route_status"] = "walking"
+		var path_idx: int = int(actor["path_index"])
+		if path_idx >= planned.size():
+			actor["route_status"] = "arrived"
+			continue
+		var dest: Vector3 = planned[path_idx]
+		dest.y = actor_node.position.y
+		var difference: Vector3 = dest - actor_node.position
+		if difference.length() < 0.13:
+			actor["path_index"] = path_idx + 1
+			continue
+		var displacement := difference.normalized() * minf(difference.length(),WALK_SPEED * delta)
+		var updated: Vector3 = actor_node.position + displacement
+		# The navmesh excludes obstacles; never enable direct-line fallback.
+		actor_node.position = updated
+		if displacement.length_squared() > 0.00005:
+			actor_node.rotation.y = atan2(-displacement.x,-displacement.z)
+
+func moving_count() -> int:
+	var tally := 0
+	for actor in actors:
+		if str(actor.get("route_status","")) == "walking":
+			tally += 1
+	return tally
 
 func visible_contacts(space: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in actors:
-		if str(entry.get("space","outdoor")) != space:
+		if str(entry.get("space","outdoor")) != space or not bool(entry.get("on_duty",true)):
 			continue
 		if not is_instance_valid(entry.get("node")):
 			continue
