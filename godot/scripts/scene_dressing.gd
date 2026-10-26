@@ -107,7 +107,7 @@ func _build_pedestrian_edge() -> void:
 
 func _build_entry_landmarks() -> void:
 	for side in [-1.0,1.0]:
-		var x := side*14.0
+		var x: float = float(side) * 14.0
 		for z in [-14.0,14.0]:
 			# Exterior decorative parapet above existing Stage 2/5 roof height.
 			_cube("Parapet",Vector3(x,5.08,z),Vector3(10.2,0.32,9.35),PALETTE["shade"])
@@ -127,7 +127,7 @@ func _market_character() -> void:
 	for x in [-8.2,8.2]:
 		for z in [-8.3,8.3]:
 			for i in range(6):
-				var px := x-1.28+float(i)*0.51
+				var px: float = float(x) - 1.28 + float(i)*0.51
 				_cube("Woven canopy stripe",Vector3(px,2.37,z),
 					Vector3(0.24,0.035,2.04),
 					PALETTE["shade"] if i%2==0 else PALETTE["gold"])
@@ -166,7 +166,7 @@ func _academic_character() -> void:
 		Vector3(0,3.0,-6.3),PALETTE["gold"],35)
 	# Shaded study court, textbook blocks and warm signal ribbons.
 	for side in [-1.0,1.0]:
-		var x := side*6.05
+		var x: float = float(side) * 6.05
 		_cube("Study shade pergola",Vector3(x,2.52,16.1),
 			Vector3(2.7,0.12,4.0),PALETTE["shade"])
 		for z in [14.65,17.6]:
