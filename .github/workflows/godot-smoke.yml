@@ -51,3 +51,6 @@ jobs:
 
       - name: 3D Stage 6 authored visuals, character motion and opt-in generated sound
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_audiovisual_smoke.gd
+
+      - name: 3D Stage 7 original batch art, contextual camera and resource integrity
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_visual_quality_smoke.gd

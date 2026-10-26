@@ -1,0 +1,89 @@
+extends SceneTree
+## Stage 7 *rendered* visual evidence. Run in virtual display (Xvfb,
+## software Mesa), not --headless. Actual native frame pixels are saved
+## for human visual inspection. Speed is runner-specific, not a GPU score.
+const OUTPUT := "res://artifacts/stage7"
+
+func _initialize() -> void:
+	call_deferred("_render_review")
+
+func _fail(why: String) -> void:
+	push_error("STAGE7 VISIBLE REVIEW FAILED: " + why)
+	quit(1)
+
+func _stable_frame() -> void:
+	for i in range(25):
+		await process_frame
+	await RenderingServer.frame_post_draw
+
+func _capture(name_value: String) -> bool:
+	await RenderingServer.frame_post_draw
+	var bitmap: Image = root.get_texture().get_image()
+	if bitmap == null or bitmap.is_empty() or bitmap.get_width() < 900 or bitmap.get_height() < 600:
+		return false
+	var corners: Array[Color] = []
+	for ix in range(12):
+		for iz in range(9):
+			corners.append(bitmap.get_pixel(
+				clampi(roundi(float(ix) * float(bitmap.get_width()-1) / 11.0),0,bitmap.get_width()-1),
+				clampi(roundi(float(iz) * float(bitmap.get_height()-1) / 8.0),0,bitmap.get_height()-1)))
+	var unique_buckets: Dictionary = {}
+	for color in corners:
+		var key := str(roundi(color.r*8.0)) + "-" + str(roundi(color.g*8.0)) + "-" + str(roundi(color.b*8.0))
+		unique_buckets[key] = true
+	if unique_buckets.size() < 7:
+		push_error("The rendered screenshot contains too few distinct color regions ("+str(unique_buckets.size())+").")
+		return false
+	var path := ProjectSettings.globalize_path(OUTPUT + "/" + name_value + ".png")
+	if bitmap.save_png(path) != OK:
+		return false
+	print("Captured " + name_value + ": " + str(bitmap.get_width()) + "x" + str(bitmap.get_height()) + ", " + str(unique_buckets.size()) + " distinct palette buckets.")
+	return true
+
+func _render_review() -> void:
+	root.size = Vector2i(1280,800)
+	var seed := LifeState.new()
+	seed.new_game("Stage7 Screenshot","working")
+	seed.travel("market")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	var scene: PackedScene = load("res://godot/scenes/free_roam.tscn")
+	if scene == null:
+		_fail("No market scene available for rendered capture.")
+		return
+	var world: Node3D = scene.instantiate()
+	root.add_child(world)
+	world.camera.size = 26.0
+	world.explorer.position = Vector3(0,0.2,-3)
+	world.call("_sync_camera")
+	await _stable_frame()
+	if not await _capture("old_market_exterior"):
+		_fail("Actual external 3D frame capture unavailable or visually blank.")
+		return
+	if not world.call("enter_room","cooperative"):
+		_fail("Cannot capture physical market cooperative interior.")
+		return
+	await _stable_frame()
+	if not await _capture("cooperative_interior"):
+		_fail("Actual furnished room frame capture unavailable or visually blank.")
+		return
+	var report := {
+		"test":"Stage 7 reference hardware/software-render sample",
+		"resolution":[root.size.x,root.size.y],
+		"renderer":str(ProjectSettings.get_setting("rendering/renderer/rendering_method","unknown")),
+		"frame_rate_sampling":"virtual Xvfb software runner; NOT player hardware",
+		"fps_observed":Performance.get_monitor(Performance.TIME_FPS),
+		"process_time_seconds":Performance.get_monitor(Performance.TIME_PROCESS),
+		"physics_time_seconds":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS),
+		"draw_calls_last_frame":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"geometry":world.stage7_metrics(),
+		"comparison":"Rendering evidence only, not commercial art-parity validation"
+	}
+	var f := FileAccess.open(ProjectSettings.globalize_path(OUTPUT + "/metrics.json"),FileAccess.WRITE)
+	if f == null:
+		_fail("Cannot write review metrics.")
+		return
+	f.store_string(JSON.stringify(report,"  "))
+	f.close()
+	print("STAGE7 RENDERED REVIEW PASS: two actual images and a runner-labelled metrics.json")
+	world.free()
+	quit(0)
