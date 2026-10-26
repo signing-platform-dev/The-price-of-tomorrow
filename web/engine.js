@@ -1,12 +1,13 @@
-/* The Price of Tomorrow · Stage 2 Living Society core.
+/* The Price of Tomorrow · Stage 3 Harbor File narrative + living society core.
  * Deterministic offline simulation with explicit opportunity costs, no moral score.
  * Data and state are JSON; nothing here needs an external service.
  */
 (function(root){
 'use strict';
-const VERSION=2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const VERSION=3, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let HARBOR={chapters:[],documents:[],outcomes:{},resolution_week:77};
 let CONFIG={economy:{living_cost:125,starting_annual_inflation:.10,debt_weekly_interest:.011,economic_cycle_weeks:13},jobs:[],businesses:[],npc_agendas:{},delayed_consequences:[]};
-function configure(data){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;}
+function configure(data,arc){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;if(arc){if(arc.schema_version!==1||!Array.isArray(arc.chapters)||!arc.outcomes)throw Error('Invalid harbor story');HARBOR=arc;}}
 function newGame(world,name,backgroundId,seed=20261026){
  const b=world.backgrounds.find(x=>x.id===backgroundId)||world.backgrounds[0];
  return {schema_version:VERSION,seed:(Number(seed)>>>0)||1,
@@ -16,7 +17,7 @@ function newGame(world,name,backgroundId,seed=20261026){
  npcs:Object.fromEntries(world.cast.map(c=>[c.id,{district:CONFIG.npc_agendas[c.id]?.home||'home',last_move:0,contact_week:0,memories:[],ambition:CONFIG.npc_agendas[c.id]?.ambition||50,caution:CONFIG.npc_agendas[c.id]?.caution||50}])),
  economy:{price_index:1,annual_inflation:CONFIG.economy.starting_annual_inflation,phase:'steady',corridor_integrity:50,public_confidence:50,civic_pressure:35,press_freedom:65,weekly_household_cost:CONFIG.economy.living_cost},
  finance:{job_id:null,businesses:[],weekly_business_managed:[],job_applications:{},ledger:[]},pending:[],resolved_consequences:[],
- seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
+ story:{outcome:null,choices:[],chapter_announcements:[],last_resolution:null},seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
 }
 function random(s){let x=s.seed>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return (s.seed>>>0)/4294967296;}
 function log(s,text,kind='ordinary'){
@@ -42,11 +43,34 @@ function perform(s,id,data){if(s.active_event)return {ok:false,error:'Finish the
  if(a.random){let won=random(s)<a.random.win_chance;adjust(s,won?a.random.on_win:a.random.on_lose);outcome=won?'The goods sold. You made a profit.':'Sales fell short of your plan.';}
  if(id==='work')s.counters.weeks_worked++;if(id==='learn')s.counters.weeks_learned++;if(id==='family')s.counters.weeks_with_family++;
  log(s,`You chose: ${a.label}. ${outcome}`.trim(),'decision');return {ok:true,action:a,outcome};}
-function availableEvents(s,data){return data.events.filter(e=>e.location===s.district&&s.week>=e.min_week&&s.week<=e.max_week&&!s.seen_events.includes(e.id)&&Object.entries(e.when||{}).every(([k,v])=>s.flags[k]===v));}
+function eventEligible(s,e){
+ if(e.location!==s.district||s.week<e.min_week||s.week>e.max_week||s.seen_events.includes(e.id))return false;
+ if(e.arc==='harbor'&&s.story?.outcome&&e.chapter!==5)return false;
+ if(!Object.entries(e.when||{}).every(([k,v])=>s.flags[k]===v))return false;
+ if(!Object.entries(e.unless||{}).every(([k,v])=>s.flags[k]!==v))return false;
+ if(e.when_any&&!e.when_any.some(k=>!!s.flags[k]))return false;
+ if(e.requires_seen&&!e.requires_seen.every(id=>s.seen_events.includes(id)))return false;
+ if(e.excludes_seen&&e.excludes_seen.some(id=>s.seen_events.includes(id)))return false;
+ return true;
+}
+function availableEvents(s,data){return data.events.filter(e=>eventEligible(s,e));}
 function startEvent(s,id,data){if(s.active_event)return {ok:false,error:'A conversation is already open.'};const e=availableEvents(s,data).find(x=>x.id===id);if(!e)return {ok:false,error:'Story unavailable.'};s.active_event=id;return {ok:true,event:e};}
+function choiceBlocked(s,c){const req=requirementMissing(s,c.requirements);
+ if(req.length)return `Requires ${req.join(', ')}.`;
+ return s.focus<(c.cost||0)?`Needs ${c.cost} free time this week.`:null;
+}
 function queueConsequences(s){for(const c of CONFIG.delayed_consequences){if(s.flags[c.flag]&&!s.pending.some(x=>x.id===c.id)&&!s.resolved_consequences.includes(c.id))s.pending.push({id:c.id,due:s.week+c.after});}}
-function choose(s,id,data){const evt=data.events.find(e=>e.id===s.active_event);if(!evt)return {ok:false,error:'No active story.'};const c=evt.choices.find(x=>x.id===id);if(!c)return {ok:false,error:'Invalid choice.'};const miss=requirementMissing(s,c.requirements);if(miss.length)return {ok:false,error:`Requires ${miss.join(', ')}.`};
- adjust(s,c.effects);s.seen_events.push(evt.id);s.active_event=null;queueConsequences(s);log(s,`${evt.title}: ${c.text} ${c.followup}`,'story');return {ok:true,choice:c,event:evt};}
+function choose(s,id,data){const evt=data.events.find(e=>e.id===s.active_event);if(!evt)return {ok:false,error:'No active story.'};const c=evt.choices.find(x=>x.id===id);if(!c)return {ok:false,error:'Invalid choice.'};const error=choiceBlocked(s,c);if(error)return {ok:false,error};
+ if(!eventEligible(s,evt)){s.active_event=null;return {ok:false,error:'That moment has passed.'};}
+ s.focus-=c.cost||0;adjust(s,c.effects);worldEffect(s,c.world_effects);
+ for(const [id,value] of Object.entries(c.npc_reactions||{})){
+  if(Object.hasOwn(s.relations,id))s.relations[id]=clamp(s.relations[id]+value,-20,20);
+  if(s.npcs[id]){s.npcs[id].memories.unshift({week:s.week,approach:'harbor_story',text:`Your choice at ${evt.title} changed how they regard you.`});s.npcs[id].memories=s.npcs[id].memories.slice(0,12);}
+ }
+ s.seen_events.push(evt.id);s.active_event=null;
+ if(evt.arc==='harbor')s.story.choices.push({event:evt.id,choice:c.id,week:s.week,chapter:evt.chapter,title:evt.title,action:c.text});
+ queueConsequences(s);log(s,`${evt.title}: ${c.text} ${c.followup}`,'story');
+ if(c.news)log(s,c.news,'news');return {ok:true,choice:c,event:evt};}
 function blocked(s,cost,requirements={}){if(s.active_event)return 'Resolve the current conversation first.';if(s.focus<cost)return 'Not enough time this week.';const req=requirementMissing(s,requirements);if(req.length)return `Requires ${req.join(', ')}.`;return null;}
 function jobs(){return CONFIG.jobs;}
 function businesses(){return CONFIG.businesses;}
@@ -82,6 +106,34 @@ function weeklyBusiness(s){for(const id of s.finance.businesses){const b=CONFIG.
  const gross=Math.round(b.weekly_revenue*demand*(managed?1:.54));const expense=Math.round(b.weekly_cost*s.economy.price_index);const net=gross-expense;adjust(s,{money:net});ledger(s,`${b.name} ${managed?'managed':'unmanaged'} operating result`,net);
  log(s,`${b.name} received NC ${gross}, paid NC ${expense} and ${net>=0?'retained':'lost'} NC ${Math.abs(net)}.`, 'finance');}
  s.finance.weekly_business_managed=[];}
+function storyChapter(s){return HARBOR.chapters.find(c=>s.week>=c.start_week&&s.week<=c.end_week)||null;}
+function storyDocuments(s){return HARBOR.documents.filter(d=>s.week>=d.unlock_week&&(!d.when_any||d.when_any.some(k=>!!s.flags[k])));}
+function storyProgress(s){const chapter=storyChapter(s);
+ const decisions=s.story?.choices||[];
+ return {chapter,outcome:s.story?.outcome||null,scenes:decisions.length,available:storyDocuments(s).length,deadline:HARBOR.resolution_week};}
+function processHarbor(s){if(!s.story||!HARBOR.chapters.length)return;
+ const current=storyChapter(s);
+ if(current&&!s.story.chapter_announcements.includes(current.id)){
+  s.story.chapter_announcements.push(current.id);
+  if(current.number===1)log(s,'Public notices confirm that the harbor corridor will change the city’s southern wards.','news');
+  else if(current.number===2)log(s,'The tender window opens. Contractors, workers and neighborhoods have begun making incompatible plans.','news');
+  else if(current.number===3)log(s,'A public inquiry begins. Witness statements are not yet findings of fact.','news');
+  else if(current.number===4)log(s,'The assembly schedules its final corridor vote. Every proposal leaves somebody exposed.','news');
+ }
+ if(s.story.outcome||s.week<HARBOR.resolution_week)return;
+ // Institutional indicators are imperfect: no hidden moral score and no guaranteed reward.
+ const flags=s.flags,e=s.economy;
+ const auditWeight=(e.corridor_integrity>=59?2:0)+(flags.harbor_final_coalition?2:0)+(flags.harbor_hearing_oversight?2:0)+(flags.harbor_narrowed_powers?2:0)+(flags.harbor_final_systems_story?1:0);
+ const suspendWeight=(e.civic_pressure>=58?2:0)+(e.public_confidence<=45?1:0)+(flags.harbor_hearing_suspend?2:0)+(flags.harbor_backed_critics?2:0)+(flags.harbor_early_resignation_call?1:0);
+ const accelerateWeight=(e.public_confidence>=56?2:0)+(flags.harbor_hearing_finish?2:0)+(flags.harbor_backed_government?2:0)+(flags.harbor_supported_bill?1:0);
+ let outcome='fractured_compromise';
+ if(auditWeight>=4&&auditWeight>suspendWeight&&auditWeight>accelerateWeight)outcome='audited_continuation';
+ else if(suspendWeight>=4&&suspendWeight>accelerateWeight)outcome='suspension';
+ else if(accelerateWeight>=3&&accelerateWeight>=suspendWeight)outcome='rapid_completion';
+ const result=HARBOR.outcomes[outcome];s.story.outcome=outcome;s.story.last_resolution={week:s.week,title:result.title,news:result.news,aftermath:result.aftermath};s.flags.harbor_resolved=true;
+ worldEffect(s,result.world_effects);adjust(s,result.effects);
+ log(s,`${result.title}. ${result.news}`,'news');log(s,result.aftermath,'consequence');
+}
 function phaseName(age){return age<30?'Becoming':age<45?'Building':age<62?'Consequences':'Reckoning';}
 function endWeek(s){if(s.active_event)return {ok:false,error:'Resolve your conversation before ending the week.'};
  s.week++;s.player.age=22+Math.floor((s.week-1)/52);s.life_phase=phaseName(s.player.age);s.focus=s.max_focus;
@@ -91,7 +143,7 @@ function endWeek(s){if(s.active_event)return {ok:false,error:'Resolve your conve
  const cost=Math.round(CONFIG.economy.living_cost*s.economy.price_index);s.economy.weekly_household_cost=cost;
  adjust(s,{money:-cost,energy:3,stress:-1});ledger(s,'Household expenses',-cost);
  if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*CONFIG.economy.debt_weekly_interest));s.stats.debt+=interest;ledger(s,'Interest charged',-interest);}
- weeklyBusiness(s);processConsequences(s);processNPCs(s);
+ weeklyBusiness(s);processConsequences(s);processNPCs(s);processHarbor(s);
  if(s.week%4===0&&s.counters.weeks_with_family===0)adjust(s,{family:-1});if(s.week%4===0)s.counters.weeks_with_family=0;
  if(s.week>3&&random(s)<.105){const occurrences=[{text:'A supplier disruption increases your household expenses.',fx:{money:-75}}, {text:'A neighbor recommends you for a paid assignment.',fx:{money:145}}, {text:'Someone you assisted introduces you to a useful contact.',fx:{network:1}}, {text:'A relative faces an emergency. You help with the costs.',fx:{money:-95,family:1}}];const x=occurrences[Math.floor(random(s)*occurrences.length)];adjust(s,x.fx);log(s,x.text,'chance');}
  if(s.flags.invested_stock&&!s.flags.stock_resolved&&s.week>=17){const good=random(s)<.57;adjust(s,{money:good?780:160});s.flags.stock_resolved=true;log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost.','finance');}
@@ -102,8 +154,15 @@ function endWeek(s){if(s.active_event)return {ok:false,error:'Resolve your conve
 function scorecard(s){const st=s.stats;return {financial_resilience:st.money-st.debt,public_voice:st.influence+st.trust,learning:st.education,connections:st.network,relationships:st.family,entrepreneurship:st.enterprise_experience,journalism:st.press_experience,politics:st.civic_experience};}
 function describe(s){const st=s.stats;if(st.debt>2000)return 'Debt has begun to make even ordinary decisions feel urgent.';if(st.stress>65)return 'You are achieving things, but your body is keeping a second ledger.';if(st.family<=0)return 'At home, the silence is not a problem that money can automatically fix.';if(st.influence>=5)return 'People are beginning to ask you to speak for them, whether you wish to or not.';if(st.education>=4)return 'Growing competence is opening doors, though not necessarily the ones you hoped for.';if(st.money>2500)return 'You have a financial cushion. The question now is what you are willing to spend it on.';return 'Nothing is settled. That is both your burden and your freedom.';}
 function summary(s){return {week:s.week,age:s.player.age,life_phase:s.life_phase,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s),economy:s.economy};}
-function safeLoad(raw,world){const p=JSON.parse(raw);if(!p||![1,2].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
- if(p.schema_version===1){const n=newGame(world,p.player.name,p.player.background_id,p.seed);for(const k of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters'])if(p[k]!==undefined){if(k==='stats'||k==='counters')Object.assign(n[k],p[k]);else n[k]=p[k];}n.schema_version=VERSION;n.player.age=22+Math.floor((n.week-1)/52);n.life_phase=phaseName(n.player.age);n.economy.price_index=Math.pow(1+.10,(n.week-1)/52);queueConsequences(n);log(n,'Your earlier life was migrated to the living-society simulation.','system');return n;}
- if(!p.economy||!p.finance||!p.npcs||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete society save.');return p;}
-root.PriceOfTomorrowEngine={VERSION,configure,newGame,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
+function safeLoad(raw,world){const p=JSON.parse(raw);
+ if(!p||![1,2,3].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
+ if(p.schema_version===3){if(!p.economy||!p.finance||!p.npcs||!p.story||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete harbor save.');return p;}
+ const n=newGame(world,p.player.name,p.player.background_id,p.seed);
+ for(const k of ['player','week','district','focus','max_focus','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase'])if(p[k]!==undefined){if(k==='counters')Object.assign(n[k],p[k]);else n[k]=p[k];}
+ Object.assign(n.stats,p.stats);n.player.age=22+Math.floor((n.week-1)/52);n.life_phase=phaseName(n.player.age);
+ if(p.schema_version===1){n.economy.price_index=Math.pow(1+.10,(n.week-1)/52);queueConsequences(n);}
+ // Stage 1/2 saves contained no Harbor File structure; retain all existing choices.
+ n.story={outcome:null,choices:[],chapter_announcements:[],last_resolution:null};n.schema_version=VERSION;
+ log(n,'Your existing life was upgraded. Your previous decisions and finances remain.','system');return n;}
+root.PriceOfTomorrowEngine={VERSION,configure,newGame,storyChapter,storyDocuments,storyProgress,choiceBlocked,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);

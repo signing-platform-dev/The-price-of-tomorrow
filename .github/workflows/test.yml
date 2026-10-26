@@ -1,4 +1,4 @@
-name: Living Society checks
+name: The Price of Tomorrow — narrative and simulation checks
 on:
   push:
   pull_request:
@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run the Stage 1 and Stage 2 economic/narrative simulations
+      - name: Run economic, narrative and Harbor File regression tests
         run: npm test
       - name: Validate canonical JSON
         run: |
@@ -18,5 +18,6 @@ jobs:
           python3 -m json.tool data/events.json >/dev/null
           python3 -m json.tool data/actions.json >/dev/null
           python3 -m json.tool data/simulation.json >/dev/null
+          python3 -m json.tool data/harbor.json >/dev/null
       - name: Rebuild offline HTML for consistency
         run: npm run build:preview

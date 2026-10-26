@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "arc_id": "harbor",
+  "title": "The Harbor File",
+  "subtitle": "A road can be necessary. Its price can still be wrong.",
+  "resolution_week": 77,
+  "chapters": [
+    {
+      "id": "the_land",
+      "number": 1,
+      "title": "The Land",
+      "start_week": 3,
+      "end_week": 19,
+      "theme": "Who gets to decide what a home is worth?",
+      "description": "Survey marks appear on homes while residents argue about compensation and consultation."
+    },
+    {
+      "id": "the_bargain",
+      "number": 2,
+      "title": "The Bargain",
+      "start_week": 20,
+      "end_week": 37,
+      "theme": "How much compromise does work demand?",
+      "description": "The tender draws contractors, families and officials into arrangements nobody entirely controls."
+    },
+    {
+      "id": "the_record",
+      "number": 3,
+      "title": "The Record",
+      "start_week": 38,
+      "end_week": 56,
+      "theme": "What can an institution know for certain?",
+      "description": "Documents surface. Each seems both useful and incomplete."
+    },
+    {
+      "id": "the_vote",
+      "number": 4,
+      "title": "The Vote",
+      "start_week": 57,
+      "end_week": 76,
+      "theme": "A decision ends a debate, not its consequences.",
+      "description": "The city chooses a path with incomplete evidence and unequal risks."
+    },
+    {
+      "id": "what_remains",
+      "number": 5,
+      "title": "What Remains",
+      "start_week": 77,
+      "end_week": 104,
+      "theme": "And tomorrow still arrives.",
+      "description": "The vote changes institutions and livelihoods; the city continues."
+    }
+  ],
+  "documents": [
+    {
+      "id": "public_map",
+      "title": "Notice 14-B: Route Consultation",
+      "source": "Ministry of Works public notice",
+      "unlock_week": 3,
+      "body": "The revised corridor route proposes mixed freight and passenger access through three harbor wards. Residents may submit written objections within thirty calendar days. The notice contains no complete list of households to be relocated. It does not explain how earlier informal occupancy will be valued. The ministry states that employment opportunities will be announced separately."
+    },
+    {
+      "id": "survey_annotation",
+      "title": "Handwritten Survey Corrections",
+      "source": "Ward committee archive · accuracy disputed",
+      "unlock_week": 8,
+      "when_any": [
+        "harbor_survey_evidence",
+        "harbor_survey_quick"
+      ],
+      "body": "Number 118 appears on two adjacent entrances. A handwritten measurement indicates that the rear annex is used by a second household. An accompanying note reads: “A physical structure is not always a household.” No agency seal confirms the handwritten correction."
+    },
+    {
+      "id": "contract_extract",
+      "title": "Procurement Schedule — Extract",
+      "source": "Corridor procurement office · partial publication",
+      "unlock_week": 23,
+      "body": "Twelve major subcontracts are scheduled. The qualification criteria refer to financial capacity and prior experience but do not disclose the weights assigned to each criterion. Several applicants have requested clarification. This document does not establish whether the awards were unlawful."
+    },
+    {
+      "id": "wage_petition",
+      "title": "Worker Wage Statement",
+      "source": "Unsigned collective petition · identity withheld",
+      "unlock_week": 30,
+      "body": "A group of seventeen workers alleges irregular payment dates. The contractor says invoices from the lead consortium remain unpaid. The statement includes one worker who disputes that characterization. The requested relief is back pay and a reliable schedule; the workers do not agree about suspending construction."
+    },
+    {
+      "id": "redacted_copy",
+      "title": "The Minister’s Contract Copy",
+      "source": "Daniel Orsu’s office · redacted",
+      "unlock_week": 29,
+      "when_any": [
+        "harbor_contract_copy"
+      ],
+      "body": "The penalty clause remains visible: cancellation without specified procedural findings requires compensation to contractors for equipment and financing commitments. The amount is redacted. No page provided to you establishes whether the clause was negotiated competitively."
+    },
+    {
+      "id": "dual_ledger",
+      "title": "Two Ledgers, One Transfer",
+      "source": "Newsroom evidence file · unverified",
+      "unlock_week": 40,
+      "when_any": [
+        "harbor_reconciled_ledger",
+        "harbor_sent_dual_ledgers"
+      ],
+      "body": "Both ledgers record the same transfer. The certified description is “site security”; an alternative photograph states “generator delivery.” There is a clinic purchase order but no direct proof of intent behind the discrepancy. These documents are not a criminal conviction."
+    },
+    {
+      "id": "committee_summary",
+      "title": "Interim Committee Findings",
+      "source": "Public inquiry · preliminary",
+      "unlock_week": 51,
+      "body": "The committee finds that procurement notices were inconsistently distributed and some resettlement assessments lack supporting records. It does not make a final finding about personal criminal responsibility. The committee requests public access to tender evaluation criteria and a funded mechanism for wage claims."
+    },
+    {
+      "id": "council_summary",
+      "title": "Council Resolution: Full Text",
+      "source": "Municipal assembly · final resolution",
+      "unlock_week": 77,
+      "body": "The final resolution chooses a path for the corridor. Its adequacy will depend on funding, enforcement, and institutions beyond a single vote. Some signatories already dispute its interpretation."
+    }
+  ],
+  "outcomes": {
+    "audited_continuation": {
+      "title": "Construction Under Watch",
+      "news": "The assembly authorizes construction under an independent compliance panel. Some displaced residents win revised claims. Workers remain owed wages and the panel cannot prevent every future bargain.",
+      "aftermath": "For the first time the ministry must publish a timetable for compensation. For the first time it also publishes a list of layoffs. Daniel keeps his seat. Ama is neither satisfied nor surprised.",
+      "world_effects": {
+        "corridor_integrity": 5,
+        "public_confidence": 1,
+        "civic_pressure": -2
+      },
+      "effects": {
+        "stress": -2
+      }
+    },
+    "suspension": {
+      "title": "A Pause Without Peace",
+      "news": "The assembly suspends major works pending procurement review. An inquiry obtains records long withheld, but contractors lay off workers and banks call in some debts.",
+      "aftermath": "Officials say the inquiry is a victory for law. Workers who lost pay are less certain. Nia closes one yard and keeps another. A few families finally receive corrected valuations; others still sleep with relatives.",
+      "world_effects": {
+        "corridor_integrity": 4,
+        "public_confidence": -4,
+        "civic_pressure": 2
+      },
+      "effects": {
+        "stress": 3
+      }
+    },
+    "rapid_completion": {
+      "title": "The Road Is Built",
+      "news": "The assembly moves to finish the corridor on an accelerated schedule. Freight movement improves and wages resume. Complaints about opaque contracts remain largely unresolved.",
+      "aftermath": "Businesses use the new road. Daniel is photographed at the opening. A family whose address no longer appears on the map walks an extra hour to school. Both stories are used in election speeches.",
+      "world_effects": {
+        "public_confidence": 5,
+        "corridor_integrity": -3,
+        "civic_pressure": 3
+      },
+      "effects": {
+        "network": 1
+      }
+    },
+    "fractured_compromise": {
+      "title": "An Agreement Nobody Owns",
+      "news": "The assembly approves a revised partial corridor, leaving several wards and contracts unresolved. Work resumes in one district while another awaits fresh surveys.",
+      "aftermath": "No faction gets everything it demanded. Some wards obtain compensation, some contractors survive, and the committee continues receiving envelopes. The future will be decided by details nobody is applauding today.",
+      "world_effects": {
+        "public_confidence": -1,
+        "corridor_integrity": 1,
+        "civic_pressure": 2
+      },
+      "effects": {
+        "stress": 1
+      }
+    }
+  }
+}

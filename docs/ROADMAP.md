@@ -61,3 +61,8 @@ Stage gates measure **working deliverables**, not enthusiasm. Never claim the co
 
 ### Later additions, subject to actual player demand
 New districts, new career sectors, more language support and narrative depth. Multiplayer is **not** a minor enhancement and must be separately costed and designed.
+
+## Milestone confirmation — Stage 3 / 0.3 (October 2026)
+- Harbor File vertical slice implemented with conditional story routes, political documents, choice-specific time costs, NPC reactions and autonomous institutional resolution.
+- Browser engine test suite 40 passing checks. Preview assembled from common canonical data.
+- Remaining acceptance **before V1**: real Godot editor/runtime parse and interaction; narrative playtime measurement; mortality/legacy; expanded lifetime, careers, relationships and authored content; professional art and device testing.

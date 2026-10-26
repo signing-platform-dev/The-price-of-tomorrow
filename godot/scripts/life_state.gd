@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 2 living-society simulation. Shared JSON rules with browser.
+# Native Godot Stage 3 living-society + Harbor File simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -9,6 +9,7 @@ var world: Dictionary = {}
 var events: Dictionary = {}
 var actions: Dictionary = {}
 var config: Dictionary = {}
+var harbor: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
@@ -16,6 +17,7 @@ func _init() -> void:
 	events = _read("res://data/events.json")
 	actions = _read("res://data/actions.json")
 	config = _read("res://data/simulation.json")
+	harbor = _read("res://data/harbor.json")
 	if not load_game():
 		new_game("Amani", "working")
 
@@ -48,7 +50,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
 			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50)}
 	s = {
-		"schema_version": 2, "seed": 239012,
+		"schema_version": 3, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -60,6 +62,7 @@ func new_game(player_name: String, background_id: String) -> void:
 			"public_confidence": 50, "civic_pressure": 35, "press_freedom": 65, "weekly_household_cost": 125},
 		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": []},
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
+		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
 	}
@@ -76,8 +79,14 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
+	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
+		s = value
+		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
 		s = value
+		s["schema_version"] = 3
+		s["story"] = {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}}
+		save_game()
 		return true
 	if int(value.get("schema_version", -1)) != 1:
 		return false
@@ -127,10 +136,27 @@ func available_events() -> Array:
 			continue
 		if s["seen_events"].has(evt.get("id", "")):
 			continue
-		var conditions: Dictionary = evt.get("when", {})
+		if evt.get("arc", "") == "harbor" and str(s["story"].get("outcome", "")) != "" and int(evt.get("chapter", 0)) != 5:
+			continue
 		var eligible := true
-		for condition in conditions:
-			if s["flags"].get(condition, null) != conditions[condition]:
+		for condition in evt.get("when", {}):
+			if s["flags"].get(condition, null) != evt["when"][condition]:
+				eligible = false
+		for condition in evt.get("unless", {}):
+			if s["flags"].get(condition, null) == evt["unless"][condition]:
+				eligible = false
+		if evt.has("when_any"):
+			var has_flag := false
+			for flag in evt["when_any"]:
+				if bool(s["flags"].get(flag, false)):
+					has_flag = true
+			if not has_flag:
+				eligible = false
+		for item in evt.get("requires_seen", []):
+			if not s["seen_events"].has(item):
+				eligible = false
+		for item in evt.get("excludes_seen", []):
+			if s["seen_events"].has(item):
 				eligible = false
 		if eligible:
 			found.append(evt)
@@ -261,8 +287,20 @@ func event_choice(choice_id: String) -> String:
 			continue
 		if not can_afford(choice.get("requirements", {})):
 			return "You do not meet the requirements."
+		var cost := int(choice.get("cost", 0))
+		if int(s["focus"]) < cost:
+			return "This decision needs more free time this week."
+		s["focus"] -= cost
 		_effects(choice.get("effects", {}))
+		_world_effect(choice.get("world_effects", {}))
+		for person in choice.get("npc_reactions", {}):
+			var response: int = int(choice["npc_reactions"][person])
+			s["relations"][person] = clampi(int(s["relations"].get(person, 0)) + response, -20, 20)
+			if s["npcs"].has(person):
+				s["npcs"][person]["memories"].push_front({"week":s["week"], "approach":"harbor_story", "text":"Your choice changed how this person regards you."})
 		s["seen_events"].append(evt["id"])
+		if evt.get("arc", "") == "harbor":
+			s["story"]["choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"], "chapter":evt.get("chapter", 0), "title":evt["title"], "action":choice["text"]})
 		s["active_event"] = ""
 		_queue_consequences()
 		_remember(str(evt["title"]) + ": " + str(choice["text"]) + " " + str(choice["followup"]), "story")
@@ -508,6 +546,57 @@ func _business_week() -> void:
 		_remember("%s: NC %d income, NC %d expenses; net NC %d." % [b["name"], gross, cost, net], "finance")
 	s["finance"]["weekly_business_managed"] = []
 
+func current_harbor_chapter() -> Dictionary:
+	for chapter in harbor.get("chapters", []):
+		if int(s["week"]) >= int(chapter["start_week"]) and int(s["week"]) <= int(chapter["end_week"]):
+			return chapter
+	return {}
+
+func harbor_documents() -> Array:
+	var available: Array = []
+	for doc in harbor.get("documents", []):
+		if int(s["week"]) < int(doc["unlock_week"]):
+			continue
+		if doc.has("when_any"):
+			var qualified := false
+			for key in doc["when_any"]:
+				if bool(s["flags"].get(key, false)):
+					qualified = true
+			if not qualified:
+				continue
+		available.append(doc)
+	return available
+
+func _process_harbor() -> void:
+	var current := current_harbor_chapter()
+	if not current.is_empty() and not s["story"]["chapter_announcements"].has(current["id"]):
+		s["story"]["chapter_announcements"].append(current["id"])
+		_remember("The harbor crisis enters a new stage: " + str(current["title"]), "news")
+	if str(s["story"].get("outcome", "")) != "" or int(s["week"]) < int(harbor.get("resolution_week", 77)):
+		return
+	var flags: Dictionary = s["flags"]
+	var economy: Dictionary = s["economy"]
+	var audit: int = (2 if int(economy["corridor_integrity"]) >= 59 else 0) + (2 if flags.get("harbor_final_coalition", false) else 0) + (2 if flags.get("harbor_hearing_oversight", false) else 0) + (2 if flags.get("harbor_narrowed_powers", false) else 0) + (1 if flags.get("harbor_final_systems_story", false) else 0)
+	var suspend: int = (2 if int(economy["civic_pressure"]) >= 58 else 0) + (1 if int(economy["public_confidence"]) <= 45 else 0) + (2 if flags.get("harbor_hearing_suspend", false) else 0) + (2 if flags.get("harbor_backed_critics", false) else 0) + (1 if flags.get("harbor_early_resignation_call", false) else 0)
+	var accelerate: int = (2 if int(economy["public_confidence"]) >= 56 else 0) + (2 if flags.get("harbor_hearing_finish", false) else 0) + (2 if flags.get("harbor_backed_government", false) else 0) + (1 if flags.get("harbor_supported_bill", false) else 0)
+	var outcome := "fractured_compromise"
+	if audit >= 4 and audit > suspend and audit > accelerate:
+		outcome = "audited_continuation"
+	elif suspend >= 4 and suspend > accelerate:
+		outcome = "suspension"
+	elif accelerate >= 3 and accelerate >= suspend:
+		outcome = "rapid_completion"
+	var result: Dictionary = harbor.get("outcomes", {}).get(outcome, {})
+	if result.is_empty():
+		return
+	s["story"]["outcome"] = outcome
+	s["flags"]["harbor_resolved"] = true
+	s["story"]["last_resolution"] = {"week":s["week"], "title":result["title"], "news":result["news"], "aftermath":result["aftermath"]}
+	_world_effect(result.get("world_effects", {}))
+	_effects(result.get("effects", {}))
+	_remember(str(result["title"]) + ". " + str(result["news"]), "news")
+	_remember(str(result["aftermath"]), "consequence")
+
 func end_week() -> String:
 	if s.get("active_event", "") != "":
 		return "Resolve the current conversation first."
@@ -533,6 +622,7 @@ func end_week() -> String:
 	_business_week()
 	_process_consequences()
 	_process_npcs()
+	_process_harbor()
 	if int(s["week"]) % 4 == 0:
 		if int(s["counters"]["weeks_with_family"]) == 0:
 			_effects({"family":-1})

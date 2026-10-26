@@ -1,5 +1,15 @@
 # Development changelog
 
+## 0.3 — Stage 3: The Harbor File
+- 28 newly written political drama scenes; 4 conditional side branches and 4 institutionally different resolutions.
+- Time-consuming dialogue decisions, NPC reactions and delayed public consequences; independent resolution in Week 77.
+- Evidence archive, five-chapter crisis timeline, city travel links and personal memory journal.
+- Schema-3 save migration; source-level native Godot story integration.
+- 16 new deterministic storyline tests; 40 total.
+- Full-life and actual Godot runtime acceptance remain pending.
+
+# Development changelog
+
 ## 0.2.0 — Stage 2 / Living Society (October 26, 2026)
 
 - Added data-driven jobs with application eligibility, rejection/cooldown and shift-based compensation.

@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 2 · LIVING SOCIETY",12,Gold))
+	header.add_child(_label("STAGE 3 · THE HARBOR FILE",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -117,10 +117,34 @@ func _render() -> void:
 		_show_status()
 	elif current_tab=="economy":
 		_show_economy()
+	elif current_tab=="harbor":
+		_show_harbor()
 	elif current_tab=="people":
 		_show_people()
 	else:
 		_show_record()
+
+func _show_harbor() -> void:
+	content.add_child(_label("THE HARBOR FILE · A CITY DIVIDED", 30, Gold))
+	content.add_child(_label("A road can be necessary. Its price can still be wrong. Weeks 3–77.", 16, Ink))
+	var chapter: Dictionary = life.current_harbor_chapter()
+	if not chapter.is_empty():
+		content.add_child(_label("CHAPTER %d: %s" % [chapter["number"], chapter["title"]], 22, Mint))
+		content.add_child(_label(str(chapter["theme"]), 16, Gold))
+		content.add_child(_label(str(chapter["description"]), 14, Ink))
+	var outcome: Dictionary = life.s["story"].get("last_resolution", {})
+	if not outcome.is_empty():
+		content.add_child(_label("ASSEMBLY RESOLUTION: " + str(outcome["title"]), 24, Gold))
+		content.add_child(_label(str(outcome["news"]), 15, Ink))
+		content.add_child(_label(str(outcome["aftermath"]), 15, Muted))
+	content.add_child(_label("YOUR DECISIONS", 20, Gold))
+	for decision in life.s["story"].get("choices", []):
+		content.add_child(_label("WEEK %d · %s — %s" % [decision["week"], decision["title"], decision["action"]], 13, Ink))
+	content.add_child(_label("ARCHIVE · DOCUMENTS ARE NOT VERDICTS", 20, Gold))
+	for document in life.harbor_documents():
+		content.add_child(_label(str(document["title"]) + " · " + str(document["source"]), 16, Mint))
+		content.add_child(_label(str(document["body"]), 13, Muted))
+	content.add_child(_label("To investigate a live story, use Explore and travel to its district.", 13, Gold))
 
 func _show_city() -> void:
 	var row := HBoxContainer.new()
@@ -180,7 +204,7 @@ func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
 	parent.add_child(_label("YOUR CHOICE WILL NOT BE REPEATED",11,Gold))
 	for choice in evt["choices"]:
 		parent.add_child(_button(choice["text"]+"\n"+choice["hint"],_event_choice.bind(choice["id"]),
-			not life.can_afford(choice.get("requirements",{}))))
+			not life.can_afford(choice.get("requirements",{})) or int(life.s["focus"]) < int(choice.get("cost",0))))
 
 func _show_status() -> void:
 	var st: Dictionary=life.s["stats"]
