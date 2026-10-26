@@ -115,6 +115,8 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 4 (implemented and native-tested):** procedural Godot NavigationMesh and routed market pedestrians, local opening/midday/dusk staffing, and conditional Nia/Tarek plus Mira/Bako interactions that affect real market income and civic indicators. See docs/3D_STAGE_4_HANDOFF.md.
 
-**3D Stage 5 (next):** accessible jobs, trade and politics in additional 3D hubs, richer cross-career interplay, and longer end-to-end life playtests.
+**3D Stage 5 (implemented; native integration accepted):** Civic Square and Learning Centre 3D scenes, four new physically walkable interiors, real petitions and municipal employment, tuition and clerical work, physically initiated fare/time-gated bus travel between three hubs, and per-hub position persistence. See `docs/3D_STAGE_5_HANDOFF.md`. Still a prototype; not all six districts are 3D.
+
+**3D Stage 6 (next):** raise one hub to cohesive production audiovisual quality (licensed art, animations, environmental sounds, UI readability) and measure physical-device performance before expanding further.
 
 **3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.

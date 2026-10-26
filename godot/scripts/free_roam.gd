@@ -1,8 +1,9 @@
 extends Node3D
-## 3D Stage 4: navmesh pedestrians, three dayparts and NPC-to-NPC economics.
+## 3D Stage 5: 3 explorable hubs linked by paid real city transport and careers.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
+@export var hub_id: String = "market"
 const WALK_SPEED := 4.6
 const RUN_SPEED := 6.9
 const GRAVITY := 22.0
@@ -31,22 +32,27 @@ var hotspots: Array[Dictionary] = []
 func _ready() -> void:
 	_register_controls()
 	life = LifeState.new()
-	if str(life.s.get("district", "")) != "market" or not life.is_alive():
+	if str(life.s.get("district", "")) != hub_id or not life.is_alive():
 		# The old save and entry gate cannot be bypassed to gain free travel.
 		get_tree().call_deferred("change_scene_to_file", MAIN_SCENE)
 		return
 	_create_environment()
 	_create_market()
-	market_navigation = MarketNavigation.new()
+	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
 	market_navigation.build()
-	market_people = MarketActors.new()
+	if hub_id == "market":
+		market_people = MarketActors.new()
+	else:
+		var assigned := DistrictActors.new()
+		assigned.hub_id = hub_id
+		market_people = assigned
 	market_people.name = "MarketPeople"
 	add_child(market_people)
 	market_people.set_navigation(market_navigation)
 	market_people.refresh(life)
-	market_people.set_shift(int(life.s.get("exploration",{}).get("shift",0)))
+	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
 	_create_explorer()
 	_create_camera()
 	_create_hud()
@@ -136,6 +142,9 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
 
 func _create_market() -> void:
+	if hub_id != "market":
+		_create_district_hub()
+		return
 	# A reusable, art-directed kit constructs exteriors and physically walkable
 	# interiors. Existing original market stalls, trees and play hotspots remain.
 	kit = MarketKit.new()
@@ -164,6 +173,95 @@ func _create_market() -> void:
 	_hotspot("Talk to residents", Vector3(7.7, 0, 7.5), "people", Color("#9fd0b8"))
 	_hotspot("Community noticeboard", Vector3(-5.0, 0, 8.2), "power", Color("#e2bda6"))
 	_hotspot("The city crossroads", Vector3(0, 0, -2.0), "city", Color("#c5cabb"))
+	_create_transit_points()
+
+func _create_district_hub() -> void:
+	var district_kit := DistrictKit.new()
+	district_kit.hub_id = hub_id
+	kit = district_kit
+	kit.name = "DistrictEnvironmentKit"
+	add_child(kit)
+	kit.construct()
+	for portal in kit.entrances:
+		hotspots.append(portal)
+	if hub_id == "civic":
+		_hotspot("Public consultation board", Vector3(-5.3,0,4.2), "power",Color("#d8cbaa"))
+		_hotspot("The corridor dispute", Vector3(5.25,0,6.4), "harbor",Color("#a4bdc0"))
+	else:
+		_hotspot("Career and study options", Vector3(-5.4,0,5.3), "economy",Color("#d3c18e"))
+		_hotspot("Course opportunities", Vector3(5.35,0,6.2), "status",Color("#9eb6a2"))
+	_create_transit_points()
+
+func _create_transit_points() -> void:
+	# Passengers must stand at the physical shared-transport interchange.
+	# Fare, focus, and route connectivity are evaluated by LifeState.
+	var reachable := ["market","civic","campus"]
+	var destinations: Array[String] = []
+	for id in reachable:
+		if id != hub_id:
+			destinations.append(id)
+	for i in range(destinations.size()):
+		var id: String = destinations[i]
+		var position_3d := Vector3(-1.8 if i == 0 else 1.8,0,11.8)
+		hotspots.append({"label":"Shared transport → " + district_label(id),
+			"kind":"district_travel","space":"outdoor","position":position_3d,
+			"destination":id})
+		_block("Interchange marker",position_3d+Vector3(0,0.07,0),
+			Vector3(0.62,0.12,0.62),Color("#f3d194"))
+		_sphere("Interchange lantern",position_3d+Vector3(0,1.0,0),0.24,Color("#f3d194"))
+		var sign := Label3D.new()
+		sign.text = "RIDE → " + district_label(id)
+		sign.position = position_3d + Vector3(0,1.8,0)
+		sign.font_size = 28
+		sign.pixel_size = 0.005
+		sign.no_depth_test = true
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(sign)
+
+func district_label(id: String) -> String:
+	return {"market":"Old Market","civic":"Civic Square",
+		"campus":"Learning Centre"}.get(id,"Unknown place")
+
+func _scene_for_district(id: String) -> String:
+	if id == "market":
+		return "res://godot/scenes/free_roam.tscn"
+	if id == "civic":
+		return "res://godot/scenes/civic_roam.tscn"
+	if id == "campus":
+		return "res://godot/scenes/campus_roam.tscn"
+	return ""
+
+func travel_to_3d_district(destination: String) -> String:
+	# Guard: physical interaction only, no free travel or teleport exploit.
+	if current_space != "outdoor" or explorer == null or life == null:
+		return "Travel from the shared transport interchange outside."
+	var target_scene := _scene_for_district(destination)
+	if target_scene == "" or destination == hub_id:
+		return "This route does not operate."
+	var close_enough := false
+	for point in hotspots:
+		if str(point.get("kind","")) == "district_travel" and 				str(point.get("destination","")) == destination and 				explorer.position.distance_to(point["position"]) < 2.6:
+			close_enough = true
+	if not close_enough:
+		return "Approach the shared transport stop before boarding."
+	_save_exploration()
+	var outcome: String = life.travel_with_cost(destination,true)
+	if not outcome.begins_with("Journey completed"):
+		return outcome
+	_close_actor_dialogue()
+	var issue: Error = get_tree().change_scene_to_file(target_scene)
+	if issue != OK:
+		# Travel is already charged by the canonical engine; never pretend
+		# transition completed when the native scene fails to load.
+		return "Transport charged, but the destination did not open. Your life is saved."
+	return outcome
+
+func _saved_hub_state() -> Dictionary:
+	var all_hubs: Dictionary = life.s.get("exploration_hubs",{})
+	if all_hubs.has(hub_id):
+		return all_hubs[hub_id]
+	var legacy: Dictionary = life.s.get("exploration",{})
+	return legacy if str(legacy.get("district","")) == hub_id else {}
 
 func _block(item_name: String, location: Vector3, dimensions: Vector3, color: Color, solid: bool = false) -> void:
 	var mesh := BoxMesh.new()
@@ -219,7 +317,7 @@ func _create_explorer() -> void:
 	explorer = CharacterBody3D.new()
 	explorer.name = "Explorer"
 	explorer.floor_snap_length = 0.3
-	var previous: Dictionary = life.s.get("exploration", {})
+	var previous: Dictionary = _saved_hub_state()
 	var saved_space: String = str(previous.get("space", "outdoor"))
 	var old_outside: Array = previous.get("outside_position", [0.0, 0.2, 4.7])
 	if old_outside.size() == 3:
@@ -229,7 +327,7 @@ func _create_explorer() -> void:
 	if kit.has_room(saved_space):
 		current_space = saved_space
 		var safe_spawn: Vector3 = kit.room_spawn(saved_space)
-		if coordinates.size() == 3 and str(previous.get("district", "")) == "market":
+		if coordinates.size() == 3 and str(previous.get("district", "")) == hub_id:
 			safe_spawn.x = clampf(float(coordinates[0]), safe_spawn.x - 3.9, safe_spawn.x + 3.9)
 			safe_spawn.z = clampf(float(coordinates[2]), -3.6, 3.6)
 		explorer.position = safe_spawn
@@ -280,12 +378,12 @@ func _create_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraRig"
 	camera_pivot.position = explorer.position
-	camera_pivot.rotation.y = float(life.s.get("exploration", {}).get("yaw", 0.0))
+	camera_pivot.rotation.y = float(_saved_hub_state().get("yaw",0.0))
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "IsometricCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = clampf(float(life.s.get("exploration", {}).get("zoom", 22.0)), 11.0, 34.0)
+	camera.size = clampf(float(_saved_hub_state().get("zoom",22.0)), 11.0, 34.0)
 	camera.position = Vector3(0, 15, 18)
 	camera.rotation_degrees = Vector3(-40, 0, 0)
 	camera.current = true
@@ -462,6 +560,11 @@ func _activate_closest() -> void:
 	var kind: String = str(closest.get("kind", "activity"))
 	if kind == "actor":
 		_open_actor_dialogue(closest)
+	elif kind == "district_travel":
+		var result: String = travel_to_3d_district(str(closest.get("destination","")))
+		if outcome_line != null:
+			outcome_line.text = result
+		_refresh_resource_line()
 	elif kind == "enter":
 		enter_room(str(closest["destination"]))
 	elif kind == "exit":
@@ -502,7 +605,7 @@ func _refresh_space_title() -> void:
 	if space_title == null:
 		return
 	if current_space == "outdoor":
-		space_title.text = "THE PRICE OF TOMORROW  /  OLD MARKET"
+		space_title.text = "THE PRICE OF TOMORROW  /  " + district_label(hub_id).to_upper()
 	else:
 		space_title.text = "THE PRICE OF TOMORROW  /  " + kit.room_name(current_space).to_upper()
 
@@ -511,7 +614,7 @@ func _save_exploration(requested_tab: String = "") -> void:
 		return
 	var location: Vector3 = explorer.position
 	var view: Dictionary = {
-		"district": "market",
+		"district": hub_id,
 		"space": current_space,
 		"position": [location.x, location.y, location.z],
 		"outside_position": [outside_position.x, outside_position.y, outside_position.z],
@@ -521,6 +624,13 @@ func _save_exploration(requested_tab: String = "") -> void:
 	}
 	if requested_tab != "":
 		view["requested_tab"] = requested_tab
+	# Store each neighborhood's last doorway/room/camera separately. This
+	# migrates legacy market-only exploration without a destructive reset.
+	var all_hubs: Dictionary = life.s.get("exploration_hubs",{})
+	var saved: Dictionary = view.duplicate(true)
+	saved.erase("requested_tab")
+	all_hubs[hub_id] = saved
+	life.s["exploration_hubs"] = all_hubs
 	life.s["exploration"] = view
 	life.save_game()
 
@@ -614,6 +724,20 @@ func _render_actor_dialogue() -> void:
 		actions = ["apply_market_job","take_market_shift"]
 		_dialogue_label("Current job: " + str(life.s["finance"].get("job_id","none")) +
 			". Employment and wages use the existing economy. An application may be rejected.")
+	elif kind == "civic":
+		actions = ["canvass","petition"]
+		_dialogue_label("Petition supporters: %d. Completed filings: %d. Every filing uses time and money." % [
+			int(life.s["street"]["civic"]["supporters"]),
+			int(life.s["street"]["civic"]["petitions"])])
+	elif kind == "civic_job":
+		actions = ["apply_civic_job","take_civic_shift"]
+		_dialogue_label("Municipal employment requires experience and contacts. Applications may fail.")
+	elif kind == "education":
+		actions = ["learn"]
+		_dialogue_label("Evening classes cost NC 100 and two time. Career qualifications matter.")
+	elif kind == "accounts_job":
+		actions = ["apply_accounts_job","take_accounts_shift"]
+		_dialogue_label("Clerical posts require education and experience; wages are earned through actual shifts.")
 	elif kind == "person":
 		actions = ["listen","request","challenge"]
 		var id: String = str(selected_actor.get("npc_id",""))
@@ -625,11 +749,17 @@ func _render_actor_dialogue() -> void:
 	for action in actions:
 		var label_text := _action_display(action)
 		var reason := ""
-		if ["buy_basic","buy_quality","sell","join_coop"].has(action):
+		if ["buy_basic","buy_quality","sell","join_coop","canvass","petition"].has(action):
 			reason = life.street_availability(action)
 		elif action == "take_market_shift":
 			if str(life.s["finance"].get("job_id","")) != "market_assistant":
 				reason = "Not employed as a market assistant."
+		elif ["take_civic_shift","take_accounts_shift"].has(action):
+			var needed: String = "civic_officer" if action == "take_civic_shift" else "accounts_clerk"
+			if str(life.s["finance"].get("job_id","")) != needed:
+				reason = "Not employed in this position."
+		elif action == "learn" and (int(life.s["focus"]) < 2 or not life.can_afford({"money":100})):
+			reason = "Need two time units and NC 100."
 		elif kind == "person":
 			var npc_id := str(selected_actor.get("npc_id",""))
 			if int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
@@ -651,6 +781,13 @@ func _action_display(action: String) -> String:
 		"join_coop":"Join cooperative (NC 95 base, 2 time)",
 		"apply_market_job":"Apply for paid market assistant job (1 time)",
 		"take_market_shift":"Work a paid shift (2 time + energy)",
+		"canvass":"Canvass residents (NC 40 base, 1 time)",
+		"petition":"File signed petition (NC 100 base, 2 time, 12 supporters)",
+		"apply_civic_job":"Apply for municipal liaison job (1 time)",
+		"take_civic_shift":"Work municipal liaison shift (2 time + energy)",
+		"learn":"Attend evening classes (NC 100, 2 time)",
+		"apply_accounts_job":"Apply for accounts clerk position (1 time)",
+		"take_accounts_shift":"Work an accounts clerk shift (2 time + energy)",
 		"listen":"Listen and learn (1 time)",
 		"request":"Request an introduction (1 time, network required)",
 		"challenge":"Challenge the person's account (1 time)"
@@ -687,9 +824,23 @@ func perform_world_action(action: String) -> String:
 				response = life.work_shift()
 			else:
 				response = "You have not been hired as a market assistant."
+	elif kind == "civic" and actor_id == "petition_clerk" and ["canvass","petition"].has(action):
+		response = life.street_action(action)
+	elif kind == "civic_job" and actor_id == "municipal_supervisor":
+		if action == "apply_civic_job":
+			response = life.apply_job("civic_officer")
+		elif action == "take_civic_shift":
+			response = life.work_shift() if str(life.s["finance"].get("job_id","")) == "civic_officer" else "You are not employed as a municipal liaison."
+	elif kind == "education" and actor_id == "registrar" and action == "learn":
+		response = life.take_action("learn")
+	elif kind == "accounts_job" and actor_id == "accounts_supervisor":
+		if action == "apply_accounts_job":
+			response = life.apply_job("accounts_clerk")
+		elif action == "take_accounts_shift":
+			response = life.work_shift() if str(life.s["finance"].get("job_id","")) == "accounts_clerk" else "You are not employed as an accounts clerk."
 	elif kind == "person" and ["listen","request","challenge"].has(action):
 		var npc_id: String = str(selected_actor.get("npc_id",""))
-		if market_people != null and market_people.npc_visible(npc_id) and 				str(life.s["npcs"].get(npc_id,{}).get("district","")) == "market":
+		if market_people != null and market_people.npc_visible(npc_id) and 				str(life.s["npcs"].get(npc_id,{}).get("district","")) == hub_id:
 			response = life.talk_to_npc(npc_id,action)
 		else:
 			response = "This person has left the market."
@@ -699,9 +850,15 @@ func _refresh_resource_line() -> void:
 	if resource_line == null or life == null:
 		return
 	var local_terms: String = str(life.s.get("city",{}).get("market_society",{}).get("credit_terms","ordinary"))
-	resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d  •  Trade: %s" % [
-		int(life.s["week"]), int(life.s["stats"]["money"]), int(life.s["focus"]),
-		int(life.s["stats"]["energy"]), int(life.s["stats"]["debt"]),local_terms]
+	if hub_id == "market":
+		resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d  •  Trade: %s" % [
+			int(life.s["week"]),int(life.s["stats"]["money"]),int(life.s["focus"]),
+			int(life.s["stats"]["energy"]),int(life.s["stats"]["debt"]),local_terms]
+	else:
+		resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Education %d  •  Civic exp. %d" % [
+			int(life.s["week"]),int(life.s["stats"]["money"]),int(life.s["focus"]),
+			int(life.s["stats"]["energy"]),int(life.s["stats"]["education"]),
+			int(life.s["stats"]["civic_experience"])]
 
 func _advance_week() -> void:
 	if life == null or not life.is_alive():

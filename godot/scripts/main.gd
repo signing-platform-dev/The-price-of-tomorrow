@@ -221,6 +221,8 @@ func _show_city() -> void:
 	sub.add_child(city)
 	left.add_child(_label("Procedural city with market stalls and shared road forms. Original, fictional district blockout—not a replica of a specific city.",12,Muted))
 	left.add_child(_button("ENTER 3D WORLD · EXPLORE OLD MARKET", _enter_3d_market))
+	left.add_child(_button("ENTER 3D WORLD · CIVIC SQUARE", _enter_3d_district.bind("civic")))
+	left.add_child(_button("ENTER 3D WORLD · LEARNING CENTRE", _enter_3d_district.bind("campus")))
 	left.add_child(_label("First playable 3D neighborhood: character movement, camera and contextual interactions.",12,Muted))
 	left.add_child(_label("TRAVEL — walking costs time and energy; shared transport costs fare and time",12,Gold))
 	var districts := GridContainer.new()
@@ -272,6 +274,22 @@ func _enter_3d_market() -> void:
 	var issue: Error = get_tree().change_scene_to_file("res://godot/scenes/free_roam.tscn")
 	if issue != OK:
 		notice.text = "The 3D scene did not load. Your existing life is still saved."
+
+func _enter_3d_district(id: String) -> void:
+	# Enter via ordinary travel rules: civic and campus are *not* free
+	# teleports. Existing life, active conversation and debt remain intact.
+	if not life.is_alive() or not ["civic","campus"].has(id):
+		return
+	var route: String = "res://godot/scenes/civic_roam.tscn" if id == "civic" else "res://godot/scenes/campus_roam.tscn"
+	if str(life.s.get("district","")) != id:
+		var outcome: String = life.travel_with_cost(id,true)
+		if not outcome.begins_with("Journey completed"):
+			notice.text = "Cannot enter 3D neighborhood: " + outcome
+			return
+	life.save_game()
+	var issue: Error = get_tree().change_scene_to_file(route)
+	if issue != OK:
+		notice.text = "The district scene did not load; your existing life is saved."
 
 func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
 	parent.add_child(_label("DECISION / "+evt["title"],18,Gold))
