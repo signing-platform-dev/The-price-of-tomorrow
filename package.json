@@ -1,10 +1,10 @@
 {
   "name": "the-price-of-tomorrow",
   "private": true,
-  "version": "0.4.0",
-  "description": "Finite-life legacy and long-term commitments integrated with political/economic simulation",
+  "version": "0.5.0",
+  "description": "Four-act branching life chronicle, NPC public timelines, and finite-life legacy",
   "scripts": {
-    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs",
+    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs && node tests/test_chronicle.mjs",
     "build:preview": "node tools/build_preview.mjs",
     "serve": "python3 -m http.server 8765"
   }

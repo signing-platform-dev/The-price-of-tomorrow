@@ -72,3 +72,12 @@ New districts, new career sectors, more language support and narrative depth. Mu
 - Fast-forward executes individual weeks and respects unresolved local story scenes; optional paid work routine keeps opportunity cost.
 - Native Godot adapter and UI created but still require actual engine/editor runtime verification.
 - Stage 5 starts expanded late-life narrative arcs and art-direction; Stage 4 remains a mechanics milestone, not the complete 8–12-hour V1.
+
+### Stage 5A implementation status (0.5, 2026-10-26)
+- [x] 27 authored age-gated scenes covering all four acts, with 2–3 choices each.
+- [x] 32 age-sensitive public NPC changes across eight major people.
+- [x] A source-preserving Life Chronicle and age-window navigation.
+- [x] Long-delay choices and posthumous narrative acknowledgement.
+- [ ] 8–12 hours of editorially reviewed story, true alternative life outcomes, full cast and all planned career ladders.
+- [ ] Finalized country lore approved by the novelist; culturally verified art for one complete hub.
+- [ ] Godot headless and graphical acceptance, Android and PC exports, playtesting and performance measurements.

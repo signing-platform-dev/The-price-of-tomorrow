@@ -45,3 +45,19 @@
 .legacy-voices article p{font:18px/1.55 Georgia,serif;color:#ede9d9;margin:12px 0 0;}
 .legacy-main .menu-actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0;}
 @media(max-width:620px){.life-house .society-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.legacy-voices{display:block}.legacy-voices article{margin:0 0 12px}}
+
+/* Stage 5 original CSS-only visual identity: archival paper, civic dossier, modern editorial panels. No external assets. */
+.chronicle-view .detail-heading{position:relative;overflow:hidden;padding:36px 28px;border-radius:10px;background:radial-gradient(circle at 83% 35%,#91795628 0 12%,transparent 35%),linear-gradient(105deg,#233b32,#152720);border:1px solid #63715b55}
+.chronicle-view .detail-heading:after{content:"1906 · 2026 · ?";position:absolute;right:15px;bottom:10px;letter-spacing:10px;opacity:.14;font:clamp(14px,2.8vw,36px) Georgia,serif;pointer-events:none}
+.chronicle-acts{margin:22px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.act-card{background:#253831;border:1px solid #4c6055;padding:19px 17px;border-radius:8px;min-height:170px}
+.act-card.active{border-color:#c3a977;box-shadow:inset 0 3px #bc9c5b;background:#304234}
+.act-card span{font-size:10px;letter-spacing:2px;color:#c7b37b}.act-card h3{font:24px Georgia,serif;margin:11px 0 8px}.act-card p{font:14px/1.55 Georgia,serif;color:#dedbc8}.act-card small{font-size:10px;color:#d1c4a4}
+.chronicle-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}.chronicle-layout .society-section{margin:0}
+.chronicle-lead{padding:20px 0;border-top:1px solid #495b50}.chronicle-lead span{font-size:10px;color:#ccb382;letter-spacing:2px}
+.chronicle-lead h4{font:24px Georgia,serif;margin:10px 0;color:#f0eadb}.chronicle-lead p{font:16px/1.6 Georgia,serif;color:#d8ded0;max-width:62ch}
+.chronicle-lead .society-btn{margin-top:7px}.chronicle-next{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid #435347;font-size:12px}.chronicle-next b{color:#d2b27b;min-width:66px}.chronicle-epochs p{padding:8px 0;border-bottom:1px solid #435347;color:#e1e2d7;font:14px/1.5 Georgia,serif}
+.chronicle-history{margin:18px 0}.chronicle-history h3{font:26px Georgia,serif}
+@media(max-width:900px){.chronicle-acts{grid-template-columns:repeat(2,minmax(0,1fr))}.chronicle-layout{grid-template-columns:1fr}}
+@media(max-width:500px){.chronicle-view .detail-heading{padding:25px 18px}.chronicle-acts{gap:8px}.act-card{min-height:155px;padding:14px}.act-card h3{font-size:21px}.chronicle-next{gap:8px}}
+@media(prefers-reduced-motion:reduce){.chronicle-view *, .chronicle-view *::before, .chronicle-view *::after{animation:none!important;transition:none!important}}

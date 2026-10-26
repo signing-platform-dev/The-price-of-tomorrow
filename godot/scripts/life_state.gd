@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 4 finite-life, Harbor File and living-society simulation. Shared JSON rules with browser.
+# Native Godot Stage 5 four-act narrative, finite-life and society simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -11,6 +11,7 @@ var actions: Dictionary = {}
 var config: Dictionary = {}
 var harbor: Dictionary = {}
 var lifetime: Dictionary = {}
+var character_arcs: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
@@ -20,6 +21,7 @@ func _init() -> void:
 	config = _read("res://data/simulation.json")
 	harbor = _read("res://data/harbor.json")
 	lifetime = _read("res://data/lifetime.json")
+	character_arcs = _read("res://data/character_arcs.json")
 	if not load_game():
 		new_game("Amani", "working")
 
@@ -50,9 +52,9 @@ func new_game(player_name: String, background_id: String) -> void:
 		var agenda: Dictionary = _agendas().get(id, {})
 		relations[id] = character.get("starting_relationship", 0)
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
-			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50)}
+			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50), "public_role":character.get("role","Resident")}
 	s = {
-		"schema_version": 4, "seed": 239012,
+		"schema_version": 5, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -65,7 +67,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": [], "defaults":0, "last_default_week":0},
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
-		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}},
+		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
 	}
@@ -82,18 +84,22 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
-	if int(value.get("schema_version", -1)) == 4 and value.has("life") and value.has("finance") and value.has("story"):
+	if [4, 5].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
 		s = value
+		_migrate_chronicle()
+		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
 		s = value
 		_migrate_lifetime()
+		_migrate_chronicle()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
 		s = value
-		s["schema_version"] = 4
+		s["schema_version"] = 5
 		_migrate_lifetime()
+		_migrate_chronicle()
 		s["story"] = {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}}
 		save_game()
 		return true
@@ -112,13 +118,33 @@ func load_game() -> bool:
 	s["life_phase"] = _life_phase(int(s["player"]["age"]))
 	s["economy"]["price_index"] = pow(1.1, float(int(s["week"]) - 1) / 52.0)
 	_queue_consequences()
+	_migrate_chronicle()
 	_remember("Your previous life was migrated into the living-society simulation.", "system")
 	save_game()
 	return true
 
 func _migrate_lifetime() -> void:
-	s["schema_version"] = 4
+	s["schema_version"] = 5
 	s["life"] = {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}}
+
+func _migrate_chronicle() -> void:
+	s["schema_version"] = 5
+	if not s.has("life"):
+		_migrate_lifetime()
+	var record: Dictionary = s["life"]
+	if not record.has("story_choices"):
+		record["story_choices"] = []
+	if not record.has("npc_epochs"):
+		record["npc_epochs"] = []
+	for character in world.get("cast", []):
+		var id: String = character.get("id", "")
+		if not s["relations"].has(id):
+			s["relations"][id] = character.get("starting_relationship",0)
+		if not s["npcs"].has(id):
+			s["npcs"][id] = {"district": _agendas().get(id,{}).get("home","home"),"last_move":0,"contact_week":0,"memories":[],"ambition":50,"caution":50,"public_role":character.get("role","")}
+		elif not s["npcs"][id].has("public_role"):
+			s["npcs"][id]["public_role"] = character.get("role","")
+	_process_character_arcs(false)
 
 func is_alive() -> bool:
 	return bool(s.get("life", {}).get("alive", true))
@@ -155,6 +181,8 @@ func available_events() -> Array:
 		if evt.get("location", "") != s.get("district", ""):
 			continue
 		if int(s["week"]) < int(evt.get("min_week", 0)) or int(s["week"]) > int(evt.get("max_week", 99999)):
+			continue
+		if int(s["player"]["age"]) < int(evt.get("age_min",0)) or int(s["player"]["age"]) > int(evt.get("age_max",120)):
 			continue
 		if s["seen_events"].has(evt.get("id", "")):
 			continue
@@ -327,6 +355,8 @@ func event_choice(choice_id: String) -> String:
 		s["seen_events"].append(evt["id"])
 		if evt.get("arc", "") == "harbor":
 			s["story"]["choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"], "chapter":evt.get("chapter", 0), "title":evt["title"], "action":choice["text"]})
+		if evt.get("arc", "") == "life":
+			s["life"]["story_choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"],"age":s["player"]["age"],"thread":evt.get("thread",""),"act":evt.get("act",""),"title":evt["title"],"action":choice["text"]})
 		s["active_event"] = ""
 		_queue_consequences()
 		_remember(str(evt["title"]) + ": " + str(choice["text"]) + " " + str(choice["followup"]), "story")
@@ -563,6 +593,23 @@ func _process_npcs() -> void:
 		_world_effect(selected.get("world_effects", {}))
 		_remember(selected["text"], "news")
 
+func _process_character_arcs(announce: bool = true) -> void:
+	if not s.has("life"):
+		return
+	for beat in character_arcs.get("beats", []):
+		if int(s["player"]["age"]) < int(beat["at_age"]) or s["life"]["npc_epochs"].has(beat["id"]):
+			continue
+		s["life"]["npc_epochs"].append(beat["id"])
+		if not s["npcs"].has(beat["npc"]):
+			continue
+		s["npcs"][beat["npc"]]["public_role"] = beat["role"]
+		if announce and int(s["player"]["age"]) == int(beat["at_age"]) and (int(s["week"])-1)%52 == 0:
+			var public_text: String = str(beat["public_text"])
+			var alternate: Dictionary = beat.get("alternate",{})
+			if not alternate.is_empty() and bool(s["flags"].get(alternate.get("when_flag",""),false)):
+				public_text = str(alternate["text"])
+			_remember(public_text,"news")
+
 func _business_week() -> void:
 	for id in s["finance"]["businesses"]:
 		var b := _find_option(business_options(), str(id))
@@ -664,6 +711,7 @@ func end_week() -> String:
 	_business_week()
 	_process_consequences()
 	_process_npcs()
+	_process_character_arcs()
 	_process_harbor()
 	if int(s["week"]) % 4 == 0:
 		if int(s["counters"]["weeks_with_family"]) == 0:

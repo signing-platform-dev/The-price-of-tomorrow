@@ -2276,6 +2276,1783 @@
       ],
       "arc": "harbor",
       "once": true
+    },
+    {
+      "id": "life_mothers_envelope",
+      "arc": "life",
+      "thread": "home",
+      "act": "Becoming",
+      "age_min": 23,
+      "age_max": 29,
+      "title": "The Envelope Under the Tin",
+      "location": "home",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Mira has written the same three amounts on the back of an old election leaflet: medicine, transport, and a school registration fee. She keeps turning the paper face down when you look at it. “You have your own beginning to pay for,” she says, though she did not ask you to come until the last bus had left.",
+      "choices": [
+        {
+          "id": "pay",
+          "text": "Cover what you can, without asking for repayment.",
+          "hint": "NC 260 and a day of work will be gone.",
+          "cost": 2,
+          "effects": {
+            "money": -260,
+            "family": 2,
+            "flags": {
+              "mira_bills_paid": true
+            }
+          },
+          "followup": "Mira thanks you too quickly. Next morning she asks whether you were able to buy the equipment you spoke of.",
+          "npc_reactions": {
+            "mira": 2
+          },
+          "requirements": {
+            "money": 260
+          }
+        },
+        {
+          "id": "budget",
+          "text": "Sit down and examine the bills together.",
+          "hint": "Spend time, build understanding; bills remain.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "family": 1,
+            "flags": {
+              "mira_budgeted": true
+            }
+          },
+          "followup": "The transport figure is wrong. It is a small victory, and it does not pay for the medicine.",
+          "npc_reactions": {
+            "mira": 1
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Explain that helping would put your own rent at risk.",
+          "hint": "Protect your savings; someone must find another way.",
+          "cost": 1,
+          "effects": {
+            "stress": 2,
+            "flags": {
+              "mira_bills_refused": true
+            }
+          },
+          "followup": "“I know,” she says. She folds the leaflet into a square so small that you can no longer read the numbers.",
+          "npc_reactions": {
+            "mira": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_borrowed_room",
+      "arc": "life",
+      "thread": "home",
+      "act": "Choosing",
+      "age_min": 30,
+      "age_max": 39,
+      "title": "A Room with Two Doors",
+      "location": "home",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The lease of your childhood house is ending. Mira proposes that several relatives pool savings to rent one large compound. You have learned that a shared roof can protect people from hardship, and that it can make privacy a luxury.",
+      "choices": [
+        {
+          "id": "cooperate",
+          "text": "Commit savings to a shared household.",
+          "hint": "NC 700; lower stress and mutual obligation.",
+          "cost": 2,
+          "effects": {
+            "money": -700,
+            "family": 3,
+            "stress": -2,
+            "flags": {
+              "pooled_household": true
+            }
+          },
+          "followup": "For the first time in months, everyone sleeps without discussing the landlord. By morning the arguments have moved to who will use the front room.",
+          "npc_reactions": {
+            "mira": 2
+          },
+          "requirements": {
+            "money": 700
+          }
+        },
+        {
+          "id": "separate",
+          "text": "Rent independently and preserve boundaries.",
+          "hint": "NC 450; freedom with greater isolation.",
+          "cost": 1,
+          "effects": {
+            "money": -450,
+            "family": -1,
+            "stress": -1,
+            "flags": {
+              "independent_household": true
+            }
+          },
+          "followup": "The key is yours alone. When you turn it in the lock, you are surprised by how little noise the room makes.",
+          "requirements": {
+            "money": 450
+          }
+        },
+        {
+          "id": "mediate",
+          "text": "Help them negotiate without putting your name on the lease.",
+          "hint": "Spend two evenings instead of money.",
+          "cost": 2,
+          "effects": {
+            "network": 1,
+            "family": 1,
+            "flags": {
+              "mediated_household": true
+            }
+          },
+          "followup": "You leave them arguing, but for the first time the argument is about specific responsibilities, not old grievances.",
+          "npc_reactions": {
+            "mira": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_seat_at_table",
+      "arc": "life",
+      "thread": "home",
+      "act": "Consequences",
+      "age_min": 43,
+      "age_max": 54,
+      "title": "The Empty Chair",
+      "location": "home",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "At a family meal, younger relatives speak of your work as if it has always been the most important thing in the house. Mira recalls a year in which she stopped telling you when people were ill because you were so occupied. Someone laughs. No one else does.",
+      "choices": [
+        {
+          "id": "admit",
+          "text": "Acknowledge what you missed, without defending the reasons.",
+          "hint": "Give up the protection of a polished account.",
+          "cost": 1,
+          "effects": {
+            "family": 2,
+            "stress": -2,
+            "flags": {
+              "admitted_absence": true
+            }
+          },
+          "followup": "“I wanted you there,” Mira says. She does not say you have been forgiven.",
+          "npc_reactions": {
+            "mira": 2
+          }
+        },
+        {
+          "id": "defend",
+          "text": "Explain what those hours paid for.",
+          "hint": "Protect your account of yourself.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "family": -2,
+            "flags": {
+              "defended_absence": true
+            }
+          },
+          "followup": "Your figures are accurate. For several minutes no one disputes them. The conversation does not recover.",
+          "npc_reactions": {
+            "mira": -2
+          }
+        },
+        {
+          "id": "listen",
+          "text": "Ask how they remember those years.",
+          "hint": "Spend time hearing a history you did not witness.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "family": 1,
+            "flags": {
+              "heard_family_history": true
+            }
+          },
+          "followup": "The stories contradict each other. You find that you are grateful they can no longer be made simple.",
+          "npc_reactions": {
+            "mira": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_the_other_house",
+      "arc": "life",
+      "thread": "home",
+      "act": "Reckoning",
+      "age_min": 61,
+      "age_max": 74,
+      "title": "The House That Was Not Bought",
+      "location": "home",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The neighborhood is nearly unrecognizable. A small house is for sale behind the old bus depot. Once you had promised that you would own land before your hair turned grey. Now the price could support a relative through several difficult years.",
+      "choices": [
+        {
+          "id": "house",
+          "text": "Buy the house you once promised yourself.",
+          "hint": "NC 1800; a private dream acquires a roof.",
+          "cost": 2,
+          "effects": {
+            "money": -1800,
+            "stress": -2,
+            "flags": {
+              "bought_old_house": true
+            }
+          },
+          "followup": "You turn the key, and the floor smells of fresh cement. For one afternoon the years seem to arrange themselves into an argument you can win.",
+          "requirements": {
+            "money": 1800
+          }
+        },
+        {
+          "id": "kin",
+          "text": "Put the money toward the next generation.",
+          "hint": "NC 1400; what follows is not yours to control.",
+          "cost": 2,
+          "effects": {
+            "money": -1400,
+            "family": 3,
+            "flags": {
+              "funded_next_generation": true
+            }
+          },
+          "followup": "No one promises to remember. The fees are paid, the receipts filed, and the young person leaves the city without looking back.",
+          "npc_reactions": {
+            "mira": 1
+          },
+          "requirements": {
+            "money": 1400
+          }
+        },
+        {
+          "id": "wait",
+          "text": "Do neither. Let yourself be uncertain.",
+          "hint": "Preserve resources but lose this particular offer.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "declined_late_purchase": true
+            }
+          },
+          "followup": "Someone else purchases the house. You walk past its blue door a year later and cannot remember why you thought its color mattered."
+        }
+      ]
+    },
+    {
+      "id": "life_a_voice_missing",
+      "arc": "life",
+      "thread": "home",
+      "act": "Reckoning",
+      "age_min": 75,
+      "age_max": 89,
+      "title": "Those Who Cannot Correct Us",
+      "location": "home",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Mira can no longer attend the annual family gathering. Her absence is explained in several different ways by those who knew her. In an old cupboard you find the folded election leaflet with the three numbers on its back. Only one is crossed out.",
+      "choices": [
+        {
+          "id": "tell",
+          "text": "Tell the younger relatives what you remember of Mira.",
+          "hint": "Spend an evening; your account will be incomplete.",
+          "cost": 2,
+          "effects": {
+            "family": 2,
+            "flags": {
+              "mira_remembered": true
+            }
+          },
+          "followup": "You notice that you keep returning to the parts of her life that concerned you. A grandniece asks what Mira wanted for herself."
+        },
+        {
+          "id": "private",
+          "text": "Keep the leaflet and say nothing.",
+          "hint": "Preserve a private bond at the cost of a shared memory.",
+          "cost": 1,
+          "effects": {
+            "family": -1,
+            "flags": {
+              "mira_leaflet_kept": true
+            }
+          },
+          "followup": "The paper survives in your drawer. Of Mira herself you can still remember a laugh no archive could explain."
+        }
+      ]
+    },
+    {
+      "id": "life_first_payroll",
+      "arc": "life",
+      "thread": "work",
+      "act": "Becoming",
+      "age_min": 24,
+      "age_max": 29,
+      "title": "The Wages on Thursday",
+      "location": "market",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Nia Kebre shows you a sheet of names. Her logistics company has missed a payment because a customer has delayed a transfer. The drivers ask for wages on Thursday. A manager suggests that a skilled entrepreneur is measured by the contracts they preserve, not by the day a payslip arrives.",
+      "choices": [
+        {
+          "id": "workers",
+          "text": "Advance money to cover a few wages.",
+          "hint": "NC 300; make yourself responsible for someone else’s promise.",
+          "cost": 2,
+          "effects": {
+            "money": -300,
+            "trust": 2,
+            "enterprise_experience": 1,
+            "flags": {
+              "covered_wages": true
+            }
+          },
+          "followup": "Several drivers are relieved. Nia accepts your help but quietly asks how often you think you can do this.",
+          "npc_reactions": {
+            "nia": 1
+          },
+          "requirements": {
+            "money": 300
+          }
+        },
+        {
+          "id": "terms",
+          "text": "Negotiate an enforceable payment schedule.",
+          "hint": "Use skills and time; wages remain late.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "enterprise_experience": 1,
+            "flags": {
+              "documented_wages": true
+            }
+          },
+          "followup": "The workers accept the schedule because they can finally see it. Acceptance and happiness prove different things.",
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Keep clear of a firm whose accounts you cannot inspect.",
+          "hint": "Preserve capital; stay outside the problem.",
+          "cost": 1,
+          "effects": {
+            "network": -1,
+            "flags": {
+              "walked_from_payroll": true
+            }
+          },
+          "followup": "Later, you see one of the drivers selling his phone. He is not angry with you. He does not know you were ever asked."
+        }
+      ]
+    },
+    {
+      "id": "life_the_cheaper_supplier",
+      "arc": "life",
+      "thread": "work",
+      "act": "Choosing",
+      "age_min": 32,
+      "age_max": 40,
+      "title": "The Cheaper Supplier",
+      "location": "market",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Years after the harbor vote, Nia offers to introduce you to an importer. Prices are significantly lower; the supplier cannot explain how goods clear customs so quickly. The information may be ordinary commercial discretion, or something worse.",
+      "choices": [
+        {
+          "id": "inspect",
+          "text": "Pay for independent documentation.",
+          "hint": "NC 420 and two weeks of attention.",
+          "cost": 2,
+          "effects": {
+            "money": -420,
+            "education": 1,
+            "trust": 1,
+            "flags": {
+              "supplier_checked": true
+            }
+          },
+          "followup": "The invoice matches the shipment. A customs stamp does not. Nothing you find lets you accuse anyone honestly.",
+          "npc_reactions": {
+            "nia": 1
+          },
+          "requirements": {
+            "money": 420
+          }
+        },
+        {
+          "id": "accept",
+          "text": "Use the supplier at the quoted terms.",
+          "hint": "Improve liquidity; keep unanswered questions.",
+          "cost": 1,
+          "effects": {
+            "money": 570,
+            "enterprise_experience": 1,
+            "flags": {
+              "supplier_used": true
+            }
+          },
+          "followup": "Your customers praise the new prices. In a later quarter, your accountant asks for documents you cannot provide.",
+          "npc_reactions": {
+            "nia": -1
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Decline the introduction without making an allegation.",
+          "hint": "Preserve independence at an immediate cost.",
+          "cost": 1,
+          "effects": {
+            "money": -100,
+            "trust": 1,
+            "flags": {
+              "supplier_refused": true
+            }
+          },
+          "followup": "Nia says that she respects your caution. She offers the introduction to someone who does not ask the same questions.",
+          "requirements": {
+            "money": 100
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_factory_gate",
+      "arc": "life",
+      "thread": "work",
+      "act": "Consequences",
+      "age_min": 43,
+      "age_max": 52,
+      "title": "At the Factory Gate",
+      "location": "market",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "An industrial park that grew out of the harbor project is closing one workshop and expanding another. Former employees protest outside its gate. An investor tells you that the unprofitable workshop cannot be saved, while the workers ask why the profitable one deserves all the protection.",
+      "choices": [
+        {
+          "id": "retrain",
+          "text": "Fund training for displaced workers.",
+          "hint": "NC 1100; benefits are uncertain and delayed.",
+          "cost": 2,
+          "effects": {
+            "money": -1100,
+            "trust": 1,
+            "family": -1,
+            "flags": {
+              "retraining_fund": true
+            }
+          },
+          "followup": "Fifteen sign up. Three leave in the first month. One writes to thank you four years later.",
+          "npc_reactions": {
+            "nia": 1
+          },
+          "requirements": {
+            "money": 1100
+          }
+        },
+        {
+          "id": "purchase",
+          "text": "Buy equipment cheaply and build a competing service.",
+          "hint": "NC 1300; economic opportunity amid another loss.",
+          "cost": 2,
+          "effects": {
+            "money": -1300,
+            "enterprise_experience": 3,
+            "flags": {
+              "bought_factory_assets": true
+            }
+          },
+          "followup": "The equipment arrives. A man who once operated it asks whether your new firm is hiring. You cannot offer him a contract yet.",
+          "npc_reactions": {
+            "nia": 2
+          },
+          "requirements": {
+            "money": 1300
+          }
+        },
+        {
+          "id": "organize",
+          "text": "Help workers negotiate severance terms.",
+          "hint": "Social capital and professional time, no new factory.",
+          "cost": 2,
+          "effects": {
+            "network": 1,
+            "trust": 2,
+            "stress": 4,
+            "flags": {
+              "severance_negotiated": true
+            }
+          },
+          "followup": "The final payment is lower than they demanded and higher than the employer offered. Nobody calls it a victory."
+        }
+      ]
+    },
+    {
+      "id": "life_board_seat",
+      "arc": "life",
+      "thread": "work",
+      "act": "Consequences",
+      "age_min": 53,
+      "age_max": 63,
+      "title": "A Seat on the Board",
+      "location": "market",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Nia invites you into a firm that handles municipal procurement. A seat on the board brings a fee and influence. It also brings personal responsibility for decisions you cannot control alone. “You can refuse,” she says. “The seat won’t remain vacant.”",
+      "choices": [
+        {
+          "id": "join",
+          "text": "Accept the seat with written conflict safeguards.",
+          "hint": "Earn NC 780; some duties may be compromised.",
+          "cost": 2,
+          "effects": {
+            "money": 780,
+            "network": 2,
+            "stress": 5,
+            "flags": {
+              "joined_board": true
+            }
+          },
+          "followup": "Your first vote is on a contract you have not had time to read. The agenda was distributed that morning.",
+          "npc_reactions": {
+            "nia": 2
+          }
+        },
+        {
+          "id": "observe",
+          "text": "Ask to see a year of audited accounts first.",
+          "hint": "Spend time and sacrifice a comfortable fee.",
+          "cost": 2,
+          "effects": {
+            "education": 2,
+            "flags": {
+              "board_audit_requested": true
+            }
+          },
+          "followup": "The reports arrive. Several are excellent. Two are missing, and Nia cannot tell you when they will come.",
+          "npc_reactions": {
+            "nia": -1
+          }
+        },
+        {
+          "id": "turn_down",
+          "text": "Decline the appointment.",
+          "hint": "Keep your independence, forgo status and money.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "board_seat_refused": true
+            }
+          },
+          "followup": "An acquaintance congratulates you on your principles. Another asks whether you are wealthy enough to afford them.",
+          "npc_reactions": {
+            "nia": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_last_inventory",
+      "arc": "life",
+      "thread": "work",
+      "act": "Reckoning",
+      "age_min": 68,
+      "age_max": 82,
+      "title": "An Inventory of What Remains",
+      "location": "market",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "At the warehouse, the shelves seem to hold more labels than objects. Nia’s successor offers to purchase what remains of the firm. The price is fair, the employees are uncertain, and you can no longer remember the first shipment without remembering who carried it.",
+      "choices": [
+        {
+          "id": "sell",
+          "text": "Sell for the negotiated price.",
+          "hint": "NC 1200, the end of this particular responsibility.",
+          "cost": 2,
+          "effects": {
+            "money": 1200,
+            "stress": -3,
+            "flags": {
+              "sold_late_firm": true
+            }
+          },
+          "followup": "The buyer shakes your hand. The loading bay is painted a different color before the week ends."
+        },
+        {
+          "id": "workers",
+          "text": "Transfer a share of its value to longtime employees.",
+          "hint": "NC 680 in forgone proceeds; a difficult transition.",
+          "cost": 2,
+          "effects": {
+            "money": -680,
+            "trust": 2,
+            "flags": {
+              "worker_transition": true
+            }
+          },
+          "followup": "They disagree about the allocation. Some find new stability; others say you should have done this a decade earlier.",
+          "requirements": {
+            "money": 680
+          }
+        },
+        {
+          "id": "hold",
+          "text": "Keep the firm operating under new management.",
+          "hint": "Preserve ownership; carry uncertain obligations.",
+          "cost": 1,
+          "effects": {
+            "money": -290,
+            "stress": 2,
+            "flags": {
+              "kept_old_firm": true
+            }
+          },
+          "followup": "You leave the manager with a key and three instructions. By winter, one of the instructions has proved mistaken.",
+          "requirements": {
+            "money": 290
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_two_sources",
+      "arc": "life",
+      "thread": "press",
+      "act": "Becoming",
+      "age_min": 23,
+      "age_max": 29,
+      "title": "Two Sources for One Number",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Ama Belaro has learned that a contract estimate was revised twice. Two documents agree and a third disagrees. The editor wants a headline by noon. Ama asks if a good reporter should publish a figure that is probably true but not yet certain.",
+      "choices": [
+        {
+          "id": "verify",
+          "text": "Seek the originating ledger.",
+          "hint": "Spend two days and NC 130.",
+          "cost": 2,
+          "effects": {
+            "money": -130,
+            "press_experience": 2,
+            "flags": {
+              "early_source_checked": true
+            }
+          },
+          "followup": "The ledger is dull, and more valuable than the accusation it replaces. Ama rewrites the headline.",
+          "npc_reactions": {
+            "ama": 2
+          },
+          "requirements": {
+            "money": 130
+          }
+        },
+        {
+          "id": "print",
+          "text": "Write the report with explicit uncertainty.",
+          "hint": "Gain attention, risk an erroneous inference.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "influence": 1,
+            "flags": {
+              "early_report_published": true
+            }
+          },
+          "followup": "The editor leaves your qualification in paragraph seven. The first six paragraphs travel further.",
+          "npc_reactions": {
+            "ama": 1
+          }
+        },
+        {
+          "id": "hold",
+          "text": "Ask the editor not to run the story.",
+          "hint": "Protect reputations, possibly leave injustice unexamined.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "early_story_held": true
+            }
+          },
+          "followup": "No story appears. The next week a small contractor closes, and you cannot establish whether either event had anything to do with the other.",
+          "npc_reactions": {
+            "ama": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_letter_from_detention",
+      "arc": "life",
+      "thread": "press",
+      "act": "Choosing",
+      "age_min": 31,
+      "age_max": 41,
+      "title": "The Letter from Detention",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A local organizer writes to Ama from detention. He claims that records were altered before a planning appeal. One phrase in his letter describes an officer whom Ama believes to be honest. The organizer asks her to print every word, including the name.",
+      "choices": [
+        {
+          "id": "redact",
+          "text": "Publish the allegation, withhold the name pending verification.",
+          "hint": "Preserve scrutiny while slowing the accusation.",
+          "cost": 2,
+          "effects": {
+            "press_experience": 1,
+            "trust": 1,
+            "flags": {
+              "detention_redacted": true
+            }
+          },
+          "followup": "The organizer calls it cowardice. The named officer sends Ama an angry letter thanking her for something he believes she should not have done.",
+          "npc_reactions": {
+            "ama": 2
+          }
+        },
+        {
+          "id": "publish",
+          "text": "Print the letter without removing the allegation.",
+          "hint": "Visibility and a risk that cannot be recalled.",
+          "cost": 1,
+          "effects": {
+            "influence": 2,
+            "stress": 3,
+            "flags": {
+              "detention_unredacted": true
+            }
+          },
+          "followup": "The claim becomes a slogan. Months later, the evidence supports much of the letter, but not its most quotable accusation.",
+          "npc_reactions": {
+            "ama": -2
+          }
+        },
+        {
+          "id": "lawyer",
+          "text": "Fund a lawyer before writing about the case.",
+          "hint": "NC 600, little public attention.",
+          "cost": 2,
+          "effects": {
+            "money": -600,
+            "network": 1,
+            "flags": {
+              "detention_counsel": true
+            }
+          },
+          "followup": "The lawyer secures a hearing date. The organizer remains in custody until the date arrives.",
+          "npc_reactions": {
+            "ama": 1
+          },
+          "requirements": {
+            "money": 600
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_editorial_offer",
+      "arc": "life",
+      "thread": "press",
+      "act": "Consequences",
+      "age_min": 44,
+      "age_max": 54,
+      "title": "The Editorial Offer",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A media owner proposes that you become editor of the struggling newspaper. He promises independence, then mentions the municipal contracts that subsidize his printing plant. Ama says the office is worth taking if you can defend its walls.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Take the editorship under a public editorial charter.",
+          "hint": "A salary and exposure to difficult incentives.",
+          "cost": 2,
+          "effects": {
+            "money": 420,
+            "press_experience": 2,
+            "stress": 4,
+            "flags": {
+              "editorial_charter": true
+            }
+          },
+          "followup": "The first meeting concerns advertising losses, not journalism. The charter remains framed beside the door.",
+          "npc_reactions": {
+            "ama": 2
+          }
+        },
+        {
+          "id": "independent",
+          "text": "Fund a small independent bulletin instead.",
+          "hint": "NC 1000; freedom without financial stability.",
+          "cost": 2,
+          "effects": {
+            "money": -1000,
+            "press_experience": 2,
+            "network": -1,
+            "flags": {
+              "independent_bulletin": true
+            }
+          },
+          "followup": "The first issue reaches forty-seven homes. One reader returns it with annotations longer than the article.",
+          "npc_reactions": {
+            "ama": 1
+          },
+          "requirements": {
+            "money": 1000
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Remain a reporter and keep your sources.",
+          "hint": "No promotion; continue the ordinary work.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "remained_reporter": true
+            }
+          },
+          "followup": "A younger colleague accepts. You later disagree with her on an editorial decision and wonder if you chose caution over duty.",
+          "npc_reactions": {
+            "ama": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_retraction",
+      "arc": "life",
+      "thread": "press",
+      "act": "Consequences",
+      "age_min": 55,
+      "age_max": 65,
+      "title": "An Apology in Small Print",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "An old investigation is challenged by newly opened records. The central allegation survives, but a person who lost their job because of the story was not responsible for the misconduct. The newspaper can correct the record prominently, quietly, or not at all.",
+      "choices": [
+        {
+          "id": "frontpage",
+          "text": "Publish the correction as prominently as the accusation.",
+          "hint": "Lose reputation now; return someone’s name to them.",
+          "cost": 2,
+          "effects": {
+            "trust": 1,
+            "influence": -1,
+            "flags": {
+              "public_retraction": true
+            }
+          },
+          "followup": "The correction is shared by those who never saw the original story. It also reaches the family that has been waiting years.",
+          "npc_reactions": {
+            "ama": 2
+          }
+        },
+        {
+          "id": "footnote",
+          "text": "Correct the digital archive and attach a note.",
+          "hint": "Preserve institutional credibility but limit the correction’s reach.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "flags": {
+              "quiet_retraction": true
+            }
+          },
+          "followup": "The archive is accurate by morning. The person it misidentified never learns that you changed it.",
+          "npc_reactions": {
+            "ama": -1
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Defend the reporting as fair for its time.",
+          "hint": "Retain a public posture; leave a personal cost unanswered.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "trust": -1,
+            "flags": {
+              "refused_retraction": true
+            }
+          },
+          "followup": "Your argument is technically competent. The injured person asks only whether it was enough.",
+          "npc_reactions": {
+            "ama": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_archive_box",
+      "arc": "life",
+      "thread": "press",
+      "act": "Reckoning",
+      "age_min": 68,
+      "age_max": 84,
+      "title": "The Box of Unpublished Stories",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Ama’s former desk has been cleared. A young archivist invites you to review her notebooks, some of which contain allegations never published. You recognize names, including people you once trusted and people you once blamed.",
+      "choices": [
+        {
+          "id": "archive",
+          "text": "Preserve the notebooks under restricted research access.",
+          "hint": "Careful disclosure costs time and judgment.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "trust": 1,
+            "flags": {
+              "ama_archived": true
+            }
+          },
+          "followup": "The catalogue lists dates and subjects without declaring guilt. A future researcher will decide what to make of them."
+        },
+        {
+          "id": "release",
+          "text": "Make the notebooks freely public.",
+          "hint": "Immediate access, including to untested allegations.",
+          "cost": 1,
+          "effects": {
+            "influence": 2,
+            "stress": 3,
+            "flags": {
+              "ama_notebooks_public": true
+            }
+          },
+          "followup": "Every page is mirrored within a week. Some readers use the notes carefully. Others do not."
+        },
+        {
+          "id": "destroy",
+          "text": "Destroy the most dangerous unverified notes.",
+          "hint": "Protect some private lives; erase possible evidence.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "ama_notes_destroyed": true
+            }
+          },
+          "followup": "The shredded paper falls silently into the bin. You can no longer establish what you prevented."
+        }
+      ]
+    },
+    {
+      "id": "life_minutes_of_council",
+      "arc": "life",
+      "thread": "civic",
+      "act": "Becoming",
+      "age_min": 24,
+      "age_max": 30,
+      "title": "Minutes of the Council",
+      "location": "civic",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "At a neighborhood hearing Daniel Orsu says that consultation must end so work can begin. A resident asks how many families will be relocated. The clerk admits that the latest number was sent to his office only that morning.",
+      "choices": [
+        {
+          "id": "questions",
+          "text": "Insist that the count be entered into the minutes.",
+          "hint": "A slower meeting; an accountable record.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 1,
+            "trust": 1,
+            "flags": {
+              "council_minutes_count": true
+            }
+          },
+          "followup": "The meeting runs late. The count is recorded and later revised. Both documents survive.",
+          "npc_reactions": {
+            "daniel": -1
+          }
+        },
+        {
+          "id": "support",
+          "text": "Support a vote so the promised jobs can begin.",
+          "hint": "Political access and public criticism.",
+          "cost": 1,
+          "effects": {
+            "network": 2,
+            "influence": 1,
+            "flags": {
+              "council_vote_supported": true
+            }
+          },
+          "followup": "The vote passes. One family thanks you; another begins packing without knowing where they will move.",
+          "npc_reactions": {
+            "daniel": 1
+          }
+        },
+        {
+          "id": "leave",
+          "text": "Leave the council to return to paid work.",
+          "hint": "Earn NC 160; lose a chance to be heard.",
+          "cost": 1,
+          "effects": {
+            "money": 160,
+            "flags": {
+              "council_meeting_skipped": true
+            }
+          },
+          "followup": "The minutes carry no record of your absence. Your landlord is paid."
+        }
+      ]
+    },
+    {
+      "id": "life_party_whip",
+      "arc": "life",
+      "thread": "civic",
+      "act": "Choosing",
+      "age_min": 31,
+      "age_max": 42,
+      "title": "What the Party Demands",
+      "location": "civic",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A political organizer offers to help you seek a local council seat. In exchange, you must publicly support a candidate whose procurement history troubles you. “You are joining a coalition,” she says, “not selecting a saint.”",
+      "choices": [
+        {
+          "id": "deal",
+          "text": "Accept the coalition agreement.",
+          "hint": "Influence and future obligations.",
+          "cost": 2,
+          "effects": {
+            "influence": 2,
+            "network": 2,
+            "trust": -1,
+            "flags": {
+              "party_deal": true
+            }
+          },
+          "followup": "Your name appears on the campaign flyer beside the other candidate’s. You learn the difference between endorsing a person and being assumed to endorse everything they do.",
+          "npc_reactions": {
+            "daniel": 2
+          }
+        },
+        {
+          "id": "terms",
+          "text": "Negotiate an explicit independent-vote clause.",
+          "hint": "Time and bargaining leverage, uncertain acceptance.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 2,
+            "flags": {
+              "independent_clause": true
+            }
+          },
+          "followup": "The organizer signs reluctantly. At the first disputed vote, she points to the clause and asks whether you want to be remembered for it.",
+          "npc_reactions": {
+            "daniel": 0
+          }
+        },
+        {
+          "id": "solo",
+          "text": "Run independently with limited funding.",
+          "hint": "NC 850 and reduced party machinery.",
+          "cost": 2,
+          "effects": {
+            "money": -850,
+            "trust": 2,
+            "flags": {
+              "independent_run": true
+            }
+          },
+          "followup": "Your first rally is attended by twelve people, seven of them relatives. A woman near the back asks a question no party organizer prepared you for.",
+          "npc_reactions": {
+            "daniel": -2
+          },
+          "requirements": {
+            "money": 850
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_water_committee",
+      "arc": "life",
+      "thread": "civic",
+      "act": "Consequences",
+      "age_min": 43,
+      "age_max": 54,
+      "title": "The Water Committee",
+      "location": "civic",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The city’s northern wards need a new water system. A donor will fund most of it, but the municipal finance officer says maintenance budgets will be cut from schools. An engineer insists the pipes cannot wait another year.",
+      "choices": [
+        {
+          "id": "pipes",
+          "text": "Vote for immediate construction.",
+          "hint": "Health infrastructure now; school repairs later.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 1,
+            "influence": 1,
+            "flags": {
+              "water_pipes_first": true
+            }
+          },
+          "followup": "The first tap runs clear. That term, the school science laboratory closes for lack of repairs.",
+          "npc_reactions": {
+            "daniel": 1,
+            "samuel": -2
+          }
+        },
+        {
+          "id": "schools",
+          "text": "Protect the school maintenance allocation.",
+          "hint": "Education now; unsafe water continues longer.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "trust": 1,
+            "flags": {
+              "schools_budget_first": true
+            }
+          },
+          "followup": "Teachers celebrate. At the edge of the ward, a family continues boiling water before every meal.",
+          "npc_reactions": {
+            "daniel": -1,
+            "samuel": 2
+          }
+        },
+        {
+          "id": "phased",
+          "text": "Seek a phased plan and an external maintenance audit.",
+          "hint": "NC 520 of organizing costs; a slower answer.",
+          "cost": 2,
+          "effects": {
+            "money": -520,
+            "civic_experience": 2,
+            "flags": {
+              "water_phased_plan": true
+            }
+          },
+          "followup": "The first district receives new pipes. The second waits. Neither side agrees that the schedule is fair.",
+          "npc_reactions": {
+            "samuel": 1
+          },
+          "requirements": {
+            "money": 520
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_honors_list",
+      "arc": "life",
+      "thread": "civic",
+      "act": "Consequences",
+      "age_min": 55,
+      "age_max": 65,
+      "title": "The Honours List",
+      "location": "civic",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Daniel Orsu is to receive the republic’s highest civilian honor. Admirers cite decades of reforms. Opponents present records of contracts and favors that were never satisfactorily investigated. The committee asks you to sign its recommendation.",
+      "choices": [
+        {
+          "id": "endorse",
+          "text": "Sign the recommendation with its historical record attached.",
+          "hint": "Honour achievement without suppressing ambiguity.",
+          "cost": 2,
+          "effects": {
+            "network": 1,
+            "influence": 1,
+            "flags": {
+              "daniel_honored_with_record": true
+            }
+          },
+          "followup": "Some supporters call your notes disrespectful. Some critics say you have legitimized a compromised career.",
+          "npc_reactions": {
+            "daniel": 1
+          }
+        },
+        {
+          "id": "oppose",
+          "text": "Argue publicly that the honor should be delayed.",
+          "hint": "Risk your relationships and public standing.",
+          "cost": 2,
+          "effects": {
+            "trust": 1,
+            "network": -2,
+            "flags": {
+              "daniel_honor_opposed": true
+            }
+          },
+          "followup": "The award proceeds. Your objection survives in the minutes, to the irritation of everyone who wanted a unanimous vote.",
+          "npc_reactions": {
+            "daniel": -3
+          }
+        },
+        {
+          "id": "abstain",
+          "text": "Decline to settle a history you cannot know fully.",
+          "hint": "Avoid a vote; sacrifice an occasion to influence it.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "daniel_honor_abstained": true
+            }
+          },
+          "followup": "Your name appears in a list of abstentions. No reader can tell whether the blank meant humility or fear."
+        }
+      ]
+    },
+    {
+      "id": "life_empty_ballot",
+      "arc": "life",
+      "thread": "civic",
+      "act": "Reckoning",
+      "age_min": 70,
+      "age_max": 86,
+      "title": "The Ballot Without Your Name",
+      "location": "civic",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Young candidates speak at a municipal election. One quotes Daniel Orsu; another calls him the architect of a generation’s failures. A third has never heard of him. Your friends ask which candidate you will endorse.",
+      "choices": [
+        {
+          "id": "mentor",
+          "text": "Offer each candidate a public conversation about institutions.",
+          "hint": "No endorsement; two evenings surrendered.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 1,
+            "family": -1,
+            "flags": {
+              "candidates_mentored": true
+            }
+          },
+          "followup": "Two attend. They quarrel about the budget and later both cite the same meeting as evidence that they won.",
+          "npc_reactions": {
+            "daniel": 0
+          }
+        },
+        {
+          "id": "endorse",
+          "text": "Endorse the candidate with the best administrative plan.",
+          "hint": "Take responsibility for a partial forecast.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "flags": {
+              "late_endorsement": true
+            }
+          },
+          "followup": "The candidate loses narrowly. At the final counting center, her opponents congratulate you with unusual warmth."
+        },
+        {
+          "id": "silent",
+          "text": "Keep the ballot secret and leave public life to younger people.",
+          "hint": "Protect privacy; forgo a public platform.",
+          "cost": 1,
+          "effects": {
+            "stress": -2,
+            "flags": {
+              "late_silence": true
+            }
+          },
+          "followup": "Outside the station, the rain catches everyone equally. You cannot remember the last election that felt so ordinary."
+        }
+      ]
+    },
+    {
+      "id": "life_broken_computers",
+      "arc": "life",
+      "thread": "learning",
+      "act": "Becoming",
+      "age_min": 23,
+      "age_max": 30,
+      "title": "The Classroom with No Screens",
+      "location": "campus",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Samuel Dera has twenty-seven pupils and six computers, three of which will not start. A local company offers free devices if its advertisements may be painted on the classroom wall. Samuel calls it an insult. The headteacher calls it an opportunity.",
+      "choices": [
+        {
+          "id": "donate",
+          "text": "Repair the existing devices with your own money.",
+          "hint": "NC 240; autonomy at a cost.",
+          "cost": 2,
+          "effects": {
+            "money": -240,
+            "education": 1,
+            "flags": {
+              "classroom_repaired": true
+            }
+          },
+          "followup": "Four computers are working by Monday. Samuel thanks you and asks whether you know anyone who can repair the roof.",
+          "npc_reactions": {
+            "samuel": 2
+          },
+          "requirements": {
+            "money": 240
+          }
+        },
+        {
+          "id": "sponsor",
+          "text": "Negotiate limits on the sponsor’s advertising.",
+          "hint": "Keep the donation; take responsibility for conditions.",
+          "cost": 2,
+          "effects": {
+            "network": 1,
+            "civic_experience": 1,
+            "flags": {
+              "classroom_sponsored": true
+            }
+          },
+          "followup": "The devices arrive. The agreement limits the advertisement to a plaque. The company calls its lawyers before it installs the software.",
+          "npc_reactions": {
+            "samuel": -1
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Support Samuel in rejecting the offer.",
+          "hint": "Protect boundaries; the devices remain broken.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "school_donation_refused": true
+            }
+          },
+          "followup": "Samuel applauds your conviction. One student asks if conviction can write her examination for her.",
+          "npc_reactions": {
+            "samuel": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_first_scholarship",
+      "arc": "life",
+      "thread": "learning",
+      "act": "Choosing",
+      "age_min": 32,
+      "age_max": 41,
+      "title": "The Scholarship Nobody Budgeted",
+      "location": "campus",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A gifted student has been accepted into an engineering program overseas. The scholarship covers tuition but not the visa, travel, or living costs. Samuel has raised some money but expects the student to return and serve the district. She has promised nothing of the kind.",
+      "choices": [
+        {
+          "id": "fund",
+          "text": "Contribute without requiring a promise to return.",
+          "hint": "NC 900, freedom over your investment.",
+          "cost": 2,
+          "effects": {
+            "money": -900,
+            "family": 1,
+            "flags": {
+              "scholarship_unconditional": true
+            }
+          },
+          "followup": "The student leaves. Her first letter describes cold weather and impossible assignments, not gratitude.",
+          "npc_reactions": {
+            "samuel": 1
+          },
+          "requirements": {
+            "money": 900
+          }
+        },
+        {
+          "id": "contract",
+          "text": "Offer funds under a community-service agreement.",
+          "hint": "NC 700; fewer risks and less autonomy.",
+          "cost": 2,
+          "effects": {
+            "money": -700,
+            "network": 1,
+            "flags": {
+              "scholarship_conditional": true
+            }
+          },
+          "followup": "She signs after an uncomfortable silence. Samuel is relieved. You cannot tell whether she is.",
+          "npc_reactions": {
+            "samuel": 1
+          },
+          "requirements": {
+            "money": 700
+          }
+        },
+        {
+          "id": "mentor",
+          "text": "Help her build a paid skills portfolio locally.",
+          "hint": "Give time; international study may no longer be possible.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "press_experience": 1,
+            "flags": {
+              "scholarship_local_path": true
+            }
+          },
+          "followup": "She earns her first fee before the semester begins abroad. By then, the acceptance deadline has expired.",
+          "npc_reactions": {
+            "samuel": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_examination_board",
+      "arc": "life",
+      "thread": "learning",
+      "act": "Consequences",
+      "age_min": 45,
+      "age_max": 55,
+      "title": "A Question on the Examination Board",
+      "location": "campus",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A former student of Samuel’s is accused of obtaining a public scholarship through family connections. The examination board’s records are incomplete. Samuel believes her academic work is excellent. Her critics say merit is irrelevant when the selection process was unfair.",
+      "choices": [
+        {
+          "id": "audit",
+          "text": "Push for an independent audit of all awards.",
+          "hint": "NC 390, scrutiny that may hurt innocent students too.",
+          "cost": 2,
+          "effects": {
+            "money": -390,
+            "trust": 2,
+            "flags": {
+              "scholarship_audit": true
+            }
+          },
+          "followup": "Several irregularities are confirmed. The student retains her degree, but strangers begin examining every achievement that bears her name.",
+          "npc_reactions": {
+            "samuel": 2
+          },
+          "requirements": {
+            "money": 390
+          }
+        },
+        {
+          "id": "defend",
+          "text": "Defend the student’s qualifications publicly.",
+          "hint": "Protect a person; leave institutional questions open.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "flags": {
+              "student_defended": true
+            }
+          },
+          "followup": "The crowd applauds. The next scholarship intake follows the same opaque process.",
+          "npc_reactions": {
+            "samuel": 1
+          }
+        },
+        {
+          "id": "reform",
+          "text": "Draft transparent rules for future awards.",
+          "hint": "Little immediate redress; long-term policy work.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 2,
+            "flags": {
+              "scholarship_reform": true
+            }
+          },
+          "followup": "The board adopts half the proposal. It insists that the other half requires legislation.",
+          "npc_reactions": {
+            "samuel": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "life_teachers_retirement",
+      "arc": "life",
+      "thread": "learning",
+      "act": "Consequences",
+      "age_min": 58,
+      "age_max": 68,
+      "title": "The Retirement Speech",
+      "location": "campus",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Samuel Dera is retiring. A colleague asks you to write a tribute to his principles. You remember his integrity, his stubbornness, and the students he discouraged by mistake. He is sitting nearby as you decide what to say.",
+      "choices": [
+        {
+          "id": "nuance",
+          "text": "Offer a generous account that makes room for his faults.",
+          "hint": "A difficult conversation, not a perfect portrait.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "family": 1,
+            "flags": {
+              "samuel_honest_tribute": true
+            }
+          },
+          "followup": "Samuel tells you privately that he has never understood whether you admired him. You tell him that you are still working it out.",
+          "npc_reactions": {
+            "samuel": 2
+          }
+        },
+        {
+          "id": "praise",
+          "text": "Deliver a warm, uncomplicated tribute.",
+          "hint": "Comfort the gathering; leave complexities unsaid.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "samuel_simple_tribute": true
+            }
+          },
+          "followup": "The applause is long. Samuel squeezes your shoulder without meeting your eyes.",
+          "npc_reactions": {
+            "samuel": 1
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Let a former pupil speak instead.",
+          "hint": "Remove yourself from the center; hear another account.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "flags": {
+              "samuel_pupil_speech": true
+            }
+          },
+          "followup": "The pupil describes one unremarkable afternoon in class. Samuel weeps. You realize you had never heard the story."
+        }
+      ]
+    },
+    {
+      "id": "life_library_key",
+      "arc": "life",
+      "thread": "learning",
+      "act": "Reckoning",
+      "age_min": 70,
+      "age_max": 86,
+      "title": "The Key to the Library",
+      "location": "campus",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The district library has received a donation of new books. The donor wants the room renamed after a controversial cabinet minister. The librarian asks your opinion. Her own preference is visible in the way she does not look at the new brass plaque.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Accept the funding and post a transparent history of the donor.",
+          "hint": "NC 100 toward a public display; knowledge with contradiction.",
+          "cost": 2,
+          "effects": {
+            "money": -100,
+            "education": 1,
+            "flags": {
+              "library_context_accepted": true
+            }
+          },
+          "followup": "Children enter the room without reading the plaque. Older visitors sometimes stop and argue in front of the history panel.",
+          "requirements": {
+            "money": 100
+          }
+        },
+        {
+          "id": "reject",
+          "text": "Organize a smaller community-funded library instead.",
+          "hint": "NC 650; more independence, fewer books.",
+          "cost": 2,
+          "effects": {
+            "money": -650,
+            "network": 1,
+            "flags": {
+              "library_independent": true
+            }
+          },
+          "followup": "The shelves are thinner. The reading club is full. A parent asks why both things cannot be true.",
+          "requirements": {
+            "money": 650
+          }
+        },
+        {
+          "id": "silent",
+          "text": "Leave the decision to the librarian and her board.",
+          "hint": "Avoid making every institution an extension of yourself.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "library_board_left_alone": true
+            }
+          },
+          "followup": "The board votes. You learn the result from a hand-painted sign in the window."
+        }
+      ]
+    },
+    {
+      "id": "life_wages_return",
+      "arc": "life",
+      "thread": "work",
+      "act": "Consequences",
+      "age_min": 36,
+      "age_max": 52,
+      "title": "The Driver Who Remembered",
+      "location": "harbor",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {
+        "covered_wages": true
+      },
+      "body": "A driver once paid from your emergency advance now owns a small transport cooperative. He offers you a share in its first major contract. “I remember Thursday,” he says. You remember that the money was not yours to lose lightly.",
+      "choices": [
+        {
+          "id": "partner",
+          "text": "Invest in the cooperative with open accounts.",
+          "hint": "NC 670; a real chance and real risk.",
+          "cost": 2,
+          "effects": {
+            "money": -670,
+            "enterprise_experience": 1,
+            "flags": {
+              "driver_cooperative": true
+            }
+          },
+          "followup": "The first month is difficult. He insists on paying drivers on time even when invoices are late.",
+          "requirements": {
+            "money": 670
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Wish him well without mixing money and gratitude.",
+          "hint": "Keep a relationship separate from investment.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "flags": {
+              "driver_investment_declined": true
+            }
+          },
+          "followup": "He seems relieved. Only then do you wonder if he offered from obligation rather than ambition."
+        }
+      ]
+    },
+    {
+      "id": "life_old_record",
+      "arc": "life",
+      "thread": "press",
+      "act": "Reckoning",
+      "age_min": 60,
+      "age_max": 78,
+      "title": "The File You Once Held",
+      "location": "press",
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {
+        "early_source_checked": true
+      },
+      "body": "A parliamentary committee requests the early contract figures you helped verify. Ama warns you that the files establish arithmetic, not motives. Someone in the audience says your restraint years ago let a corrupt system survive.",
+      "choices": [
+        {
+          "id": "testify",
+          "text": "Testify only to what the ledger proves.",
+          "hint": "Risk disappointing both camps.",
+          "cost": 2,
+          "effects": {
+            "trust": 1,
+            "press_experience": 1,
+            "flags": {
+              "late_document_testimony": true
+            }
+          },
+          "followup": "The committee thanks you tersely. A politician later describes your testimony as a vindication, though you said no such thing.",
+          "npc_reactions": {
+            "ama": 2
+          }
+        },
+        {
+          "id": "expand",
+          "text": "Offer your wider interpretation as well.",
+          "hint": "Influence public opinion; leave evidentiary certainty.",
+          "cost": 1,
+          "effects": {
+            "influence": 2,
+            "flags": {
+              "late_record_speculated": true
+            }
+          },
+          "followup": "Your most confident sentence becomes the headline. In private, you wish you had phrased it differently.",
+          "npc_reactions": {
+            "ama": -1
+          }
+        }
+      ]
     }
   ]
 }
