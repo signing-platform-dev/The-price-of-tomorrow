@@ -5,7 +5,7 @@ A playable early mechanics foundation for the long-term **single-player African 
 > **This is NOT the complete Version 1 game.** It is a first development milestone with working mechanics, six narrative encounters, six locations, a native Godot 3D blockout, and a browser lab for easier mobile reviews. See `docs/ROADMAP.md` for the remaining work.
 
 ## First experience — on your phone or computer
-Open the accompanying standalone file **`The_Price_of_Tomorrow_Playable_Preview.html`** in a modern browser. You can create a character, travel, work, study, encounter political dilemmas, spend weekly time, lose or earn money, and save a life to local browser storage. The preview is a *mechanics lab*, not a 3D mobile build.
+Open the accompanying standalone file **`Playable_Preview.html`** in a modern browser. You can create a character, travel, work, study, encounter political dilemmas, spend weekly time, lose or earn money, and save a life to local browser storage. The preview is a *mechanics lab*, not a 3D mobile build.
 
 To run from source instead, in this project directory:
 
@@ -47,7 +47,7 @@ project.godot                       Native Godot project root
 ```
 
 ## GitHub workflow
-Create a **private empty repository** named `the-price-of-tomorrow` and share its URL. Once a repository is available, the source can be committed there; avoid using GitHub Pages for unfinished private story material. Do **not** commit private literary spoilers to a public repository. Keep `main` stable and use branches like `feature/economy`.
+Private GitHub repository: `matetcho-steven/The-price-of-tomorrow`. The Stage-1 source is committed on `main`; avoid using GitHub Pages for unfinished private story material. Do **not** commit private literary spoilers to a public repository. Keep `main` stable and use branches like `feature/economy`.
 
 ## Stage 1 boundaries
 - No final artwork, paid asset dependency, multiplayer, narrator audio or real-name political associations.
