@@ -1,3 +1,11 @@
+# 3D Stage 4 — Market Navigation and Consequences (October 26, 2026)
+
+- A procedural Godot NavigationRegion3D excludes shopfronts, market stalls, shelter, benches and planters; characters now use genuine navigation paths rather than decorative pacing.
+- Named NPCs have deterministic local opening, midday and dusk destinations; market staff become unavailable after dusk. Changing the local shift does not advance time or create income.
+- Conditional, independent weekly Nia–Tarek and Mira–Bako encounters now produce persistent credit/civic signals and modest economic impacts on actual stock sales.
+- Added Stage 4 end-to-end native checks for pathfinding, movement, working-hour availability, economic impacts, event idempotence and persistent saves. Earlier story/economy regressions retained.
+- NPC movement and authored negotiations remain limited prototypes, not fully autonomous citizens with hour-by-hour routines. No finished 3D graphics, audio or multi-district walking yet.
+
 # 3D Stage 3 — Living Market (October 26, 2026)
 
 - Low-poly canonical NPC roster tied to LifeState week-level agendas; trader, cooperative clerk and market shift supervisor service actors.
