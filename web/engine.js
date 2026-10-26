@@ -1,10 +1,10 @@
-/* The Price of Tomorrow · Stage 5: four-act life anthology, public NPC epochs, society engine.
+/* The Price of Tomorrow · Stage 5B: street-level livelihoods and four-act life anthology, public NPC epochs, society engine.
  * Deterministic offline simulation with explicit opportunity costs, no moral score.
  * Data and state are JSON; nothing here needs an external service.
  */
 (function(root){
 'use strict';
-const VERSION=5, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const VERSION=6, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let HARBOR={chapters:[],documents:[],outcomes:{},resolution_week:77};
 let CHARACTER_ARCS={schema_version:1,beats:[]};
 let LIFETIME={schema_version:1, starting_age:22, max_age:110, reflective_ages:[25,30,40,50,60,70,80,90,100], dependent_cost:18};
@@ -20,6 +20,10 @@ function newGame(world,name,backgroundId,seed=20261026){
  economy:{price_index:1,annual_inflation:CONFIG.economy.starting_annual_inflation,phase:'steady',corridor_integrity:50,public_confidence:50,civic_pressure:35,press_freedom:65,weekly_household_cost:CONFIG.economy.living_cost},
  finance:{job_id:null,businesses:[],weekly_business_managed:[],job_applications:{},ledger:[],defaults:0,last_default_week:0},pending:[],resolved_consequences:[],
  story:{outcome:null,choices:[],chapter_announcements:[],last_resolution:null},
+ street:{inventory:{basic:0,quality:0},units_sold:0,sales_income:0,orders:0,cooperative_until:0,
+  press:{raw:0,verified:0,publications:0,corrections_due:0,corrections:0},
+  civic:{supporters:0,petitions:0,responses:[],pending:[]},
+  stories:[],history:[]},
  life:{alive:true,bonds:{partner:null,dependents:0,care_weeks:0,education_weeks:0},milestones:[],death:null,legacy:null,story_choices:[],npc_epochs:[]},seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
 }
 function alive(s){return !!s.life?.alive;}
@@ -75,6 +79,7 @@ function choose(s,id,data){if(!alive(s))return {ok:false,error:'This life has en
  }
  s.seen_events.push(evt.id);s.active_event=null;
  if(evt.arc==='harbor')s.story.choices.push({event:evt.id,choice:c.id,week:s.week,chapter:evt.chapter,title:evt.title,action:c.text});
+ if(evt.arc==='street'){s.street.stories.push({event:evt.id,choice:c.id,week:s.week,title:evt.title,action:c.text});}
  if(evt.arc==='life')s.life.story_choices.push({event:evt.id,choice:c.id,thread:evt.thread,act:evt.act,week:s.week,age:s.player.age,title:evt.title,action:c.text});
  queueConsequences(s);log(s,`${evt.title}: ${c.text} ${c.followup}`,'story');
  if(c.news)log(s,c.news,'news');return {ok:true,choice:c,event:evt};}
@@ -173,7 +178,7 @@ function endWeek(s){if(!alive(s))return {ok:false,error:'This life has ended.'};
  adjust(s,{money:-cost,energy:3,stress:-1});ledger(s,'Household expenses',-cost);
  if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*CONFIG.economy.debt_weekly_interest));s.stats.debt+=interest;ledger(s,'Interest charged',-interest);
   if(s.stats.debt>18000&&s.stats.money<100){const defaulted=s.stats.debt;s.stats.debt=4000;s.finance.defaults=(s.finance.defaults||0)+1;s.finance.last_default_week=s.week;adjust(s,{stress:7,trust:-2,network:-1});log(s,`An insolvency proceeding restructures NC ${Math.round(defaulted)} in unpayable obligations. Credit and future wages remain restricted.`, 'finance');}}
- weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);
+ weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);processStreetResponses(s);
  if(s.week%4===0&&s.counters.weeks_with_family===0)adjust(s,{family:-1});if(s.week%4===0)s.counters.weeks_with_family=0;
  if(s.week>3&&random(s)<.105){const occurrences=[{text:'A supplier disruption increases your household expenses.',fx:{money:-75}}, {text:'A neighbor recommends you for a paid assignment.',fx:{money:145}}, {text:'Someone you assisted introduces you to a useful contact.',fx:{network:1}}, {text:'A relative faces an emergency. You help with the costs.',fx:{money:-95,family:1}}];const x=occurrences[Math.floor(random(s)*occurrences.length)];adjust(s,x.fx);log(s,x.text,'chance');}
  if(s.flags.invested_stock&&!s.flags.stock_resolved&&s.week>=17){const good=random(s)<.57;adjust(s,{money:good?780:160});s.flags.stock_resolved=true;log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost.','finance');}
@@ -244,13 +249,14 @@ function makeLegacy(s){const st=s.stats,b=s.life.bonds,relationships=Object.entr
  if(s.story.outcome)voices.push({speaker:'A report in the city archive',text:`The harbor decision ended in ${s.story.last_resolution?.title||s.story.outcome}. Later historians dispute whom it helped most.`});
  if(st.enterprise_experience>=2||s.finance.businesses.length)voices.push({speaker:'A business ledger',text:`${s.finance.businesses.length} enterprise(s) remained under your name at the end. Their workers and creditors still face tomorrow.`});
  if(st.civic_experience>=2||st.press_experience>=2)voices.push({speaker:'A public argument',text:'Some remember a person who intervened. Others question the consequences of those interventions.'});
+ if(s.street?.history?.length){voices.push({speaker:'The Old Market register',text:`Your street-level work left ${s.street.units_sold} recorded goods sold, ${s.street.press.publications} reports published and ${s.street.civic.petitions} petitions filed. These numbers cannot tell us who benefited.`});}
  if(s.life.story_choices?.length){const threads=[...new Set(s.life.story_choices.map(c=>c.thread))];voices.push({speaker:'The private and public archives',text:`${s.life.story_choices.length} significant later-life decisions appear in the record, across ${threads.join(', ')}. What was never chosen is absent.`});}
  if(relationships[0]?.[1]>=6)voices.push({speaker:'Someone who knew you',text:`${relationships[0][0]} recalls an act of trust that did not appear in any public account.`});
  if(!voices.length)voices.push({speaker:'A city register',text:'The archives say little about this life. An absence of public recognition cannot measure what mattered.'});
  voices.push({speaker:'The record closes',text:'No one living has access to the lives you might have led. The account is incomplete, and it will remain so.'});
  return {name:s.player.name,age:s.player.age,week:s.week,cause:s.life.death.cause,net_cash:st.money-st.debt,
   work:s.finance.job_id,enterprises:[...s.finance.businesses],partner:b.partner,dependents:b.dependents,
-  harbor:s.story.outcome,voices,moments:notable,later_life_choices:[...(s.life.story_choices||[])].slice(-10),stats:{...st}};
+  harbor:s.story.outcome,street_summary:{sales:s.street?.units_sold||0,publications:s.street?.press?.publications||0,petitions:s.street?.civic?.petitions||0},voices,moments:notable,later_life_choices:[...(s.life.story_choices||[])].slice(-10),stats:{...st}};
 }
 function advanceWeeks(s,weeks,events,routine='none'){
  if(!alive(s))return {ok:false,error:'This life has ended.'};
@@ -270,23 +276,141 @@ function advanceWeeks(s,weeks,events,routine='none'){
  }
  return {ok:true,progressed,earned,reason,death:!alive(s)};
 }
+
+// Street-level gameplay. Three careers share the same constrained lifetime, not permanent classes.
+// Every operation validates preconditions BEFORE mutating the save; simulation RNG is seed-based.
+const STREET_ACTIONS={
+ buy_basic:{place:'market',time:1,fee:180,description:'Eight everyday-goods bundles; profits depend on actual demand.'},
+ buy_quality:{place:'market',time:1,fee:270,description:'Eight higher-cost bundles; more margin, but capital remains tied up.'},
+ sell:{place:'market',time:1,fee:0,description:'Spend a market day selling at uncertain prices.'},
+ join_coop:{place:'market',time:2,fee:95,description:'Join a traders’ buying circle. Suppliers may lower your costs for a while.'},
+ source:{place:'press',time:1,fee:20,description:'Interview a potential source. Testimony is not verification.'},
+ verify:{place:'press',time:1,fee:65,description:'Cross-check a lead at a cost of money and time.'},
+ publish_verified:{place:'press',time:1,fee:0,description:'Publish a carefully checked report. Consequences remain uncertain.'},
+ publish_early:{place:'press',time:1,fee:0,description:'Publish an unchecked allegation. It might be true—and still damage lives.'},
+ correct:{place:'press',time:1,fee:45,description:'Publish a correction. You cannot undo the first publication.'},
+ canvass:{place:'civic',time:1,fee:40,description:'Meet neighbors with conflicting needs and gather public support.'},
+ petition:{place:'civic',time:2,fee:100,description:'File a proposal for public hearing; institutions answer later, if at all.'}
+};
+function streetAvailable(s,op){
+ const a=STREET_ACTIONS[op];if(!a)return 'Unknown career activity.';
+ if(!alive(s))return 'This life has ended.';
+ if(s.active_event)return 'Finish your current story first.';
+ if(s.district!==a.place)return `Travel to ${a.place} first.`;
+ if(s.focus<a.time)return `Requires ${a.time} time this week.`;
+ let fee=Math.round(a.fee*s.economy.price_index);
+ if(op.startsWith('buy_')&&s.week<=s.street.cooperative_until)fee=Math.round(fee*.88);
+ if(s.stats.money<fee)return `Requires NC ${fee} available cash.`;
+ const t=s.street;
+ if(op==='sell'&&t.inventory.basic+t.inventory.quality<1)return 'Buy stock before opening your stall.';
+ if(op==='join_coop'&&s.week<=t.cooperative_until)return 'Your buying-circle membership is still active.';
+ if(op==='source'&&t.press.raw+t.press.verified>=5)return 'Five leads are already waiting. Verify or publish one.';
+ if(op==='verify'&&t.press.raw<1)return 'Find an unverified lead first.';
+ if(op==='publish_verified'&&t.press.verified<1)return 'Cross-check a lead before publishing it.';
+ if(op==='publish_early'&&t.press.raw<1)return 'Find a lead before publishing.';
+ if(op==='correct'&&t.press.corrections_due<1)return 'No outstanding published mistake to correct.';
+ if(op==='petition'&&t.civic.supporters<12)return 'At least twelve supporters must join first.';
+ if(op==='petition'&&t.civic.pending.length>=2)return 'Two petitions are already before the council.';
+ return null;
+}
+function streetMemory(s,op,text){
+ s.street.history.unshift({week:s.week,age:s.player.age,op,text});s.street.history=s.street.history.slice(0,110);
+ log(s,text,op.startsWith('publish')||op==='petition'?'news':'career');
+}
+function careerAction(s,op){
+ const reason=streetAvailable(s,op);if(reason)return {ok:false,error:reason};
+ const a=STREET_ACTIONS[op],t=s.street,fee=Math.round(a.fee*s.economy.price_index*(op.startsWith('buy_')&&s.week<=t.cooperative_until?.88:1));
+ s.focus-=a.time;s.stats.money-=fee;if(fee)ledger(s,`${op} · street-level costs`,-fee);
+ let text='',earned=0;
+ if(op==='buy_basic'||op==='buy_quality'){
+  const kind=op==='buy_basic'?'basic':'quality';t.inventory[kind]+=8;t.orders++;adjust(s,{enterprise_experience:1});s.flags.street_stocked=true;
+  text=`You paid NC ${fee} for eight ${kind} bundles. The unsold goods are now your financial risk.`;
+ }else if(op==='sell'){
+  const phase=s.economy.phase==='tight'?.79:s.economy.phase==='expanding'?1.16:1;
+  const demand=Math.max(1,Math.min(6,Math.floor((3+random(s)*4)*phase)));
+  const basic=Math.min(demand,t.inventory.basic);const quality=Math.min(demand-basic,t.inventory.quality);
+  t.inventory.basic-=basic;t.inventory.quality-=quality;
+  earned=Math.round((basic*38+quality*59)*s.economy.price_index*(.84+random(s)*.24));
+  t.units_sold+=basic+quality;t.sales_income+=earned;s.stats.money+=earned;ledger(s,'Stall receipts',earned);
+  adjust(s,{enterprise_experience:1,energy:-1,stress:1});
+  text=`Your stall sold ${basic+quality} bundles and took NC ${earned}. Unsold stock still ties up your capital.`;
+ }else if(op==='join_coop'){
+  t.cooperative_until=s.week+12;adjust(s,{network:1,enterprise_experience:1});s.flags.street_cooperative=true;
+  text='You join a buying circle. A discount follows, but members expect you to assist when one of them falls behind.';
+ }else if(op==='source'){
+  t.press.raw++;adjust(s,{press_experience:1});s.flags.street_collected=true;
+  text='Someone agrees to speak on record. One account is not the same as independently established truth.';
+ }else if(op==='verify'){
+  t.press.raw--;t.press.verified++;adjust(s,{press_experience:1});s.flags.street_verified=true;
+  text='You compare testimony against documents and a second source. Verification costs an afternoon and NC '+fee+'.';
+ }else if(op==='publish_verified'){
+  t.press.verified--;t.press.publications++;adjust(s,{press_experience:1,network:1,stress:1});worldEffect(s,{civic_pressure:2,press_freedom:1});
+  s.relations.ama=clamp((s.relations.ama||0)+1,-20,20);s.flags.street_report_issued=true;
+  text='Your checked report enters the public record. It provokes scrutiny and costs one official a promotion. No court has yet ruled on wrongdoing.';
+ }else if(op==='publish_early'){
+  t.press.raw--;t.press.publications++;adjust(s,{press_experience:1,stress:3});
+  const credible=random(s)<clamp(.40+.018*s.stats.press_experience,.4,.62);
+  if(credible){worldEffect(s,{civic_pressure:3});adjust(s,{money:75});earned=75;ledger(s,'Publication fee',75);text='The allegation appears substantiated by subsequent reporting. The family named in it still faces threats.';}
+  else {t.press.corrections_due++;adjust(s,{trust:-2});worldEffect(s,{public_confidence:-2,press_freedom:-1});s.flags.street_published_error=true;
+   text='A key detail was wrong. An uninvolved contractor loses work before anyone reads the correction.';}
+ }else if(op==='correct'){
+  t.press.corrections_due--;t.press.corrections++;adjust(s,{trust:1,press_experience:1});s.flags.street_corrected=true;
+  text='You publish a prominent correction and contact the wrongly named party. Some damage cannot be recalled.';
+ }else if(op==='canvass'){
+  const gained=2+Math.floor(random(s)*5)+Math.floor(Math.max(0,s.stats.network)/6);
+  t.civic.supporters+=gained;adjust(s,{civic_experience:1,energy:-1,stress:1});s.flags.street_canvassed=true;
+  text=`You hear residents debate relocation, jobs and rent. ${gained} sign a specific request; others refuse.`;
+ }else if(op==='petition'){
+  t.civic.supporters-=12;t.civic.petitions++;
+  t.civic.pending.push({id:t.civic.petitions,due:s.week+8,backing:12+s.stats.civic_experience,filing_week:s.week});
+  adjust(s,{civic_experience:1,stress:2});s.flags.street_petition_filed=true;
+  text='You file twelve signatures and a proposed hearing. The committee must answer in eight weeks; agreement is not assured.';
+ }
+ streetMemory(s,op,text);return {ok:true,earned,text};
+}
+function processStreetResponses(s){
+ if(!s.street)return;
+ const t=s.street;
+ // Spoilage and inventory carrying cost exist even when a player ignores the stall.
+ if(s.week%4===0&&t.inventory.basic+t.inventory.quality>0){
+  const lost=Math.min(t.inventory.basic,Math.floor(t.inventory.basic*.12));
+  t.inventory.basic-=lost;if(lost)streetMemory(s,'waste',`${lost} everyday bundles deteriorate before sale. No money is returned.`);
+ }
+ const due=t.civic.pending.filter(p=>p.due<=s.week);
+ t.civic.pending=t.civic.pending.filter(p=>p.due>s.week);
+ for(const petition of due){
+  const chance=clamp(.22+petition.backing*.012+s.economy.corridor_integrity*.003,.12,.72);
+  const granted=random(s)<chance;
+  t.civic.responses.unshift({id:petition.id,week:s.week,granted});
+  if(granted){worldEffect(s,{corridor_integrity:2,civic_pressure:1});s.flags.street_petition_heard=true;
+   streetMemory(s,'petition_response','The council agrees to a public hearing. This does not promise that the displacement proposal will change.');}
+  else {worldEffect(s,{civic_pressure:2});s.flags.street_petition_refused=true;
+   streetMemory(s,'petition_response','The council declines your petition. Residents disagree about whether continuing the campaign will help.');}
+ }
+}
+
 function scorecard(s){const st=s.stats;return {financial_resilience:st.money-st.debt,public_voice:st.influence+st.trust,learning:st.education,connections:st.network,relationships:st.family,entrepreneurship:st.enterprise_experience,journalism:st.press_experience,politics:st.civic_experience};}
 function describe(s){const st=s.stats;if(st.debt>2000)return 'Debt has begun to make even ordinary decisions feel urgent.';if(st.stress>65)return 'You are achieving things, but your body is keeping a second ledger.';if(st.family<=0)return 'At home, the silence is not a problem that money can automatically fix.';if(st.influence>=5)return 'People are beginning to ask you to speak for them, whether you wish to or not.';if(st.education>=4)return 'Growing competence is opening doors, though not necessarily the ones you hoped for.';if(st.money>2500)return 'You have a financial cushion. The question now is what you are willing to spend it on.';return 'Nothing is settled. That is both your burden and your freedom.';}
 function summary(s){return {week:s.week,age:s.player.age,life_phase:s.life_phase,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s),economy:s.economy};}
 function safeLoad(raw,world){
  const p=JSON.parse(raw);
- if(!p||![1,2,3,4,5].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
+ if(!p||![1,2,3,4,5,6].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
  if(p.schema_version>=3){
   if(!p.economy||!p.finance||!p.npcs||!p.story||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete narrative save.');
   if(p.schema_version>=4&&(!p.life||typeof p.life.alive!=='boolean'||(p.life.alive===false&&!p.life.legacy)))throw Error('Incomplete lifetime save.');
  }
  const n=newGame(world,p.player.name,p.player.background_id,p.seed);
  // Keep every existing decision, balance, history and mortality outcome. Do not re-run past milestones.
- for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life'])
+ for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life','street'])
   if(Object.hasOwn(p,key))n[key]=p[key];
  if(!n.story)n.story={outcome:null,choices:[],chapter_announcements:[],last_resolution:null};
  if(!n.life)n.life={alive:true,bonds:{partner:null,dependents:0,care_weeks:0,education_weeks:0},milestones:[],death:null,legacy:null};
  n.life.story_choices||=[];n.life.npc_epochs||=[];
+ if(!n.street)n.street={inventory:{basic:0,quality:0},units_sold:0,sales_income:0,orders:0,cooperative_until:0,press:{raw:0,verified:0,publications:0,corrections_due:0,corrections:0},civic:{supporters:0,petitions:0,responses:[],pending:[]},stories:[],history:[]};
+ n.street.inventory||={basic:0,quality:0};n.street.press||={raw:0,verified:0,publications:0,corrections_due:0,corrections:0};n.street.civic||={supporters:0,petitions:0,responses:[],pending:[]};
+ n.street.civic.responses||=[];n.street.civic.pending||=[];n.street.stories||=[];n.street.history||=[];
+ n.street.units_sold??=0;n.street.sales_income??=0;n.street.orders??=0;n.street.cooperative_until??=0;
+ n.street.press.raw??=0;n.street.press.verified??=0;n.street.press.publications??=0;n.street.press.corrections_due??=0;n.street.press.corrections??=0;n.street.civic.supporters??=0;n.street.civic.petitions??=0;
  for(const c of world.cast){n.relations[c.id]??=c.starting_relationship||0;n.npcs[c.id]??={district:CONFIG.npc_agendas[c.id]?.home||'home',last_move:0,contact_week:0,memories:[],ambition:50,caution:50};n.npcs[c.id].public_role??=c.role;}
  if(p.schema_version<=2){n.player.age=22+Math.floor((n.week-1)/52);n.life_phase=phaseName(n.player.age);}
  if(p.schema_version===1){n.economy.price_index=Math.pow(1.1,(n.week-1)/52);queueConsequences(n);}
@@ -295,5 +419,5 @@ function safeLoad(raw,world){
  if(p.schema_version<5){processCharacterArcs(n);log(n,'Your saved life was upgraded to the expanded life chronicle without changing earlier choices.','system');}
  return n;
 }
-root.PriceOfTomorrowEngine={VERSION,configure,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
+root.PriceOfTomorrowEngine={VERSION,configure,careerAction,processStreetResponses,streetAvailable,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);

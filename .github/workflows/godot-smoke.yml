@@ -24,3 +24,5 @@ jobs:
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
       - name: Run native game for 20 frames
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 20
+      - name: Native Stage 5B career and mortality acceptance
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_street_smoke.gd

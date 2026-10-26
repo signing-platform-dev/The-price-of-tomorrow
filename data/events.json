@@ -4053,6 +4053,480 @@
           }
         }
       ]
+    },
+    {
+      "id": "street_late_delivery",
+      "arc": "street",
+      "title": "The Cart That Came at Dusk",
+      "location": "market",
+      "min_week": 3,
+      "max_week": 2800,
+      "once": true,
+      "body": "The cartons arrive after the shops close. A supplier's teenage assistant says the delivery charge was raised because the road is blocked by government works. The invoice is signed, but the boy will not meet your eyes. Across the lane, a trader is paying her workers from yesterday's cash.",
+      "choices": [
+        {
+          "id": "ask",
+          "text": "Ask for the receipts before paying.",
+          "hint": "Spend an afternoon and learn whether the claim can be supported.",
+          "followup": "You keep the crates inside and telephone the warehouse. The road was blocked, but the charge has been padded. The boy is relieved you called his employer rather than accusing him.",
+          "cost": 1,
+          "effects": {
+            "money": -35,
+            "trust": 1,
+            "network": 1
+          },
+          "requirements": {
+            "money": 35
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "pay",
+          "text": "Pay the disputed charge to protect tonight’s stock.",
+          "hint": "Liquidity buys the ability to reopen tomorrow.",
+          "followup": "You pay. The next morning your stall opens early; another trader asks why the disputed tariff is now considered normal.",
+          "cost": 1,
+          "effects": {
+            "money": -125,
+            "enterprise_experience": 1
+          },
+          "requirements": {
+            "money": 125
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Refuse the consignment and ask others to share the loss.",
+          "hint": "Keep the money but strain supplier relationships.",
+          "followup": "Your goods remain in the depot. A few traders thank you; two suppliers quietly mark your stall as unreliable.",
+          "cost": 1,
+          "effects": {
+            "network": -1,
+            "trust": 1
+          }
+        }
+      ],
+      "when": {
+        "street_stocked": true
+      }
+    },
+    {
+      "id": "street_buying_circle",
+      "arc": "street",
+      "title": "The Wednesday Contribution",
+      "location": "market",
+      "min_week": 7,
+      "max_week": 2800,
+      "once": true,
+      "body": "The traders’ cooperative wants help replacing a broken refrigeration unit. One member argues for a modest shared payment; another points out that a national importer just won an exemption from the same market levies they all pay. No one has enough cash to correct both injustices.",
+      "choices": [
+        {
+          "id": "fund",
+          "text": "Contribute to the shared cold room.",
+          "hint": "Take an immediate cash loss to protect others’ stock.",
+          "followup": "The room reopens. It saves produce during an unexpected power cut. The importer remains exempt.",
+          "cost": 1,
+          "effects": {
+            "money": -175,
+            "network": 1,
+            "family": -1
+          },
+          "requirements": {
+            "money": 175
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "record",
+          "text": "Ask for accounts before contributing.",
+          "hint": "Delay repairs for transparency.",
+          "followup": "The treasurer produces invoices. She is offended but one discrepancy is found, and the repair begins a week later.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "network": -1
+          },
+          "world_effects": {
+            "corridor_integrity": 1
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Keep your savings out of the collective risk.",
+          "hint": "Liquidity now; relationships later.",
+          "followup": "You hold your money. When a supplier later offers a discount, no one thinks to mention your stall.",
+          "cost": 1,
+          "effects": {
+            "network": -1
+          }
+        }
+      ],
+      "when": {
+        "street_cooperative": true
+      }
+    },
+    {
+      "id": "street_a_source",
+      "arc": "street",
+      "title": "Two Versions of the Same Receipt",
+      "location": "press",
+      "min_week": 5,
+      "max_week": 2800,
+      "once": true,
+      "body": "Ama leaves two photocopies on a worn desk. They show the same payment, made on the same day, for different amounts. A source will speak only if promised anonymity. The editor wants tomorrow's front page; the people named in the story cannot be reached before noon.",
+      "choices": [
+        {
+          "id": "hold",
+          "text": "Hold the piece and request the original ledger.",
+          "hint": "Spend time and risk losing the scoop.",
+          "followup": "By the following week the signed ledger confirms part of the claim, but not the part that would have sold the most newspapers.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "trust": 1
+          },
+          "npc_reactions": {
+            "ama": 2
+          }
+        },
+        {
+          "id": "print",
+          "text": "Describe the allegation and clearly label what is unverified.",
+          "hint": "Publish a careful but incomplete account.",
+          "followup": "The newspaper prints both amounts and their disputed provenance. A contractor complains, but the record remains accurate about its uncertainty.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "stress": 1
+          },
+          "world_effects": {
+            "civic_pressure": 1
+          },
+          "npc_reactions": {
+            "ama": 1
+          }
+        },
+        {
+          "id": "protect",
+          "text": "Promise confidentiality; spend money meeting the source privately.",
+          "hint": "More knowledge; fewer resources at home.",
+          "followup": "The source speaks about their fear of dismissal. You learn the discrepancy may be a currency adjustment rather than theft.",
+          "cost": 1,
+          "effects": {
+            "money": -90,
+            "network": 1
+          },
+          "requirements": {
+            "money": 90
+          },
+          "npc_reactions": {
+            "ama": 1
+          }
+        }
+      ],
+      "when": {
+        "street_collected": true
+      }
+    },
+    {
+      "id": "street_wrong_name",
+      "arc": "street",
+      "title": "An Apology in Small Print",
+      "location": "press",
+      "min_week": 9,
+      "max_week": 2800,
+      "once": true,
+      "body": "The man named in an early story comes to the newsroom carrying school-fee receipts. He says his employer suspended him within two hours of publication. He asks you for a correction in the same type size as the accusation. The editor says that would look like an admission of weakness.",
+      "choices": [
+        {
+          "id": "admit",
+          "text": "Insist the correction receive the same prominence.",
+          "hint": "Lose leverage at the newsroom.",
+          "followup": "The correction is printed above the fold. His employer has still not restored his position.",
+          "cost": 1,
+          "effects": {
+            "trust": 2,
+            "money": -85
+          },
+          "requirements": {
+            "money": 85
+          },
+          "npc_reactions": {
+            "ama": 1
+          }
+        },
+        {
+          "id": "defer",
+          "text": "Ask legal counsel to review the wording first.",
+          "hint": "Risk missing his chance for reinstatement.",
+          "followup": "The lawyers approve the text two weeks later. By then another paper has copied the original allegation.",
+          "cost": 1,
+          "effects": {
+            "stress": 2,
+            "press_experience": 1
+          }
+        },
+        {
+          "id": "quiet",
+          "text": "Offer private assistance instead of a public correction.",
+          "hint": "Protect your position; let the record remain misleading.",
+          "followup": "He accepts the money reluctantly. When he leaves, he takes both the envelope and his sense of public injury.",
+          "cost": 1,
+          "effects": {
+            "money": -140,
+            "trust": -1
+          },
+          "requirements": {
+            "money": 140
+          },
+          "npc_reactions": {
+            "ama": -2
+          }
+        }
+      ],
+      "when": {
+        "street_published_error": true
+      }
+    },
+    {
+      "id": "street_petition_hearing",
+      "arc": "street",
+      "title": "Twelve Names at the Council Door",
+      "location": "civic",
+      "min_week": 12,
+      "max_week": 2800,
+      "once": true,
+      "body": "The clerk counts twelve signatures and says a hearing might be possible. A transport organizer says the road extension will cut travel time for thousands. Across the square, a woman shows where the new road will cross her father's grave. A public decision cannot preserve both plans unchanged.",
+      "choices": [
+        {
+          "id": "route",
+          "text": "Submit a narrower route proposal with a measured cost.",
+          "hint": "Your political allies dislike compromise.",
+          "followup": "Engineers agree to price the alternative. The transport organizer asks who will fund the extra distance.",
+          "cost": 1,
+          "effects": {
+            "money": -100,
+            "trust": 1,
+            "civic_experience": 1
+          },
+          "requirements": {
+            "money": 100
+          },
+          "world_effects": {
+            "corridor_integrity": 1
+          },
+          "npc_reactions": {
+            "bako": -1
+          }
+        },
+        {
+          "id": "displace",
+          "text": "Support the original alignment with binding compensation requests.",
+          "hint": "Jobs may arrive sooner; a community must move.",
+          "followup": "Bako offers a public endorsement. Residents ask whether compensation can ever equal a place they buried their parents.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "trust": -1
+          },
+          "npc_reactions": {
+            "bako": 2
+          }
+        },
+        {
+          "id": "suspend",
+          "text": "Demand a pause until ownership claims are examined.",
+          "hint": "Delay work and create immediate wage uncertainty.",
+          "followup": "Workers waiting outside the harbor gate call you reckless. Landowners invite you to their committee. Neither group is imaginary.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "family": -1
+          },
+          "world_effects": {
+            "civic_pressure": 2
+          },
+          "npc_reactions": {
+            "samuel": 1,
+            "bako": -2
+          }
+        }
+      ],
+      "when": {
+        "street_petition_filed": true
+      }
+    },
+    {
+      "id": "street_market_election",
+      "arc": "street",
+      "title": "The Association Endorsement",
+      "location": "market",
+      "min_week": 15,
+      "max_week": 2800,
+      "once": true,
+      "body": "A local candidate offers the traders an exemption from stall inspections if the association endorses her campaign. The market has paid inconsistent fees for years; the inspections also catch unsafe wiring and contaminated goods. Everyone in the room remembers a different fire.",
+      "choices": [
+        {
+          "id": "demand",
+          "text": "Ask for published inspection standards instead.",
+          "hint": "More safeguards, fewer immediate favors.",
+          "followup": "The candidate leaves without promising anything. A health worker later writes down the inspection failures you named.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "network": -1
+          },
+          "world_effects": {
+            "corridor_integrity": 1
+          },
+          "npc_reactions": {
+            "zara": 1
+          }
+        },
+        {
+          "id": "endorse",
+          "text": "Back the exemption because your traders need relief.",
+          "hint": "Support wins influence but weakens oversight.",
+          "followup": "Fees stop briefly. A rival association publicly calls your coalition irresponsible, and a few shopkeepers thank you privately.",
+          "cost": 1,
+          "effects": {
+            "influence": 2,
+            "network": 1
+          },
+          "world_effects": {
+            "corridor_integrity": -2
+          },
+          "npc_reactions": {
+            "nia": 1,
+            "zara": -1
+          }
+        },
+        {
+          "id": "abstain",
+          "text": "Refuse to bargain on behalf of all the traders.",
+          "hint": "Avoid a collective commitment, but lose a political voice.",
+          "followup": "The candidate reaches another association. Your abstention has consequences too.",
+          "cost": 1,
+          "effects": {
+            "family": 1,
+            "influence": -1
+          }
+        }
+      ],
+      "when": {
+        "street_stocked": true
+      }
+    },
+    {
+      "id": "street_old_accounts",
+      "arc": "street",
+      "title": "The Register in a New Building",
+      "location": "market",
+      "min_week": 1197,
+      "max_week": 2900,
+      "once": true,
+      "body": "Decades after the stalls moved, an old ledger returns to you. It contains the names of traders whose debts were silently forgiven during a hard season. One entry is yours. Someone has annotated it: 'That was the year I stayed in business.' You cannot recall who wrote the line.",
+      "choices": [
+        {
+          "id": "preserve",
+          "text": "Give the register to the cooperative archive.",
+          "hint": "Make private misfortunes visible to future generations.",
+          "followup": "The archive receives it with several names covered at the families' request. The record is neither whole nor useless.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "family": 1
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "return",
+          "text": "Find those named and ask what they want done.",
+          "hint": "Spend time on people rather than your current ambitions.",
+          "followup": "Some refuse to discuss the old debts. One tells you plainly that silence was what made the help tolerable.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "energy": -1
+          }
+        },
+        {
+          "id": "burn",
+          "text": "Destroy it; the debts were settled long ago.",
+          "hint": "Protect privacy but erase historical evidence.",
+          "followup": "The paper burns cleanly. The people remember different things anyway.",
+          "cost": 1,
+          "effects": {
+            "stress": -1
+          }
+        }
+      ],
+      "when": {
+        "street_cooperative": true
+      },
+      "age_min": 45,
+      "age_max": 77
+    },
+    {
+      "id": "street_quiet_correction",
+      "arc": "street",
+      "title": "A Former Editor’s Funeral",
+      "location": "press",
+      "min_week": 1457,
+      "max_week": 3400,
+      "once": true,
+      "body": "At Ama's old editor's funeral, two younger reporters argue about a corrected front-page story from decades ago. The accused man never returned to his trade. One reporter calls the correction courageous. The other asks why the first allegation was published at all.",
+      "choices": [
+        {
+          "id": "testify",
+          "text": "Tell the younger reporters what your error cost.",
+          "hint": "Admit a failure that may outlive your career.",
+          "followup": "One reporter listens; the other judges you harshly. Neither reaction settles the question.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "press_experience": 1
+          },
+          "npc_reactions": {
+            "ama": 1
+          }
+        },
+        {
+          "id": "quiet",
+          "text": "Listen without volunteering your part.",
+          "hint": "Avoid exposure, not necessarily regret.",
+          "followup": "You remain another mourner in the crowd. The surviving family still knows your name.",
+          "cost": 1,
+          "effects": {
+            "stress": 1
+          }
+        },
+        {
+          "id": "fund",
+          "text": "Fund a new legal-aid reporting desk anonymously.",
+          "hint": "Use financial security without demanding absolution.",
+          "followup": "The desk helps future subjects contest bad reporting. Your anonymous gift is never publicly acknowledged.",
+          "cost": 1,
+          "effects": {
+            "money": -450,
+            "family": -1
+          },
+          "requirements": {
+            "money": 450
+          }
+        }
+      ],
+      "when": {
+        "street_published_error": true
+      },
+      "age_min": 50,
+      "age_max": 87
     }
   ]
 }
