@@ -42,3 +42,6 @@ jobs:
 
       - name: 3D Stage 3 living people, real wages, stock, NPC memory and weekly routes
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_living_market_smoke.gd
+
+      - name: 3D Stage 4 navigation, daypart staff and autonomous NPC consequences
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_market_society_smoke.gd
