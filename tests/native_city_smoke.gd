@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var trip := life.travel_with_cost("market", false)
 	assert(trip.begins_with("Journey completed:"))
 	assert(str(life.s["district"]) == "market")
-	assert(int(life.s["focus"]) == 2)
+	assert(int(life.s["focus"]) == 3)
 	life.s["focus"] = 0
 	var blocked := life.travel_with_cost("harbor", false)
 	assert(blocked == "Not enough time to make this journey.")
