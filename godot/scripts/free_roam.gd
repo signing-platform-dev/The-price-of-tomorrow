@@ -391,7 +391,7 @@ func _create_explorer() -> void:
 
 func _explorer_mesh(item_name: String, shape_mesh: Mesh, local_position: Vector3, tint: Color) -> void:
 	var part := MeshInstance3D.new()
-	part.name = item_name
+	part.name = item_name + "_" + str(explorer.get_child_count())
 	part.mesh = shape_mesh
 	part.position = local_position
 	part.material_override = _material(tint)
@@ -762,7 +762,7 @@ func _render_actor_dialogue() -> void:
 	_dialogue_label(str(selected_actor.get("name","Market contact")), true)
 	_dialogue_label(str(selected_actor.get("role","")) + " — interaction occurs in this physical location.")
 	var kind: String = str(selected_actor.get("actor_kind",""))
-	var actions: Array[String] = []
+	var actions: Array = []
 	if kind == "trade":
 		actions = ["buy_basic","sell"] if str(selected_actor.get("id","")) == "vendor" else ["buy_quality","sell","join_coop"]
 		_dialogue_label("Inventory: %d basic / %d quality. NC %d in cash. Your available time: %d." % [
