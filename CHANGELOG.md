@@ -1,3 +1,12 @@
+# 3D Stage 2 — The Market Has Doors (2026-10-26)
+
+- Added reusable original `MarketKit` for four fully modeled street facades, three functional public doors and three detached isometric-friendly indoor scenes with walls, floors, furniture, lights, signs, shelves and counters.
+- Three interior rooms (Cooperative, District Council, Community Office) are physically walkable with collision and usable localized action markers; private homes remain closed.
+- Door proximity + interaction opens interior, indoor exit restores exact exterior doorway; controller and keyboard supported.
+- Room/position/camera persistence survives a scene reload, while all money, week and life simulation remain unchanged by doorway movement.
+- Native Godot Stage 2 test covers entry via real interaction, moving indoors, restoring interior, exiting outside, multiple room switching and no free economic actions.
+- No third-party models or art included; required visual QA, commercial material detail, NPCs and direct in-world business interactions remain future work.
+
 # 3D Stage 1 — First Free-Roam Neighborhood (2026-10-26)
 
 - Added actual Godot CharacterBody3D avatar and physics-driven top-down / elevated 3D walking simulation in Old Market.

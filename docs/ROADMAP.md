@@ -109,7 +109,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 1 (implemented in source, subject to engine/real-device acceptance):** playable CharacterBody3D, elevated camera, keyboard/gamepad inputs, collisions, contextual hotspots linked to existing simulation, saved view/location, Old Market prototype. See docs/3D_STAGE_1_HANDOFF.md.
 
-**3D Stage 2:** art-directed market environment kit, working building entrance/interior transitions, reliable navigation, controlled asset sourcing.
+**3D Stage 2 (implemented source; native QA gate pending):** modular procedural market dressing, physical building collision and doors, three walkable interiors, proximity-driven scene transitions and persisted room state. See docs/3D_STAGE_2_HANDOFF.md. Professional exterior/interior art, navigation polish, lighting/occlusion and human visual playtesting remain open.
 
 **3D Stage 3:** physical world interactions with merchants, NPC schedules and action flows that mutate the real life-state simulation.
 

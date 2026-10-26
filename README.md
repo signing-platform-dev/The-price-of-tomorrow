@@ -1,4 +1,4 @@
-> **NEW · 3D Stage 1 playable native free-roam scene:** From the Godot city tab, choose ENTER 3D WORLD to walk, run, rotate/zoom the camera, and interact with market hotspots. This is a procedural placeholder neighborhood and not an artist-finished commercial game. See docs/3D_STAGE_1_HANDOFF.md. Browser preview remains the existing 2D/illustrated prototype.
+> **3D Stage 2 — Market & Interiors (native Godot):** Three physically walkable furnished interiors (traders' cooperative, council, community office), exterior door proximity interactions, interior exit actions, preserved viewpoint and room state, original procedural shopfronts, crossings, furnishings and lights. From the native Godot city tab choose **ENTER 3D WORLD**, travel to a front door and press **E** / gamepad **A**. Existing browser preview is still **2D**. Art is prototype kit, not professional environment art. See `docs/3D_STAGE_2_HANDOFF.md`.
 
 > **Stage 5D · People, Power & Consequences:** New relationship commitments, recurring public NPC developments and 12 authored scenes. See `docs/STAGE_5C_HANDOFF.md`. This is a development milestone, **not a completed game**.
 
@@ -24,3 +24,4 @@ The offline browser now includes five originally drawn, differentiated district 
 **Important:** Scenes, signs and buildings are fictional stylizations, not a historically verified Ghanaian street. Authenticity review, controlled assets, Android physical-device performance, and extensive route and narrative QA remain open. This is a prototype milestone, not the promised full commercial V1.
 
 To test the entire core: `npm test`; run `npm run build:preview` to regenerate the standalone portable offline HTML. Do not mistake simulation unit tests for subjective literary playtesting.
+ 
