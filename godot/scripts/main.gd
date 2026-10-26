@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 2 · LIVING SOCIETY",12,Gold))
+	header.add_child(_label("STAGE 4 · ONE COMPLETE LIFE",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -111,16 +111,43 @@ func _render() -> void:
 	for line in ["AGE %d" % life.s["player"]["age"],"WEEK %d" % life.s["week"],"NC %d CASH" % st["money"],
 		"NC %d DEBT" % st["debt"],"ENERGY %d/10" % st["energy"],"TIME %d/5" % life.s["focus"],"HEALTH %d" % st["health"]]:
 		stat_row.add_child(_label(line,13,Mint))
+	if not life.is_alive():
+		_show_legacy()
+		return
 	if current_tab=="city":
 		_show_city()
 	elif current_tab=="status":
 		_show_status()
 	elif current_tab=="economy":
 		_show_economy()
+	elif current_tab=="harbor":
+		_show_harbor()
 	elif current_tab=="people":
 		_show_people()
 	else:
 		_show_record()
+
+func _show_harbor() -> void:
+	content.add_child(_label("THE HARBOR FILE · A CITY DIVIDED", 30, Gold))
+	content.add_child(_label("A road can be necessary. Its price can still be wrong. Weeks 3–77.", 16, Ink))
+	var chapter: Dictionary = life.current_harbor_chapter()
+	if not chapter.is_empty():
+		content.add_child(_label("CHAPTER %d: %s" % [chapter["number"], chapter["title"]], 22, Mint))
+		content.add_child(_label(str(chapter["theme"]), 16, Gold))
+		content.add_child(_label(str(chapter["description"]), 14, Ink))
+	var outcome: Dictionary = life.s["story"].get("last_resolution", {})
+	if not outcome.is_empty():
+		content.add_child(_label("ASSEMBLY RESOLUTION: " + str(outcome["title"]), 24, Gold))
+		content.add_child(_label(str(outcome["news"]), 15, Ink))
+		content.add_child(_label(str(outcome["aftermath"]), 15, Muted))
+	content.add_child(_label("YOUR DECISIONS", 20, Gold))
+	for decision in life.s["story"].get("choices", []):
+		content.add_child(_label("WEEK %d · %s — %s" % [decision["week"], decision["title"], decision["action"]], 13, Ink))
+	content.add_child(_label("ARCHIVE · DOCUMENTS ARE NOT VERDICTS", 20, Gold))
+	for document in life.harbor_documents():
+		content.add_child(_label(str(document["title"]) + " · " + str(document["source"]), 16, Mint))
+		content.add_child(_label(str(document["body"]), 13, Muted))
+	content.add_child(_label("To investigate a live story, use Explore and travel to its district.", 13, Gold))
 
 func _show_city() -> void:
 	var row := HBoxContainer.new()
@@ -180,7 +207,12 @@ func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
 	parent.add_child(_label("YOUR CHOICE WILL NOT BE REPEATED",11,Gold))
 	for choice in evt["choices"]:
 		parent.add_child(_button(choice["text"]+"\n"+choice["hint"],_event_choice.bind(choice["id"]),
-			not life.can_afford(choice.get("requirements",{}))))
+			not life.can_afford(choice.get("requirements",{})) or int(life.s["focus"]) < int(choice.get("cost",0))))
+	parent.add_child(_button("Leave unresolved — return later", _leave_event))
+
+func _leave_event() -> void:
+	life.leave_event()
+	_render()
 
 func _show_status() -> void:
 	var st: Dictionary=life.s["stats"]
@@ -192,6 +224,48 @@ func _show_status() -> void:
 		"Enterprise experience: "+str(st["enterprise_experience"]),"Employment experience: "+str(st["career_experience"]),
 		"Journalism experience: "+str(st["press_experience"]),"Civic experience: "+str(st["civic_experience"]),"Health: "+str(st["health"]),"Stress: "+str(st["stress"]),"Life phase: "+str(life.s["life_phase"])]:
 		content.add_child(_label(item,15))
+	content.add_child(_label("TIME, FAMILY, AND IRREVERSIBLE YEARS", 20, Gold))
+	var bonds: Dictionary = life.s["life"]["bonds"]
+	content.add_child(_label("Partner: " + str(bonds["partner"]) + " · Dependents: " + str(bonds["dependents"]) + " · Care given: " + str(bonds["care_weeks"]), 15, Ink))
+	if life.s["district"] == "home":
+		for choice in [{"key":"guardian", "label":"Become guardian · NC 220"}, {"key":"care", "label":"Make time to care · NC 45"}, {"key":"school", "label":"Support schooling · NC 145"}]:
+			content.add_child(_button(choice["label"],_life_action.bind(choice["key"])))
+	else:
+		content.add_child(_label("Go home to care for your household.", 14, Muted))
+	if str(bonds["partner"]) != "":
+		content.add_child(_button("End the partnership", _life_action.bind("separate")))
+	content.add_child(_label("TIME ADVANCES · You may miss opportunities, appointments, or entire chapters.", 15, Gold))
+	content.add_child(_button("Pass a season (13 weeks)", _advance_life.bind(13,false)))
+	content.add_child(_button("Pass up to a year (52 weeks)", _advance_life.bind(52,false)))
+	content.add_child(_button("Work through a season (13 weeks) · requires job location", _advance_life.bind(13,true)))
+	content.add_child(_button("Work through up to a year (52 weeks)", _advance_life.bind(52,true)))
+
+func _life_action(kind: String) -> void:
+	var result := life.end_partnership() if kind == "separate" else life.family_choice(kind)
+	_render()
+	notice.text = result
+
+func _commit(id: String) -> void:
+	var result := life.commit_partner(id)
+	_render()
+	notice.text = result
+
+func _advance_life(weeks: int, work_routine: bool) -> void:
+	var result := life.advance_weeks(weeks, work_routine)
+	_render()
+	notice.text = result
+
+func _show_legacy() -> void:
+	var legacy: Dictionary = life.s["life"].get("legacy", {})
+	content.add_child(_label("THE LEGACY · NOT A VERDICT", 32, Gold))
+	content.add_child(_label(str(legacy.get("name", "Someone")) + " — age " + str(legacy.get("age", "?")), 28, Mint))
+	content.add_child(_label("A finite life ended after " + str(legacy.get("cause", "an unknown event")) + ". The world did not stop.", 16))
+	content.add_child(_label("Final net liquidity NC " + str(legacy.get("net_cash", 0)) + " · People in your care: " + str(legacy.get("dependents", 0)), 15, Muted))
+	for voice in legacy.get("voices", []):
+		content.add_child(_label(str(voice.get("speaker", "A voice")), 18, Gold))
+		content.add_child(_label(str(voice.get("text", "")), 15, Ink))
+	content.add_child(_label("There is no moral score for a human life. You may begin another; this one cannot be revised.", 15, Muted))
+	content.add_child(_button("Begin another life", _new_life_panel))
 
 func _show_economy() -> void:
 	content.add_child(_label("THE ECONOMY OF ONE LIFE", 24, Mint))
@@ -251,6 +325,8 @@ func _show_people() -> void:
 			var spoken: bool = int(npc.get("contact_week", 0)) == int(life.s["week"])
 			for choice in [{"id":"listen","text":"Listen"}, {"id":"request","text":"Request a favor"}, {"id":"challenge","text":"Challenge their position"}]:
 				content.add_child(_button(choice["text"], _talk.bind(id, choice["id"]), spoken or int(life.s["focus"]) < 1))
+			if str(life.s["life"]["bonds"]["partner"]) == "" and life.lifetime.get("partnerable_ids", []).has(id) and int(life.s["player"]["age"]) >= 23 and int(life.s["relations"].get(id,0)) >= 4:
+				content.add_child(_button("Discuss a shared future", _commit.bind(id), int(life.s["focus"]) < 2))
 		else:
 			content.add_child(_button("Travel to their district", _travel.bind(str(npc.get("district", "home")))))
 	content.add_child(_label("What the city is reporting", 19, Gold))

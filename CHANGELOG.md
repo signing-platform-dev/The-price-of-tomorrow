@@ -1,4 +1,21 @@
+# Stage 4 / One Life 0.4 (2026-10-26)
+- Finite life with age, health, persistent mortality, bounded simulated time jumps, milestone reflections and permanent ending.
+- Posthumous legacy from conflicting viewpoints; no morality meter or fixed worth score.
+- Household relationships, guardianship, education support, recurring care costs, optional commitment and separation.
+- Debt distress / insolvency rules; save schema 4 migrations for Stages 1–3.
+- Browser preview, native Godot source adapter, Stage 4 test suite and source handoff documentation.
+- **Important:** prototype milestone, not finished V1. Godot runtime and real device playtesting remain to be verified.
+
 # Development changelog
+
+## 0.3.0 — Stage 3 / The Harbor File (October 26, 2026)
+
+- Authored and integrated 28 new interconnected political drama scenes with conditional pathways and meaningful costs; existing Stage-1 story events retained.
+- Implemented five-chapter Harbor dossier, eight evidence exhibits with access limits, council outcome simulation and case-memory log.
+- Added NPC reactions, delayed repercussions and nation-level resolution at Week 77, including an outcome when the player ignores the crisis.
+- Improved decision UX: leave without deciding, no zero-time or insufficient-money softlocks, return to pending scenes.
+- Updated Stage 1/2 save migration to schema 3, browser and Godot native source adapters, automated checks and standalone offline preview.
+- Verified 41 Node tests, JavaScript syntax and offline HTML build; native Godot runtime and Android export remain untested.
 
 ## 0.2.0 — Stage 2 / Living Society (October 26, 2026)
 
