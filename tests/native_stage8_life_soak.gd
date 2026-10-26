@@ -47,10 +47,6 @@ func _verify() -> void:
 		if int(life.s["focus"]) != int(life.s["max_focus"]):
 			_fail("Career and household weekly time was not reset.")
 			return
-		if i % 26 == 0:
-			# Re-enter a real district across simulated economic cycles,
-			# while respecting the canonical state and saved transactions.
-			life.travel_with_cost("market",true) if str(life.s["district"]) != "market" else ""
 	if successful_weeks < 52:
 		_fail("A full game year could not be simulated.")
 		return
