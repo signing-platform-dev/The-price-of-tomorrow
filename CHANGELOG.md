@@ -5,7 +5,8 @@
 - Added persistent Low / Balanced / High graphics controls, disabled decorations/shadows in Low, restored full ornamental geometry in Balanced/High, with shadows reserved for High.
 - Added player-selected reduced-motion mode and native FPS/draw-call diagnostic recording; no telemetry uploads. Local JSON reports include mean/median/p10 FPS and runner/platform notes.
 - CI native tests now validate actual rig presence/animation, option persistence, diagnostic math, baseline money/time invariants and explicit original-asset provenance (no fake final-art approval).
-- CI software-rendered screenshots now include a character close-up, market exterior and cooperative interior.
+- CI software-rendered screenshots now include playable-camera character detail, a real front-facing Godot 3D portrait, market exterior and cooperative interior. A collapsible Settings button reduces UI clutter.
+- Added a 208-week canonical finite-life economy/NPC/save soak gate in native CI. Human long-session gameplay remains outstanding.
 - Final commercial assets, real-device profiling and human gameplay/art accessibility acceptance remain open.
 
 # 3D Stage 7 — Visual Benchmark, Screenshot QA & Camera Readability (October 26, 2026)
