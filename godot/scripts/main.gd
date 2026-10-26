@@ -1,0 +1,244 @@
+extends Control
+
+# Godot's 3D city + readable panels are an engine-native foundation.
+# Opening milestone is a vertical slice, NOT the 8–12h final release.
+const Ink := Color("#f2f1e8")
+const Muted := Color("#a0b1a6")
+const Mint := Color("#bad6bd")
+const PanelTone := Color("#1b2922")
+const Background := Color("#111915")
+const Line := Color("#405447")
+const Gold := Color("#d7c39b")
+
+var life: LifeState
+var content: VBoxContainer
+var stat_row: HBoxContainer
+var notice: Label
+var current_tab := "city"
+var input_field: LineEdit
+var origin_list: OptionButton
+
+func _ready() -> void:
+	life = LifeState.new()
+	_build_root()
+	_render()
+
+func _box_color(color: Color, border: Color = Line) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.set_content_margin_all(12)
+	return style
+
+func _label(text: String, size: int = 15, color: Color = Ink) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color",color)
+	label.add_theme_font_size_override("font_size",size)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+func _button(text: String, handler: Callable, disabled: bool = false) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_color_override("font_color",Ink)
+	button.add_theme_color_override("font_hover_color",Mint)
+	button.add_theme_font_size_override("font_size",13)
+	button.add_theme_stylebox_override("normal",_box_color(Color("#293a30")))
+	button.add_theme_stylebox_override("hover",_box_color(Color("#364c3a"),Mint))
+	button.add_theme_stylebox_override("pressed",_box_color(Color("#48654e")))
+	button.add_theme_stylebox_override("disabled",_box_color(Color("#1a2520"),Color("#25382b")))
+	button.custom_minimum_size=Vector2(0,43)
+	button.disabled=disabled
+	button.pressed.connect(handler)
+	return button
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		child.queue_free()
+		child.get_parent().remove_child(child)
+
+func _build_root() -> void:
+	var bg := ColorRect.new()
+	bg.color=Background
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var scroller := ScrollContainer.new()
+	scroller.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroller)
+	var outer := VBoxContainer.new()
+	outer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	outer.add_theme_constant_override("separation",14)
+	outer.custom_minimum_size=Vector2(900,0)
+	scroller.add_child(outer)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation",24)
+	outer.add_child(header)
+	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
+	header.add_child(_label("STAGE 1 · 3D ENGINE FOUNDATION",12,Gold))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	header.add_child(_button("New life",_new_life_panel))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation",8)
+	outer.add_child(tabs)
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"record","text":"Life record"}]:
+		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
+	stat_row=HBoxContainer.new()
+	stat_row.add_theme_constant_override("separation",22)
+	outer.add_child(stat_row)
+	var separation := HSeparator.new()
+	outer.add_child(separation)
+	content=VBoxContainer.new()
+	content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation",14)
+	outer.add_child(content)
+	notice=_label("One lifetime. Not one destiny.",12,Gold)
+	outer.add_child(notice)
+
+func _select_tab(id: String) -> void:
+	current_tab=id
+	_render()
+
+func _render() -> void:
+	_clear(stat_row)
+	_clear(content)
+	var st: Dictionary=life.s["stats"]
+	for line in ["AGE %d" % life.s["player"]["age"],"WEEK %d" % life.s["week"],"NC %d CASH" % st["money"],
+		"NC %d DEBT" % st["debt"],"ENERGY %d/10" % st["energy"],"TIME %d/5" % life.s["focus"]]:
+		stat_row.add_child(_label(line,13,Mint))
+	if current_tab=="city":
+		_show_city()
+	elif current_tab=="status":
+		_show_status()
+	else:
+		_show_record()
+
+func _show_city() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",18)
+	content.add_child(row)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio=1.35
+	left.add_theme_constant_override("separation",12)
+	row.add_child(left)
+	left.add_child(_label("MAVIRA / REPUBLIC OF NAMERA · PROVISIONAL WORLD",12,Gold))
+	var view := SubViewportContainer.new()
+	view.custom_minimum_size=Vector2(600,370)
+	view.stretch=true
+	view.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	left.add_child(view)
+	var sub := SubViewport.new()
+	sub.size=Vector2i(720,450)
+	sub.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	view.add_child(sub)
+	var city := Node3D.new()
+	city.set_script(load("res://godot/scripts/city_view.gd"))
+	sub.add_child(city)
+	left.add_child(_label("A procedural 3D reference district. Original environment art will replace these blockouts.",12,Muted))
+	left.add_child(_label("TRAVEL — moving is free; actions consume limited time",12,Gold))
+	var districts := GridContainer.new()
+	districts.columns=2
+	left.add_child(districts)
+	for district in life.world.get("districts", []):
+		var selected: bool=district["id"]==life.s["district"]
+		districts.add_child(_button(("● " if selected else "↗ ")+district["label"],_travel.bind(district["id"])))
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation",12)
+	row.add_child(right)
+	var location := life.location()
+	right.add_child(_label(location.get("label","Unknown place"),27,Ink))
+	right.add_child(_label(location.get("flavor",""),14,Muted))
+	var current_event := life.active_event()
+	if not current_event.is_empty():
+		_show_event(right,current_event)
+		return
+	for evt in life.available_events():
+		right.add_child(_label("AN UNREPEATABLE MOMENT",11,Gold))
+		right.add_child(_button("STORY: "+evt["title"],_open_event.bind(evt["id"])))
+	right.add_child(_label("YOUR POSSIBILITIES",12,Gold))
+	for action in life.available_actions():
+		var insufficient: bool=int(life.s["focus"])<int(action["cost"]) or \
+			(not life.can_afford(action.get("requirements",{}))) or \
+			(int(life.s["stats"]["energy"]) <= 0 and action["id"]!="rest")
+		right.add_child(_button(action["label"]+" · "+str(action["cost"])+" time",_action.bind(action["id"]),insufficient))
+	right.add_child(_button("END WEEK →",_end_week))
+
+func _show_event(parent: VBoxContainer, evt: Dictionary) -> void:
+	parent.add_child(_label("DECISION / "+evt["title"],18,Gold))
+	parent.add_child(_label(evt["body"],14,Ink))
+	parent.add_child(_label("YOUR CHOICE WILL NOT BE REPEATED",11,Gold))
+	for choice in evt["choices"]:
+		parent.add_child(_button(choice["text"]+"\n"+choice["hint"],_event_choice.bind(choice["id"]),
+			not life.can_afford(choice.get("requirements",{}))))
+
+func _show_status() -> void:
+	var st: Dictionary=life.s["stats"]
+	content.add_child(_label("A LIFE IN PROGRESS",24,Mint))
+	content.add_child(_label("Your role is not chosen from a fixed class. What you do repeatedly may become who you are.",14,Muted))
+	for item in ["Player: "+life.s["player"]["name"],"Money: NC "+str(st["money"]),"Debt: NC "+str(st["debt"]),
+		"Education: "+str(st["education"]),"Trust: "+str(st["trust"]),"Family: "+str(st["family"]),
+		"Public influence: "+str(st["influence"]),"Connections: "+str(st["network"]),
+		"Enterprise experience: "+str(st["enterprise_experience"]),"Employment experience: "+str(st["career_experience"]),
+		"Journalism experience: "+str(st["press_experience"]),"Civic experience: "+str(st["civic_experience"])]:
+		content.add_child(_label(item,15))
+
+func _show_record() -> void:
+	content.add_child(_label("WHAT YOUR LIFE REMEMBERS",24,Mint))
+	content.add_child(_label("No morality meter. A record of choices, not a verdict.",14,Muted))
+	for entry in life.s.get("log", []):
+		content.add_child(_label("WEEK %s — %s" % [str(entry.get("week",0)),entry.get("text", "")],13))
+
+func _travel(id: String) -> void:
+	life.travel(id)
+	_render()
+
+func _action(id: String) -> void:
+	notice.text=life.take_action(id)
+	_render()
+
+func _open_event(id: String) -> void:
+	if life.open_event(id):
+		_render()
+
+func _event_choice(id: String) -> void:
+	var outcome := life.event_choice(id)
+	_render()
+	notice.text=outcome
+
+func _end_week() -> void:
+	var result := life.end_week()
+	_render()
+	notice.text=result
+
+func _new_life_panel() -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title="Begin a different life"
+	dialog.ok_button_text="Begin life"
+	dialog.min_size=Vector2i(430,280)
+	add_child(dialog)
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation",12)
+	dialog.add_child(group)
+	group.add_child(_label("Your earlier save will be replaced.",12,Gold))
+	input_field=LineEdit.new()
+	input_field.placeholder_text="Character name"
+	input_field.text="Amani"
+	group.add_child(input_field)
+	origin_list=OptionButton.new()
+	for b in life.world.get("backgrounds", []):
+		origin_list.add_item(b["label"])
+	group.add_child(origin_list)
+	dialog.confirmed.connect(func():
+		var origin: Dictionary=life.world["backgrounds"][origin_list.selected]
+		life.new_game(input_field.text,origin["id"])
+		current_tab="city"
+		_render()
+	)
+	dialog.popup_centered()
