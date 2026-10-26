@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 7: Old Market batched visual-quality reference, camera and QA gate.
+## 3D Stage 8: original articulated adults, quality presets, motion and device QA.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -14,6 +14,16 @@ var market_navigation: MarketNavigation
 var market_people: MarketActors
 var dressing: SceneDressing
 var market_quality: MarketQuality
+var graphics_profile := "Balanced"
+var reduced_motion := false
+var graphics_button: Button
+var settings_toggle: Button
+var settings_open := false
+var motion_button: Button
+var metrics_button: Button
+var metrics_line: Label
+var metrics: DeviceMetrics
+var metrics_elapsed := 0.0
 var outdoor_camera_zoom := 22.0
 var proximity_elapsed := 0.0
 var soundtrack: WorldAudio
@@ -36,6 +46,7 @@ var prompt: Label
 var interact_button: Button
 var closest: Dictionary = {}
 var hotspots: Array[Dictionary] = []
+var waypoint_labels: Array[Dictionary] = []
 
 func _ready() -> void:
 	_register_controls()
@@ -75,7 +86,14 @@ func _ready() -> void:
 	soundtrack = WorldAudio.new()
 	soundtrack.name = "OriginalSoundscape"
 	add_child(soundtrack)
-	soundtrack.setup(hub_id, bool(life.s.get("audio_preferences",{}).get("enabled",false)))
+	soundtrack.setup(hub_id,bool(life.s.get("audio_preferences",{}).get("enabled",false)))
+	metrics = DeviceMetrics.new()
+	metrics.name = "LocalPerformanceRecorder"
+	add_child(metrics)
+	var visual_preferences: Dictionary = life.s.get("visual_preferences",{})
+	graphics_profile = str(visual_preferences.get("profile","Balanced"))
+	reduced_motion = bool(visual_preferences.get("reduced_motion",false))
+	_apply_quality_preset()
 	_create_hud()
 	_update_proximity()
 
@@ -241,9 +259,10 @@ func _create_transit_points() -> void:
 		sign.position = position_3d + Vector3(0,1.8,0)
 		sign.font_size = 38
 		sign.pixel_size = 0.0065
-		sign.no_depth_test = true
+		sign.no_depth_test = false
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(sign)
+		waypoint_labels.append({"node":sign,"position":position_3d,"space":"outdoor"})
 
 func district_label(id: String) -> String:
 	return {"market":"Old Market","civic":"Civic Square",
@@ -337,12 +356,14 @@ func _hotspot(label_text: String, location: Vector3, tab: String, tint: Color) -
 	_sphere("Interaction Marker", location + Vector3(0, 1.0, 0), 0.20, tint)
 	var sign := Label3D.new()
 	sign.text = label_text
-	sign.font_size = 42
-	sign.pixel_size = 0.0067
+	sign.name = "WaypointLabel"
+	sign.font_size = 26
+	sign.pixel_size = 0.004
 	sign.position = location + Vector3(0, 1.67, 0)
-	sign.no_depth_test = true
+	sign.no_depth_test = false
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(sign)
+	waypoint_labels.append({"node":sign,"position":location,"space":"outdoor"})
 
 func _create_explorer() -> void:
 	explorer = CharacterBody3D.new()
@@ -398,6 +419,14 @@ func _create_explorer() -> void:
 		var arm := BoxMesh.new()
 		arm.size = Vector3(0.17, 0.62, 0.22)
 		_explorer_mesh("Arm", arm, Vector3(x, 0.97, 0), Color("#614431"))
+	# Keep old primitives hidden for save compatibility and historic native
+	# regression checks; show the original articulated adult presentation.
+	var actor_art := CharacterArt.new()
+	actor_art.build("player",true,"resident")
+	explorer.add_child(actor_art)
+	for existing in explorer.get_children():
+		if existing is MeshInstance3D:
+			existing.visible = false
 
 func _explorer_mesh(item_name: String, shape_mesh: Mesh, local_position: Vector3, tint: Color) -> void:
 	var part := MeshInstance3D.new()
@@ -493,16 +522,68 @@ func _create_hud() -> void:
 	shift_button.pressed.connect(_change_market_shift)
 	canvas.add_child(shift_button)
 	_update_shift_caption()
+	settings_toggle = Button.new()
+	settings_toggle.anchor_left = 1.0
+	settings_toggle.anchor_right = 1.0
+	settings_toggle.offset_left = -280
+	settings_toggle.offset_right = -21
+	settings_toggle.offset_top = 179
+	settings_toggle.offset_bottom = 218
+	settings_toggle.pressed.connect(_toggle_options_panel)
+	canvas.add_child(settings_toggle)
 	sound_button = Button.new()
 	sound_button.anchor_left = 1.0
 	sound_button.anchor_right = 1.0
 	sound_button.offset_left = -270
 	sound_button.offset_right = -21
-	sound_button.offset_top = 179
-	sound_button.offset_bottom = 218
+	sound_button.offset_top = 225
+	sound_button.offset_bottom = 263
 	sound_button.pressed.connect(_toggle_original_sound)
 	canvas.add_child(sound_button)
 	_update_sound_caption()
+	graphics_button = Button.new()
+	graphics_button.anchor_left = 1.0
+	graphics_button.anchor_right = 1.0
+	graphics_button.offset_left = -280
+	graphics_button.offset_right = -21
+	graphics_button.offset_top = 270
+	graphics_button.offset_bottom = 308
+	graphics_button.pressed.connect(_cycle_graphics_profile)
+	canvas.add_child(graphics_button)
+	_update_graphics_caption()
+	metrics_button = Button.new()
+	metrics_button.anchor_left = 1.0
+	metrics_button.anchor_right = 1.0
+	metrics_button.offset_left = -280
+	metrics_button.offset_right = -21
+	metrics_button.offset_top = 315
+	metrics_button.offset_bottom = 353
+	metrics_button.pressed.connect(_toggle_device_capture)
+	canvas.add_child(metrics_button)
+	_update_metrics_caption()
+	motion_button = Button.new()
+	motion_button.anchor_left = 1.0
+	motion_button.anchor_right = 1.0
+	motion_button.offset_left = -280
+	motion_button.offset_right = -21
+	motion_button.offset_top = 360
+	motion_button.offset_bottom = 398
+	motion_button.pressed.connect(_toggle_reduced_motion)
+	canvas.add_child(motion_button)
+	_update_motion_caption()
+	metrics_line = Label.new()
+	metrics_line.name = "DiagnosticStatus"
+	metrics_line.anchor_left = 1.0
+	metrics_line.anchor_right = 1.0
+	metrics_line.offset_left = -305
+	metrics_line.offset_right = -21
+	metrics_line.offset_top = 407
+	metrics_line.offset_bottom = 446
+	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
+	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	metrics_line.add_theme_font_size_override("font_size",13)
+	canvas.add_child(metrics_line)
+	_update_options_visibility()
 	var panel := PanelContainer.new()
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
@@ -591,19 +672,31 @@ func _physics_process(delta: float) -> void:
 	camera_pivot.rotation.y += Input.get_axis("tpt_orbit_left", "tpt_orbit_right") * delta * 1.6
 
 func _process(delta: float) -> void:
+	if metrics != null:
+		metrics_elapsed += delta
+		if metrics_elapsed >= 0.25:
+			metrics_elapsed = 0.0
+			if metrics.active:
+				metrics.sample_once()
+			if metrics_line != null:
+				var fps_value: int = roundi(Performance.get_monitor(Performance.TIME_FPS))
+				metrics_line.text = "FPS %d · %s%s" % [
+					fps_value,graphics_profile," · RECORDING" if metrics.active else ""]
 	if explorer != null:
 		stride_clock += delta
 		var moving: bool = Input.get_vector("tpt_left","tpt_right",
 			"tpt_forward","tpt_back").length_squared() > 0.02 and 			(dialogue == null or not dialogue.visible)
-		FigureMotion.animate(explorer,stride_clock,moving,
+		FigureMotion.animate(explorer,stride_clock,moving and not reduced_motion,
 			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
 	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible):
 		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
-		camera_pivot.position = camera_pivot.position.lerp(
-				explorer.position + Vector3(0, 0.45, 0), minf(1.0, delta * 7.0))
+		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
+		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
+			desired,minf(1.0,delta*7.0))
 
 func _unhandled_input(event: InputEvent) -> void:
+	_unhandled_key_accessibility(event)
 	if camera == null:
 		return
 	if event is InputEventMouseButton and event.pressed:
@@ -629,6 +722,7 @@ func _update_proximity() -> void:
 		if dist < nearest:
 			nearest = dist
 			closest = marker
+	_update_wayfinding_labels()
 	if prompt != null and interact_button != null:
 		interact_button.disabled = closest.is_empty()
 		if closest.is_empty():
@@ -733,6 +827,8 @@ func _go_to_panel(tab: String) -> void:
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
+	if metrics != null and metrics.active:
+		metrics.finish_and_save()
 	_close_actor_dialogue()
 	_save_exploration(return_tab)
 	get_tree().change_scene_to_file(MAIN_SCENE)
@@ -1033,3 +1129,112 @@ func stage7_metrics() -> Dictionary:
 		"interior_zoom":13.5,
 		"proximity_interval_seconds":0.085,
 		"physics_frame_cap":Engine.physics_ticks_per_second}
+
+func _apply_quality_preset() -> void:
+	if not ["Low","Balanced","High"].has(graphics_profile):
+		graphics_profile = "Balanced"
+	if dressing != null:
+		dressing.visible = graphics_profile != "Low"
+	if market_quality != null:
+		market_quality.visible = graphics_profile != "Low"
+	var sun: DirectionalLight3D = get_node_or_null("Sun")
+	if sun != null:
+		sun.shadow_enabled = graphics_profile == "High"
+
+func _save_visual_preferences() -> void:
+	if life == null:
+		return
+	life.s["visual_preferences"] = {"profile":graphics_profile,
+		"reduced_motion":reduced_motion}
+	life.save_game()
+
+func _cycle_graphics_profile() -> void:
+	var options := ["Low","Balanced","High"]
+	var current: int = options.find(graphics_profile)
+	graphics_profile = options[(current+1) % options.size()]
+	_apply_quality_preset()
+	_save_visual_preferences()
+	_update_graphics_caption()
+	if outcome_line != null:
+		outcome_line.text = "Graphics: %s. Low hides decorative geometry and shadows; High enables shadows." % graphics_profile
+
+func _update_graphics_caption() -> void:
+	if graphics_button != null:
+		graphics_button.text = "Graphics: %s [F3]" % graphics_profile
+
+func _toggle_reduced_motion() -> void:
+	reduced_motion = not reduced_motion
+	_save_visual_preferences()
+	_update_motion_caption()
+	if outcome_line != null:
+		outcome_line.text = "Reduced character/camera motion: " + ("ON" if reduced_motion else "OFF")
+
+func _update_motion_caption() -> void:
+	if motion_button != null:
+		motion_button.text = "Reduce motion: %s [F6]" % ("ON" if reduced_motion else "OFF")
+
+func _toggle_device_capture() -> void:
+	if metrics == null:
+		return
+	if metrics.active:
+		var report: Dictionary = metrics.finish_and_save()
+		if outcome_line != null:
+			outcome_line.text = "Local performance report saved: %s (%d samples)" % [
+				DeviceMetrics.REPORT_FILE,int(report.get("sample_count",0))]
+	else:
+		metrics.begin(hub_id,graphics_profile)
+		if outcome_line != null:
+			outcome_line.text = "Recording real-device frame diagnostics. Press F5 again to save locally."
+	_update_metrics_caption()
+	_update_options_caption()
+
+func _update_metrics_caption() -> void:
+	if metrics_button != null:
+		metrics_button.text = "Stop metrics [F5]" if metrics != null and metrics.active else "Record device FPS [F5]"
+
+func _unhandled_key_accessibility(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F3:
+			_cycle_graphics_profile()
+		elif event.keycode == KEY_F5:
+			_toggle_device_capture()
+		elif event.keycode == KEY_F6:
+			_toggle_reduced_motion()
+
+func stage8_metrics() -> Dictionary:
+	var rig: CharacterArt = explorer.get_node_or_null("ArtRig") if explorer != null else null
+	return {"hub":hub_id,"profile":graphics_profile,"reduced_motion":reduced_motion,
+		"original_character_parts":rig.parts if rig != null else 0,
+		"articulated_character":rig != null and rig.rig_ready(),
+		"decor_visible":dressing != null and dressing.visible,
+		"market_detail_visible":market_quality != null and market_quality.visible,
+		"metrics_recording":metrics != null and metrics.active}
+
+func _toggle_options_panel() -> void:
+	settings_open = not settings_open
+	_update_options_visibility()
+
+func _update_options_visibility() -> void:
+	for ui in [sound_button,graphics_button,metrics_button,motion_button,metrics_line]:
+		if ui != null:
+			ui.visible = settings_open
+	_update_options_caption()
+
+func _update_options_caption() -> void:
+	if settings_toggle == null:
+		return
+	settings_toggle.text = ("Hide options" if settings_open else "Settings") + 			("  • REC" if metrics != null and metrics.active else "")
+
+func _update_wayfinding_labels() -> void:
+	if explorer == null:
+		return
+	for entry in waypoint_labels:
+		var sign: Label3D = entry.get("node")
+		if not is_instance_valid(sign):
+			continue
+		var point: Vector3 = entry.get("position",Vector3.ZERO)
+		var distance: float = Vector2(explorer.position.x,explorer.position.z).distance_to(
+			Vector2(point.x,point.z))
+		# Screenshot QA: oversized 3D waypoint labels covered the player's
+		# face. Close-range interactions have clear HUD prompts instead.
+		sign.visible = current_space == "outdoor" and distance >= 3.4 and distance <= 13.0

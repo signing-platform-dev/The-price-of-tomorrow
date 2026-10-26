@@ -76,3 +76,11 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/free_roam.gd` uses built-in `ColorRect`, `StyleBoxFlat`, and existing Godot orthographic camera/lighting; no externally licensed UI themes or font binaries. Indoor camera framing is technical UX, not a new artistic asset.
 - `tests/visual_render_capture.gd` captures *actual native rendered pixels* through virtual OpenGL Mesa display for review; it does not synthesize generated pictures or insert other companies' visuals.
 - Art quality requires independent human review and external production-art rights checks; this procedural benchmark is original placeholder art, not final commercially polished architecture.
+
+## 3D Stage 8 — original articulated persons and policy manifest (October 26, 2026)
+
+- `godot/scripts/character_art.gd`: original runtime-generated adult figures constructed from Godot native meshes with stable role palettes, head/facial/hair features, hand/foot and clothing pieces, hierarchical transforms. No external 3D human models, rigging assets, animation clips or character likenesses imported.
+- `godot/scripts/figure_motion.gd`: original motion applied to true generated pivot hierarchy; continues legacy geometric animation checks. Not a skinned commercial asset or licensed animation.
+- `godot/scripts/device_metrics.gd`: local optional profiling code saving real-device reports to Godot `user://`; no online tracking or external model assets.
+- `data/art_manifest.json`: machine-readable list of actual authored source art/audio and its origin/approval status. All rows clearly mark `final_art_approved=false`. The empty `outside_assets` list is intentional; do not infer that we purchased/downloaded studio-quality art.
+- Third-party final artwork, commissioned likenesses, location-specific cultural references, royalty-free art and licenses have NOT been imported, purchased or independently cleared in this implementation.

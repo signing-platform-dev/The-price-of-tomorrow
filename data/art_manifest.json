@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "project": "The Price of Tomorrow",
+  "reviewed_on": "2026-10-26",
+  "policy": "External art may be committed only after file-by-file origin, author, redistribution license, attribution, modification and permission review.",
+  "runtime_assets": [
+    {
+      "id": "character_art",
+      "path": "godot/scripts/character_art.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original code-based geometric assets authored within this project; no external mesh files",
+      "final_art_approved": false
+    },
+    {
+      "id": "character_motion",
+      "path": "godot/scripts/figure_motion.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original runtime pivot animation; no external motion capture",
+      "final_art_approved": false
+    },
+    {
+      "id": "environment_dressing",
+      "path": "godot/scripts/scene_dressing.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original Godot primitive geometry and materials",
+      "final_art_approved": false
+    },
+    {
+      "id": "market_detail",
+      "path": "godot/scripts/market_quality.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original MultiMesh procedural environment detail",
+      "final_art_approved": false
+    },
+    {
+      "id": "audio",
+      "path": "godot/scripts/world_audio.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original synthesized PCM generated at runtime; no external sound samples",
+      "final_art_approved": false
+    }
+  ],
+  "outside_assets": [],
+  "no_final_art_claim": true,
+  "rights_review_status": "Prototype assets reviewed for provenance only, not final commercial visual quality."
+}

@@ -59,6 +59,26 @@ func _render_review() -> void:
 	if not await _capture("old_market_exterior"):
 		_fail("Actual external 3D frame capture unavailable or visually blank.")
 		return
+	world.camera.size = 11.0
+	world.call("_sync_camera")
+	await _stable_frame()
+	if not await _capture("articulated_character_closeup"):
+		_fail("Visible character art review frame missing or blank.")
+		return
+	# One deliberate camera-angle product shot of the *real* Godot art rig.
+	# Distinguish this from the normal game camera, which remains oblique.
+	world.camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	world.camera.fov = 47.0
+	world.camera.position = Vector3(0,1.85,-3.5)
+	world.camera.look_at(world.explorer.global_position+Vector3(0,1.10,0),Vector3.UP)
+	await _stable_frame()
+	if not await _capture("articulated_character_portrait"):
+		_fail("Front-facing Godot character render was missing or blank.")
+		return
+	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	world.camera.position = Vector3(0,15,25)
+	world.camera.rotation_degrees = Vector3(-31,0,0)
+	world.camera.size = 26.0
 	if not world.call("enter_room","cooperative"):
 		_fail("Cannot capture physical market cooperative interior.")
 		return
@@ -76,7 +96,9 @@ func _render_review() -> void:
 		"physics_time_seconds":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS),
 		"draw_calls_last_frame":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		"geometry":world.stage7_metrics(),
-		"comparison":"Rendering evidence only, not commercial art-parity validation"
+		"character_art":"Stage 8 generated adult character with articulated hierarchy, no external models",
+		"visual_profile":world.graphics_profile,
+		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
 	var f := FileAccess.open(ProjectSettings.globalize_path(OUTPUT + "/metrics.json"),FileAccess.WRITE)
 	if f == null:
@@ -84,6 +106,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE7 RENDERED REVIEW PASS: two actual images and a runner-labelled metrics.json")
+	print("STAGE8 RENDERED REVIEW PASS: four actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)

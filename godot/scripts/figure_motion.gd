@@ -6,6 +6,9 @@ class_name FigureMotion
 static func animate(figure: Node3D, elapsed: float, walking: bool, speed: float = 1.0) -> void:
 	if figure == null:
 		return
+	var art_rig: Node = figure.get_node_or_null("ArtRig")
+	if art_rig != null and art_rig.has_method("pose"):
+		art_rig.call("pose",elapsed,walking,speed)
 	var swing: float = sin(elapsed * 10.2 * speed) * (0.50 if walking else 0.0)
 	var breathe: float = sin(elapsed * 2.1) * 0.023
 	var leg_number := 0
