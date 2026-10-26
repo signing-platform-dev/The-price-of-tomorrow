@@ -1,3 +1,15 @@
+# Stage 5D · A City That Breathes (0.5.3)
+
+- Original five district vector panoramas plus existing Old Market art, designed for low-end browser GPUs and zero remote imagery dependencies.
+- Costed, connected six-district travel graph with walking energy/time cost and optional public fare; UI paths use the new journey API.
+- Twelve mature neighborhood encounters with three defensible choices each, deferred authored consequences, relationships, costs and no alignment/morality scoring.
+- Save schema 8, additive migration for 1–7, preserved completion and legacy.
+- Native Godot city routes and street encounters from the same JSON, smoke-test workflow expanded.
+- Optional generated WebAudio atmosphere with explicit interaction, hidden-tab stop and offline operation.
+- Stage 5D deterministic tests, native smoke source, docs and release preview.
+
+Release limitations: minimal native environmental art; full-game length and quality unverified; no human authenticity review; no on-device Android performance measurement.
+
 ## 0.5.2 — Stage 5C: People, Power & Consequences
 
 - Added a social ledger of promises, reciprocal favors, defaulted obligations, changing NPC alignments and independent news developments.

@@ -1,0 +1,717 @@
+{
+  "schema_version": 1,
+  "canon_status": "PROVISIONAL original fictional city. Not an asserted recreation of any actual location.",
+  "connections": [
+    [
+      "home",
+      "market"
+    ],
+    [
+      "home",
+      "campus"
+    ],
+    [
+      "home",
+      "civic"
+    ],
+    [
+      "market",
+      "harbor"
+    ],
+    [
+      "market",
+      "civic"
+    ],
+    [
+      "civic",
+      "press"
+    ],
+    [
+      "harbor",
+      "press"
+    ],
+    [
+      "campus",
+      "press"
+    ]
+  ],
+  "modes": {
+    "walk": {
+      "name": "On foot",
+      "fare": 0,
+      "time_per_leg": 1,
+      "energy_per_leg": 1
+    },
+    "ride": {
+      "name": "Shared transport",
+      "fare": 28,
+      "time_per_leg": 0,
+      "base_time": 1,
+      "energy_per_leg": 0
+    }
+  },
+  "encounters": [
+    {
+      "id": "home_ward",
+      "district": "home",
+      "title": "A request across the landing",
+      "voice": "Mira Tesso",
+      "body": "At dusk your neighbor asks whether you can help cover a clinic bill for her brother. Her family did not ask the municipal office; they have seen how slowly applications move. She does not promise repayment. Across the hall, your own family is discussing an overdue payment. Neither obligation becomes less real because the other exists.",
+      "choices": [
+        {
+          "id": "pay",
+          "label": "Cover part of the clinic bill",
+          "hint": "A receipt is not proof of a better outcome, and your household will notice the missing money.",
+          "effects": {
+            "money": -110,
+            "family": 1,
+            "stress": 2
+          },
+          "relations": {
+            "mira": 2
+          },
+          "aftermath": "Three weeks later the family sends a note. The patient is recovering, though your own rent remains unpaid.",
+          "delay": 4,
+          "requirements": {
+            "money": 110
+          }
+        },
+        {
+          "id": "accompany",
+          "label": "Spend the day helping file the subsidy application",
+          "hint": "You spend time navigating an office whose rules may change before an answer arrives.",
+          "effects": {
+            "network": 1,
+            "stress": 2
+          },
+          "relations": {
+            "mira": 1
+          },
+          "aftermath": "The application is registered. No one can yet tell you whether the subsidy will arrive.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "decline",
+          "label": "Explain that your household cannot take this on",
+          "hint": "The refusal is understandable; the relationship will not forget it.",
+          "effects": {
+            "family": 1
+          },
+          "relations": {
+            "mira": -2
+          },
+          "aftermath": "Someone else eventually helps, but the conversation between you remains altered.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "home_wall",
+      "district": "home",
+      "title": "A wall between generations",
+      "voice": "Samuel Dera",
+      "body": "Samuel, an older teacher, stops at the building to discuss an argument at the learning centre. Your relative wants to abandon evening classes for a paid job. Samuel believes the student has real talent, though he admits that ability is a poor substitute for rent money. Your relative has already made the decision in private.",
+      "choices": [
+        {
+          "id": "visit",
+          "label": "Offer one afternoon to hear the student without promising a solution",
+          "hint": "Listening costs the time you planned to spend working. It does not give you the authority to choose for anyone.",
+          "effects": {
+            "family": 1,
+            "energy": -1
+          },
+          "relations": {
+            "samuel": 1
+          },
+          "aftermath": "The student thanks you, then takes the job anyway. You understand a little more than before.",
+          "delay": 7,
+          "requirements": {}
+        },
+        {
+          "id": "fees",
+          "label": "Pay for another term of classes",
+          "hint": "Your help may postpone a necessary choice rather than resolve it.",
+          "effects": {
+            "money": -95,
+            "education": 1
+          },
+          "relations": {
+            "samuel": 2
+          },
+          "aftermath": "The term begins. A few weeks later the student is still considering work.",
+          "delay": 9,
+          "requirements": {
+            "money": 95
+          }
+        },
+        {
+          "id": "quiet",
+          "label": "Tell Samuel that this is not your decision",
+          "hint": "Not intervening can be respectful, or simply convenient; you cannot know which it was to the family.",
+          "effects": {
+            "stress": -1
+          },
+          "relations": {
+            "samuel": -1
+          },
+          "aftermath": "The classes continue without your intervention, and the young person must decide under the same pressure.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "market_loan",
+      "district": "market",
+      "title": "The price of mercy",
+      "voice": "Nia Kebre",
+      "body": "A fruit seller shows you a ledger of two unpaid deliveries. The distributor has every contractual right to take the stall equipment. The seller also employs two young assistants. Nia argues that regularly waiving payment can bankrupt suppliers who employ still more people. Both sides are describing real obligations.",
+      "choices": [
+        {
+          "id": "bridge",
+          "label": "Advance money against a written repayment plan",
+          "hint": "You make a risky loan with no guarantee that either business survives.",
+          "effects": {
+            "money": -130,
+            "enterprise_experience": 1
+          },
+          "relations": {
+            "nia": 1
+          },
+          "aftermath": "The repayment plan has not been ignored, but the first installment is late.",
+          "delay": 8,
+          "requirements": {
+            "money": 130
+          }
+        },
+        {
+          "id": "mediate",
+          "label": "Help renegotiate the due date",
+          "hint": "Your negotiation may protect jobs for now but may also transfer costs onto another supplier.",
+          "effects": {
+            "network": 1,
+            "stress": 2
+          },
+          "relations": {
+            "nia": 0
+          },
+          "aftermath": "The parties agree to revise the schedule, cautiously, and neither expresses gratitude.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "withdraw",
+          "label": "Refuse to become part of the account",
+          "hint": "You preserve capital for your own commitments, at the cost of remaining a spectator.",
+          "effects": {
+            "stress": -1
+          },
+          "relations": {
+            "nia": -1
+          },
+          "aftermath": "The seller relocates to a smaller table. No one calls it justice.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "market_route",
+      "district": "market",
+      "title": "A disputed delivery route",
+      "voice": "Bako Mori",
+      "body": "Transport organizer Bako has found a way around an unfinished road, but it runs past homes where children walk to school. Traders argue that the detour will save livelihoods; residents say that inconvenience is being transferred to people who had no vote in the decision. The city office has not published a traffic assessment.",
+      "choices": [
+        {
+          "id": "survey",
+          "label": "Help gather testimony from residents and drivers",
+          "hint": "Evidence costs time. Neither group is obliged to agree with your conclusions.",
+          "effects": {
+            "civic_experience": 1,
+            "stress": 1
+          },
+          "relations": {
+            "bako": 1
+          },
+          "aftermath": "Your notes become part of a public record; officials postpone a reply.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "ride",
+          "label": "Help pay for a safer temporary route",
+          "hint": "A private contribution cannot permanently fund a public service.",
+          "effects": {
+            "money": -85,
+            "network": 1
+          },
+          "relations": {
+            "bako": 2
+          },
+          "aftermath": "The trial route works for a week, then expenses force another meeting.",
+          "delay": 4,
+          "requirements": {
+            "money": 85
+          }
+        },
+        {
+          "id": "work",
+          "label": "Keep your business on the existing route",
+          "hint": "You may be accepting a risk that someone else has to carry.",
+          "effects": {
+            "enterprise_experience": 1
+          },
+          "relations": {
+            "bako": -1
+          },
+          "aftermath": "Trucks keep moving. Neighbors ask when anyone will answer their letters.",
+          "delay": 7,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "campus_exam",
+      "district": "campus",
+      "title": "A name on the list",
+      "voice": "Samuel Dera",
+      "body": "An evening scholarship list contains the name of someone related to a senior administrator. The student has strong marks. So do three applicants who were rejected. A classmate wants you to publish the connection as proof of corruption. Samuel asks whether suspicion and evidence are the same thing.",
+      "choices": [
+        {
+          "id": "review",
+          "label": "Request anonymized scoring records before making an allegation",
+          "hint": "The records may exonerate the administrator or reveal a problem; neither outcome is guaranteed.",
+          "effects": {
+            "education": 1,
+            "press_experience": 1
+          },
+          "relations": {
+            "samuel": 2
+          },
+          "aftermath": "A partial release arrives. It answers one question and opens two more.",
+          "delay": 7,
+          "requirements": {}
+        },
+        {
+          "id": "accuse",
+          "label": "Publicly demand the administrator resign",
+          "hint": "Public scrutiny can be justified, but an unverified allegation harms someone even if later withdrawn.",
+          "effects": {
+            "influence": 1,
+            "trust": -1
+          },
+          "relations": {
+            "samuel": -2
+          },
+          "aftermath": "The administration announces a review. The named student stops attending class.",
+          "delay": 5,
+          "requirements": {}
+        },
+        {
+          "id": "tutor",
+          "label": "Spend your time tutoring an unsuccessful applicant",
+          "hint": "One student receives practical help, while the selection process remains unresolved.",
+          "effects": {
+            "education": 1,
+            "family": 1
+          },
+          "relations": {
+            "samuel": 1
+          },
+          "aftermath": "Your student sits another exam; the outcome remains outside your control.",
+          "delay": 9,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "campus_training",
+      "district": "campus",
+      "title": "An offer without a salary",
+      "voice": "Zara Oden",
+      "body": "Zara describes an unpaid placement in a community clinic. It offers practical experience and a chance to serve patients who are often turned away elsewhere. Your employer offers paid shifts during the same hours. Zara refuses to call the placement fair, though she knows the clinic cannot currently pay.",
+      "choices": [
+        {
+          "id": "volunteer",
+          "label": "Take the placement and lose a week of paid opportunities",
+          "hint": "Service may build skills, but your creditors will not accept experience as payment.",
+          "effects": {
+            "education": 1,
+            "stress": 2
+          },
+          "relations": {
+            "zara": 2
+          },
+          "aftermath": "You learn to work under pressure. A permanent position does not appear.",
+          "delay": 8,
+          "requirements": {}
+        },
+        {
+          "id": "stipend",
+          "label": "Help Zara draft a funding request for stipends",
+          "hint": "A petition is slower than work, and it may fail.",
+          "effects": {
+            "civic_experience": 1,
+            "network": 1
+          },
+          "relations": {
+            "zara": 1
+          },
+          "aftermath": "A donor asks for a revised budget. There is still no money for the placement.",
+          "delay": 7,
+          "requirements": {}
+        },
+        {
+          "id": "wages",
+          "label": "Choose the paid shifts and decline the placement",
+          "hint": "You keep your income. The clinic turns to another applicant.",
+          "effects": {
+            "money": 65,
+            "career_experience": 1
+          },
+          "relations": {
+            "zara": -1
+          },
+          "aftermath": "You cover rent and continue to wonder whether another arrangement was possible.",
+          "delay": 6,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "harbor_safety",
+      "district": "harbor",
+      "title": "The inspection day",
+      "voice": "Elias Kandri",
+      "body": "An inspector notices damaged rigging above a work team. The project manager says closing the site will delay wages for dozens of families. Elias insists the crew should not have to gamble its safety to keep earning. The workers themselves disagree, and none has an alternative job waiting.",
+      "choices": [
+        {
+          "id": "stop",
+          "label": "Support a temporary shutdown until repairs are documented",
+          "hint": "You may help prevent injury and also contribute to missed wages.",
+          "effects": {
+            "civic_experience": 1,
+            "stress": 2
+          },
+          "relations": {
+            "elias": 2,
+            "nia": -1
+          },
+          "aftermath": "Repairs begin. For a week, people who supported the shutdown have no earnings.",
+          "delay": 5,
+          "requirements": {}
+        },
+        {
+          "id": "fund",
+          "label": "Offer funds toward temporary safety equipment",
+          "hint": "Temporary equipment is not an institutional safety policy.",
+          "effects": {
+            "money": -120,
+            "network": 1
+          },
+          "relations": {
+            "elias": 1,
+            "nia": 1
+          },
+          "aftermath": "The protective equipment arrives, but the damaged rigging still requires repair.",
+          "delay": 4,
+          "requirements": {
+            "money": 120
+          }
+        },
+        {
+          "id": "trust",
+          "label": "Allow the contractor to manage the risk",
+          "hint": "You accept a judgment whose full consequences will fall on workers you do not know.",
+          "effects": {
+            "enterprise_experience": 1
+          },
+          "relations": {
+            "elias": -2,
+            "nia": 2
+          },
+          "aftermath": "Work continues. The crew asks for a written inspection report.",
+          "delay": 6,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "harbor_homes",
+      "district": "harbor",
+      "title": "An address on a map",
+      "voice": "Bako Mori",
+      "body": "A relocation map marks a cluster of homes as temporary structures. Residents have occupied the land for decades and remember paying taxes there. The port authority says a revised survey will delay the project and jeopardize financing. The surveyor can explain the boundary, but not the losses of moving.",
+      "choices": [
+        {
+          "id": "records",
+          "label": "Help families gather records for an appeal",
+          "hint": "Documents may clarify the dispute without stopping development altogether.",
+          "effects": {
+            "press_experience": 1,
+            "stress": 1
+          },
+          "relations": {
+            "bako": 2
+          },
+          "aftermath": "Records are accepted into the appeal. No one promises the families will remain.",
+          "delay": 8,
+          "requirements": {}
+        },
+        {
+          "id": "workforce",
+          "label": "Negotiate apprenticeships for displaced households",
+          "hint": "Jobs may compensate some losses without addressing the legality of removal.",
+          "effects": {
+            "network": 1,
+            "enterprise_experience": 1
+          },
+          "relations": {
+            "bako": 0
+          },
+          "aftermath": "A training agreement is drafted; residents remain divided over its value.",
+          "delay": 7,
+          "requirements": {}
+        },
+        {
+          "id": "leave",
+          "label": "Decline involvement in the relocation",
+          "hint": "Your business is not responsible for repairing every policy failure.",
+          "effects": {
+            "stress": -1
+          },
+          "relations": {
+            "bako": -1
+          },
+          "aftermath": "Survey marks remain on the walls. Households make plans they cannot afford.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "civic_council",
+      "district": "civic",
+      "title": "The public hearing",
+      "voice": "Daniel Orsu",
+      "body": "The council has funding for one of two urgent repairs: a bridge used by traders or a clinic roof that leaks over the waiting room. Representatives demand that the council choose their neighborhood. The minister speaks about maximum public benefit, but has not disclosed whose estimates he trusts.",
+      "choices": [
+        {
+          "id": "disclose",
+          "label": "Ask for the cost estimates and assessment criteria",
+          "hint": "Transparency can still produce an outcome you dislike.",
+          "effects": {
+            "civic_experience": 1,
+            "trust": 1
+          },
+          "relations": {
+            "daniel": -1,
+            "zara": 1
+          },
+          "aftermath": "The council releases a summary. Residents disagree over what it proves.",
+          "delay": 7,
+          "requirements": {}
+        },
+        {
+          "id": "clinic",
+          "label": "Campaign for the clinic first",
+          "hint": "A defensible priority can still impose costs on traders.",
+          "effects": {
+            "influence": 1,
+            "stress": 1
+          },
+          "relations": {
+            "zara": 2,
+            "bako": -1
+          },
+          "aftermath": "The roof receives attention. The bridge committee calls another meeting.",
+          "delay": 5,
+          "requirements": {}
+        },
+        {
+          "id": "bridge",
+          "label": "Campaign for the bridge first",
+          "hint": "An economically productive investment may leave patients in unsafe rooms.",
+          "effects": {
+            "influence": 1,
+            "network": 1
+          },
+          "relations": {
+            "bako": 2,
+            "zara": -1
+          },
+          "aftermath": "The bridge receives attention. Nurses begin collecting photographs of the leaks.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "civic_donor",
+      "district": "civic",
+      "title": "The donor’s condition",
+      "voice": "Tarek Nasso",
+      "body": "A well-funded patron offers the youth council enough money to reopen a closed reading room. The contract also gives the patron naming rights and a permanent seat at its advisory table. Volunteers disagree about whether this is a lifeline or a quieter form of purchase.",
+      "choices": [
+        {
+          "id": "limit",
+          "label": "Negotiate an expiry date for the advisory seat",
+          "hint": "You risk losing funding to preserve some future independence.",
+          "effects": {
+            "civic_experience": 1,
+            "stress": 1
+          },
+          "relations": {
+            "tarek": -2
+          },
+          "aftermath": "The donor accepts a shorter term but reduces the grant. For some, that is a consolation; for others, it is not.",
+          "delay": 8,
+          "requirements": {}
+        },
+        {
+          "id": "accept",
+          "label": "Support the grant on the stated terms",
+          "hint": "Children could read next month. The donor will also shape future decisions.",
+          "effects": {
+            "money": 55,
+            "influence": 1
+          },
+          "relations": {
+            "tarek": 2
+          },
+          "aftermath": "The reading room reopens. Staff begin asking who may approve its events.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "crowd",
+          "label": "Organize small contributions from local residents",
+          "hint": "Distributed funding preserves autonomy but may not raise enough.",
+          "effects": {
+            "network": 1,
+            "stress": 1
+          },
+          "relations": {
+            "tarek": -1
+          },
+          "aftermath": "Contributions arrive slowly; the doors remain closed for another term.",
+          "delay": 9,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "press_source",
+      "district": "press",
+      "title": "One document, three stories",
+      "voice": "Ama Belaro",
+      "body": "Ama receives a photocopied tender record with a missing signature. It could be a sign of improper procurement, or it could be an incomplete copy. The source fears retaliation and refuses to identify herself publicly. Another editor is willing to publish the document tonight.",
+      "choices": [
+        {
+          "id": "verify",
+          "label": "Spend time corroborating the record before publication",
+          "hint": "Delay may protect reputations, and it may also allow important evidence to disappear.",
+          "effects": {
+            "press_experience": 1,
+            "stress": 1
+          },
+          "relations": {
+            "ama": 2
+          },
+          "aftermath": "A second document is found, but it contradicts the first in one crucial detail.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "print",
+          "label": "Support immediate publication with explicit uncertainty",
+          "hint": "Even a qualified accusation can spread further than a later correction.",
+          "effects": {
+            "press_experience": 1,
+            "influence": 1,
+            "trust": -1
+          },
+          "relations": {
+            "ama": -1
+          },
+          "aftermath": "The article circulates widely. The source will not take your next call.",
+          "delay": 5,
+          "requirements": {}
+        },
+        {
+          "id": "protect",
+          "label": "Keep the copy confidential while protecting the source",
+          "hint": "You may preserve trust without informing the public in time.",
+          "effects": {
+            "network": 1
+          },
+          "relations": {
+            "ama": 1
+          },
+          "aftermath": "The source remains safe for now. The tender process proceeds.",
+          "delay": 7,
+          "requirements": {}
+        }
+      ]
+    },
+    {
+      "id": "press_ads",
+      "district": "press",
+      "title": "An advertisement in the margin",
+      "voice": "Ama Belaro",
+      "body": "The newspaper is close to missing payroll. A construction firm connected to the harbor project offers to purchase a large advertising package. The firm does not explicitly demand favorable coverage, but asks for advance notice of investigations that mention its executives.",
+      "choices": [
+        {
+          "id": "decline",
+          "label": "Refuse the arrangement and reduce publication costs",
+          "hint": "Editorial independence is preserved, while staff risk losing their wages.",
+          "effects": {
+            "trust": 1,
+            "stress": 2
+          },
+          "relations": {
+            "ama": 2
+          },
+          "aftermath": "The newsroom reduces pages. A part-time reporter leaves to find steadier work.",
+          "delay": 8,
+          "requirements": {}
+        },
+        {
+          "id": "separate",
+          "label": "Accept the advertisement with a written firewall",
+          "hint": "A firewall is a promise that must be enforced by people under financial pressure.",
+          "effects": {
+            "money": 80,
+            "press_experience": 1
+          },
+          "relations": {
+            "ama": 1,
+            "nia": 1
+          },
+          "aftermath": "The payroll is met. Weeks later, the firm asks why an article appeared without a warning.",
+          "delay": 6,
+          "requirements": {}
+        },
+        {
+          "id": "exchange",
+          "label": "Agree to provide early warning in return for support",
+          "hint": "The paper survives the month, but its independence now has a creditor.",
+          "effects": {
+            "money": 140,
+            "trust": -2
+          },
+          "relations": {
+            "ama": -3,
+            "nia": 2
+          },
+          "aftermath": "The advertising contract continues. One source refuses to speak to your paper.",
+          "delay": 5,
+          "requirements": {}
+        }
+      ]
+    }
+  ],
+  "art_notes": "All district illustrations authored as inline SVG geometry; no external fonts/images/audio assets necessary for offline build."
+}

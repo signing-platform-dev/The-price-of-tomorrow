@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 5C · PEOPLE & POWER",12,Gold))
+	header.add_child(_label("STAGE 5D · THE BREATHING CITY",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -212,13 +212,14 @@ func _show_city() -> void:
 	city.set_script(load("res://godot/scripts/city_view.gd"))
 	sub.add_child(city)
 	left.add_child(_label("Procedural city with market stalls and shared road forms. Original, fictional district blockout—not a replica of a specific city.",12,Muted))
-	left.add_child(_label("TRAVEL — moving is free; actions consume limited time",12,Gold))
+	left.add_child(_label("TRAVEL — walking costs time and energy; shared transport costs fare and time",12,Gold))
 	var districts := GridContainer.new()
 	districts.columns=2
 	left.add_child(districts)
 	for district in life.world.get("districts", []):
 		var selected: bool=district["id"]==life.s["district"]
 		districts.add_child(_button(("● " if selected else "↗ ")+district["label"],_travel.bind(district["id"])))
+		districts.add_child(_button("Bus / shared ride → " + district["label"],_travel_ride.bind(district["id"])))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation",12)
@@ -226,6 +227,14 @@ func _show_city() -> void:
 	var location := life.location()
 	right.add_child(_label(location.get("label","Unknown place"),27,Ink))
 	right.add_child(_label(location.get("flavor",""),14,Muted))
+	var encounter: Dictionary = life.city_encounter()
+	if not encounter.is_empty():
+		right.add_child(_label("STREET VOICES · " + str(encounter["voice"]), 11, Gold))
+		right.add_child(_label(str(encounter["title"]), 22, Mint))
+		right.add_child(_label(str(encounter["body"]), 13, Ink))
+		for response in encounter.get("choices", []):
+			var locked: bool = int(life.s["focus"]) < 1 or not life.can_afford(response.get("requirements", {}))
+			right.add_child(_button(str(response["label"]) + " · 1 time",_city_choice.bind(str(encounter["id"]),str(response["id"])),locked))
 	var current_event := life.active_event()
 	if not current_event.is_empty():
 		_show_event(right,current_event)
@@ -461,8 +470,19 @@ func _show_record() -> void:
 		content.add_child(_label("WEEK %s — %s" % [str(entry.get("week",0)),entry.get("text", "")],13))
 
 func _travel(id: String) -> void:
-	life.travel(id)
+	var result: String = life.travel_with_cost(id)
 	_render()
+	notice.text = result
+
+func _travel_ride(id: String) -> void:
+	var result: String = life.travel_with_cost(id, true)
+	_render()
+	notice.text = result
+
+func _city_choice(encounter_id: String, response_id: String) -> void:
+	var result: String = life.city_choice(encounter_id, response_id)
+	_render()
+	notice.text = result
 
 func _action(id: String) -> void:
 	notice.text=life.take_action(id)

@@ -1,10 +1,10 @@
 {
   "name": "the-price-of-tomorrow",
   "private": true,
-  "version": "0.5.2",
-  "description": "Stage 5C: social power, obligations, independent political alliances, consequential narrative",
+  "version": "0.5.3",
+  "description": "Stage 5D: explorable illustrated districts, authored encounters, journey costs and generated ambience",
   "scripts": {
-    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs && node tests/test_chronicle.mjs && node tests/test_street.mjs && node tests/test_power.mjs",
+    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs && node tests/test_chronicle.mjs && node tests/test_street.mjs && node tests/test_power.mjs && node tests/test_city.mjs",
     "build:preview": "node tools/build_preview.mjs",
     "serve": "python3 -m http.server 8765"
   }
