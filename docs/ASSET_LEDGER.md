@@ -35,3 +35,9 @@ Future asset implementation must record origin URL, creator, license file/versio
 - `data/city.json` — fictional authored storyline material and travel connectivity. Canon is provisional pending editorial review.
 
 No downloaded third-party art assets are included in this stage.
+
+## 3D Stage 2 — procedural architecture (October 26, 2026)
+
+- `godot/scripts/market_kit.gd`: original procedurally authored Godot primitive meshes for three public offices with physically walkable interiors, a residential facade, street furniture, colored signs, doors, windows and furnishings. Generated from Godot built-in geometries; **no** downloaded textures, models, photographs, branded signs, fonts or recorded sounds.
+- Country-specific architecture is a fictional stylization, **not** a claim of accurate Ghanaian or Togolese design. Professional environmental art and paid/local cultural review are separately required before commercial claims.
+- No license receipts for external art were needed because none was imported. Third-party packs remain research candidates, not incorporated assets.
