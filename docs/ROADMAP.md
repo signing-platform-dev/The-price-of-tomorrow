@@ -92,3 +92,11 @@ New districts, new career sectors, more language support and narrative depth. Mu
 - [ ] Native Godot 4.7.2 CI/parser acceptance for Stage 5B (run after GitHub upload).
 - [ ] Authenticity review, native Android profiling, human playtime tests, more emotional narrative reactivity, commercial assets and audio.
 - [ ] Comprehensive V1 narrative audit and feature completeness; **NOT finished**.
+
+
+## Stage 5C — People, Power and Consequences (implemented in source, native CI pending)
+
+- Nine-character power dossier, undertakings and deadlines, interpersonal alignments, autonomous developments and 12 new scenes / 36 choices.
+- Stage 5D should prioritize authentic art/sound, stronger authored dialogue, conflict-resolution clarity, accessibility and native/browser parity.
+- Stage 6 should run real-device playtests across each principal professional route, age progression, and all harbor endings; balance incomplete career ladders.
+- Stage 7 can only be called V1.0 when end-to-end narrative, graphics, performance, accessibility, content rights and playability are actually accepted.

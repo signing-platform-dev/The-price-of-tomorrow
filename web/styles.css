@@ -76,3 +76,25 @@
 @media(max-width:940px){.practice-layout{grid-template-columns:1fr}}
 @media(max-width:620px){.street-scene .market-painting{height:250px}.street-scene{min-height:355px}.street-title{left:8px;top:8px;padding:7px 9px}.street-title b{font-size:11px}.street-title span{font-size:9px}.street-info p{font-size:13px}.street-pin{min-width:40px;min-height:40px}.practice-tabs{grid-template-columns:1fr;gap:7px}.practice-tabs button{min-height:55px;padding:12px}.practice-tabs button small{display:inline;margin-left:12px}.workbench .detail-heading h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){.street-pin,.practice-tabs button,.practice-actions button{transition:none!important;animation:none!important}}
+
+/* STAGE 5C · social power is a responsive dossier, not a gamey morality HUD */
+.power-view .detail-heading {max-width:860px}
+.power-view .society-overview {margin-bottom:24px}
+.power-layout {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.9fr);gap:20px;align-items:start}
+.power-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.power-person {background:#17231e;border:1px solid #4c5d4b;border-radius:7px;padding:21px;min-width:0}
+.power-person:hover {border-color:#9cae90}
+.power-person-top {display:flex;align-items:center;gap:12px}
+.power-person h3 {font-size:19px;line-height:1.12;margin:4px 0 0;color:#e7dec9}
+.power-person small {color:#b0bdb0;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.power-person p {color:#cccfbf;font-size:14px;line-height:1.55;margin:15px 0}
+.power-person .society-buttons {display:flex;gap:7px;flex-wrap:wrap}
+.power-person .society-btn {min-height:40px;font-size:11px}
+.power-person .society-btn[disabled] {opacity:.43;cursor:not-allowed}
+.power-ledger {padding:13px 0;border-bottom:1px solid #3b5143}
+.power-ledger p {font-size:13px;line-height:1.6;margin:7px 0 2px}
+.power-ledger span,.power-ledger small {font-size:11px;letter-spacing:.06em;color:#d0bb8c}
+.power-layout aside h3 {margin:24px 0 8px;color:#e6d7b5}
+.power-layout aside h3:first-child {margin-top:0}
+@media(max-width:950px){.power-layout{grid-template-columns:1fr}.power-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.power-grid{grid-template-columns:1fr}.power-person{padding:17px}.power-layout{gap:14px}.power-person .society-btn{flex:1 1 auto}}

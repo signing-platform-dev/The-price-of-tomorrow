@@ -16,7 +16,7 @@ test('every scene ID and NPC epoch is unique and in a valid location',()=>{
  for(const e of EV.events){assert.ok(W.districts.some(x=>x.id===e.location),e.id);assert.ok(e.choices.length>=2);for(const c of e.choices)assert.ok(typeof c.followup==='string'&&c.followup.length>20,e.id);}
  for(const e of A.beats)assert.ok(W.cast.some(c=>c.id===e.npc),e.id);
 });
-test('new game has no fixed career and keeps one finite life',()=>{const s=mk();assert.equal(s.schema_version,6);assert.equal(s.finance.job_id,null);assert.equal(s.life.alive,true);assert.equal(s.life.story_choices.length,0);assert.equal(s.life.npc_epochs.length,0);});
+test('new game has no fixed career and keeps one finite life',()=>{const s=mk();assert.equal(s.schema_version,7);assert.equal(s.finance.job_id,null);assert.equal(s.life.alive,true);assert.equal(s.life.story_choices.length,0);assert.equal(s.life.npc_epochs.length,0);});
 test('age-gated scenes are blocked before opening age, then unlocked and expire',()=>{const s=mk();assert.equal(visit(s,'life_first_payroll').ok,false);setAge(s,24);assert.equal(visit(s,'life_first_payroll').ok,true);E.leaveEvent(s);setAge(s,31);assert.equal(visit(s,'life_first_payroll').ok,false);});
 test('the chronicle docket finds available scenes across districts without moving the player',()=>{
  const s=mk();setAge(s,24);const position=s.district;
@@ -51,7 +51,7 @@ test('public story responses may branch on earlier choices without guaranteeing 
 test('Stage 4 saves migrate with history and previously established relationships',()=>{
  const s=mk();s.schema_version=4;delete s.life.story_choices;delete s.life.npc_epochs;
  delete s.npcs.ama.public_role;delete s.npcs.bako;s.story.choices.push({event:'h_survey',choice:'observe',week:4});s.stats.debt=1000;
- const n=E.safeLoad(JSON.stringify(s),W);assert.equal(n.schema_version,6);assert.equal(n.life.story_choices.length,0);
+ const n=E.safeLoad(JSON.stringify(s),W);assert.equal(n.schema_version,7);assert.equal(n.life.story_choices.length,0);
  assert.equal(n.story.choices.length,1);assert.equal(n.stats.debt,1000);assert.equal(n.npcs.bako.public_role,'Transport organizer');
 });
 test('a completed Stage 4 life stays completed after migration',()=>{

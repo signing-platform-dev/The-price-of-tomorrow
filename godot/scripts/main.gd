@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 5B · STREET & LIFE",12,Gold))
+	header.add_child(_label("STAGE 5C · PEOPLE & POWER",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"chronicle","text":"Life Chronicle"},{"id":"street","text":"Street work"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"chronicle","text":"Life Chronicle"},{"id":"street","text":"Street work"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"power","text":"Power & Promises"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -128,6 +128,8 @@ func _render() -> void:
 		_show_street()
 	elif current_tab=="people":
 		_show_people()
+	elif current_tab=="power":
+		_show_power()
 	else:
 		_show_record()
 
@@ -410,6 +412,45 @@ func _economy_action(command: String, id: String) -> void:
 
 func _talk(id: String, approach: String) -> void:
 	var response := life.talk_to_npc(id, approach)
+	_render()
+	notice.text = response
+
+func _show_power() -> void:
+	content.add_child(_label("POWER, PROMISES AND THE PRICE OF ACCESS",26,Gold))
+	content.add_child(_label("Promises create deadlines. Favors create obligations. The people around you have independent aims.",14,Muted))
+	var open_count: int = 0
+	for obligation in life.s["power"]["obligations"]:
+		if obligation["status"] == "open":
+			open_count += 1
+			content.add_child(_label("DUE WEEK %d · %s · NC %d · %s" % [int(obligation["due"]),str(obligation["npc"]),int(obligation["amount"]),str(obligation["kind"])],14,Gold))
+	content.add_child(_label("Outstanding promises or favors: %d" % open_count,16,Mint))
+	for person in life.power_rules.get("people", []):
+		var id: String = str(person["id"])
+		var found: Dictionary = {}
+		for entry in life.world.get("cast",[]):
+			if str(entry["id"]) == id:
+				found = entry
+				break
+		content.add_child(_label(str(found.get("name",id)) + " / " + str(found.get("role","Citizen")) + " / relation " + str(life.s["relations"].get(id,0)),20,Gold))
+		content.add_child(_label(str(person["position"]),13))
+		var district: String = str(life.s["npcs"].get(id,{}).get("district","home"))
+		if district != str(life.s["district"]):
+			content.add_child(_button("Go to " + district, _travel.bind(district)))
+		else:
+			var obligation: Dictionary = life._power_due(id)
+			var options: Array = ["listen","pledge","ask","question"] if obligation.is_empty() else (["fulfill","renegotiate","withdraw"] if obligation.get("kind","") == "pledge" else ["settle","withdraw"])
+			for option in options:
+				var reason: String = life.power_availability(id,str(option))
+				content.add_child(_button(str(option).capitalize() + (" · " + reason if reason != "" else ""),_power_action.bind(id,str(option)),reason != ""))
+	content.add_child(_label("PUBLIC RELATIONSHIPS · AGREEMENTS MAY CHANGE",18,Mint))
+	for edge in life.power_rules.get("links",[]):
+		var pair: Array = [str(edge["a"]),str(edge["b"])]
+		pair.sort()
+		var key: String = ":".join(pair)
+		content.add_child(_label(str(edge["a"]) + " ↔ " + str(edge["b"]) + " · " + str(life.s["power"]["links"].get(key,0)) + " · " + str(edge["note"]),12,Muted))
+
+func _power_action(id: String, action: String) -> void:
+	var response: String = life.power_action(id,action)
 	_render()
 	notice.text = response
 

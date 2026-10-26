@@ -1,3 +1,12 @@
+## 0.5.2 — Stage 5C: People, Power & Consequences
+
+- Added a social ledger of promises, reciprocal favors, defaulted obligations, changing NPC alignments and independent news developments.
+- Implemented 12 significant authored aftermath scenes, 36 branches, and delayed consequences tied to recorded decisions.
+- Added responsive Power & Promises interface and corresponding Godot scene tab/actions.
+- Upgraded to save schema 7 while retaining all prior funds, careers, records, relationships and mortal outcomes.
+- Added deterministic power regression suite, native GDScript power smoke acceptance gate and fixed malformed indentation in test workflow.
+- Retained licensing boundaries: no externally sourced art has been introduced.
+
 # Stage 5B / 0.5.1 — The Street Has a Cost
 
 - Original illustrated clickable Old Market with four linked gameplay hotspots (all authored SVG; no licensed photos).

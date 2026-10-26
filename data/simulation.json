@@ -304,6 +304,26 @@
           }
         }
       ]
+    },
+    "tarek": {
+      "home": "market",
+      "route": [
+        "market",
+        "civic",
+        "market",
+        "harbor"
+      ],
+      "ambition": 78,
+      "caution": 76,
+      "moves": [
+        {
+          "id": "tarek_notice",
+          "text": "A lender advertises easier trade credit while traders debate the conditions.",
+          "world_effects": {
+            "public_confidence": -1
+          }
+        }
+      ]
     }
   },
   "delayed_consequences": [
@@ -609,6 +629,105 @@
         "family": 1
       },
       "world_effects": {}
+    },
+    {
+      "id": "pc_source_protection",
+      "flag": "power_invoice_copied",
+      "after": 80,
+      "text": "The audit register retains your copy of the invoice. A dismissed clerk asks whether the paper can be made public without identifying her.",
+      "effects": {
+        "civic_experience": 1
+      }
+    },
+    {
+      "id": "pc_quiet_supplier",
+      "flag": "power_invoice_quiet",
+      "after": 45,
+      "text": "The supplier asks you to repeat the old paperwork arrangement. You recognize the request without knowing whether it is unlawful.",
+      "effects": {
+        "stress": 2
+      }
+    },
+    {
+      "id": "pc_school_committee",
+      "flag": "power_school_vote",
+      "after": 104,
+      "text": "A school committee invites your family to attend its election. The roof is still leaking in one classroom.",
+      "effects": {
+        "family": 1
+      }
+    },
+    {
+      "id": "pc_roof_contribution",
+      "flag": "power_roof_independent",
+      "after": 52,
+      "text": "The independent roof fund reaches its target after another donor comes forward. You do not receive naming rights.",
+      "effects": {
+        "trust": 1
+      }
+    },
+    {
+      "id": "pc_family_silence",
+      "flag": "power_family_refusal",
+      "after": 156,
+      "text": "A relative mentions the contract dispute at a wedding, then changes the subject. The injury endured without becoming anyone’s central story.",
+      "effects": {
+        "family": -1
+      }
+    },
+    {
+      "id": "pc_union_ballot",
+      "flag": "power_union_decides",
+      "after": 28,
+      "text": "The worker representatives organize their own ballot. Your refusal to choose for them is not universally remembered as helpful.",
+      "effects": {
+        "civic_experience": 1
+      }
+    },
+    {
+      "id": "pc_minuted_scrutiny",
+      "flag": "power_minutes_published",
+      "after": 90,
+      "text": "Two competing sets of minutes are finally reconciled. Neither side receives all the vindication it expected.",
+      "effects": {
+        "press_experience": 1
+      }
+    },
+    {
+      "id": "pc_credit_default",
+      "flag": "power_credit_backed",
+      "after": 52,
+      "text": "Two borrowers repay. A third closes their shop and asks for time. Your balance cannot distinguish effort from luck.",
+      "effects": {
+        "money": -115
+      }
+    },
+    {
+      "id": "pc_building_repairs",
+      "flag": "power_land_registered",
+      "after": 78,
+      "text": "The new cooperative asks the family to contribute to repairs. Community ownership did not abolish maintenance costs.",
+      "effects": {
+        "money": -65
+      }
+    },
+    {
+      "id": "pc_land_price",
+      "flag": "power_land_sold",
+      "after": 208,
+      "text": "A later buyer sells the property for a price nobody in the family predicted. They disagree over whether that proves anything.",
+      "effects": {
+        "stress": 1
+      }
+    },
+    {
+      "id": "pc_clinic_record",
+      "flag": "power_clinic_record",
+      "after": 78,
+      "text": "The clinic staffing petition receives a formal response. There is funding for training but no immediate increase in nurses.",
+      "effects": {
+        "civic_experience": 1
+      }
     }
   ]
 }

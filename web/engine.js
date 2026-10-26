@@ -1,15 +1,16 @@
-/* The Price of Tomorrow · Stage 5B: street-level livelihoods and four-act life anthology, public NPC epochs, society engine.
+/* The Price of Tomorrow · Stage 5C: power, promises, street-level livelihoods and four-act life anthology, public NPC epochs, society engine.
  * Deterministic offline simulation with explicit opportunity costs, no moral score.
  * Data and state are JSON; nothing here needs an external service.
  */
 (function(root){
 'use strict';
-const VERSION=6, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const VERSION=7, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let HARBOR={chapters:[],documents:[],outcomes:{},resolution_week:77};
 let CHARACTER_ARCS={schema_version:1,beats:[]};
 let LIFETIME={schema_version:1, starting_age:22, max_age:110, reflective_ages:[25,30,40,50,60,70,80,90,100], dependent_cost:18};
+let POWER={schema_version:1,people:[],links:[],independent_turns:[]};
 let CONFIG={economy:{living_cost:125,starting_annual_inflation:.10,debt_weekly_interest:.011,economic_cycle_weeks:13},jobs:[],businesses:[],npc_agendas:{},delayed_consequences:[]};
-function configure(data,arc,life,characterArcs){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;if(arc){if(arc.schema_version!==1||!Array.isArray(arc.chapters)||!arc.outcomes)throw Error('Invalid harbor story');HARBOR=arc;}if(life){if(life.schema_version!==1||!Array.isArray(life.reflective_ages))throw Error('Invalid lifetime configuration');LIFETIME=life;}if(characterArcs){if(characterArcs.schema_version!==1||!Array.isArray(characterArcs.beats))throw Error('Invalid character epoch data');CHARACTER_ARCS=characterArcs;}}
+function configure(data,arc,life,characterArcs,power){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;if(arc){if(arc.schema_version!==1||!Array.isArray(arc.chapters)||!arc.outcomes)throw Error('Invalid harbor story');HARBOR=arc;}if(life){if(life.schema_version!==1||!Array.isArray(life.reflective_ages))throw Error('Invalid lifetime configuration');LIFETIME=life;}if(characterArcs){if(characterArcs.schema_version!==1||!Array.isArray(characterArcs.beats))throw Error('Invalid character epoch data');CHARACTER_ARCS=characterArcs;}if(power){if(power.schema_version!==1||!Array.isArray(power.people)||!Array.isArray(power.links)||!Array.isArray(power.independent_turns))throw Error('Invalid power network configuration');POWER=power;}}
 function newGame(world,name,backgroundId,seed=20261026){
  const b=world.backgrounds.find(x=>x.id===backgroundId)||world.backgrounds[0];
  return {schema_version:VERSION,seed:(Number(seed)>>>0)||1,
@@ -24,6 +25,7 @@ function newGame(world,name,backgroundId,seed=20261026){
   press:{raw:0,verified:0,publications:0,corrections_due:0,corrections:0},
   civic:{supporters:0,petitions:0,responses:[],pending:[]},
   stories:[],history:[]},
+ power:initialPower(),
  life:{alive:true,bonds:{partner:null,dependents:0,care_weeks:0,education_weeks:0},milestones:[],death:null,legacy:null,story_choices:[],npc_epochs:[]},seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
 }
 function alive(s){return !!s.life?.alive;}
@@ -79,6 +81,7 @@ function choose(s,id,data){if(!alive(s))return {ok:false,error:'This life has en
  }
  s.seen_events.push(evt.id);s.active_event=null;
  if(evt.arc==='harbor')s.story.choices.push({event:evt.id,choice:c.id,week:s.week,chapter:evt.chapter,title:evt.title,action:c.text});
+ if(evt.arc==='power'){s.power.stories.push({event:evt.id,choice:c.id,week:s.week,title:evt.title,action:c.text});for(const impact of c.link_effects||[])changeLink(s,impact.a,impact.b,impact.delta);}
  if(evt.arc==='street'){s.street.stories.push({event:evt.id,choice:c.id,week:s.week,title:evt.title,action:c.text});}
  if(evt.arc==='life')s.life.story_choices.push({event:evt.id,choice:c.id,thread:evt.thread,act:evt.act,week:s.week,age:s.player.age,title:evt.title,action:c.text});
  queueConsequences(s);log(s,`${evt.title}: ${c.text} ${c.followup}`,'story');
@@ -178,7 +181,7 @@ function endWeek(s){if(!alive(s))return {ok:false,error:'This life has ended.'};
  adjust(s,{money:-cost,energy:3,stress:-1});ledger(s,'Household expenses',-cost);
  if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*CONFIG.economy.debt_weekly_interest));s.stats.debt+=interest;ledger(s,'Interest charged',-interest);
   if(s.stats.debt>18000&&s.stats.money<100){const defaulted=s.stats.debt;s.stats.debt=4000;s.finance.defaults=(s.finance.defaults||0)+1;s.finance.last_default_week=s.week;adjust(s,{stress:7,trust:-2,network:-1});log(s,`An insolvency proceeding restructures NC ${Math.round(defaulted)} in unpayable obligations. Credit and future wages remain restricted.`, 'finance');}}
- weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);processStreetResponses(s);
+ weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);processStreetResponses(s);processPower(s);
  if(s.week%4===0&&s.counters.weeks_with_family===0)adjust(s,{family:-1});if(s.week%4===0)s.counters.weeks_with_family=0;
  if(s.week>3&&random(s)<.105){const occurrences=[{text:'A supplier disruption increases your household expenses.',fx:{money:-75}}, {text:'A neighbor recommends you for a paid assignment.',fx:{money:145}}, {text:'Someone you assisted introduces you to a useful contact.',fx:{network:1}}, {text:'A relative faces an emergency. You help with the costs.',fx:{money:-95,family:1}}];const x=occurrences[Math.floor(random(s)*occurrences.length)];adjust(s,x.fx);log(s,x.text,'chance');}
  if(s.flags.invested_stock&&!s.flags.stock_resolved&&s.week>=17){const good=random(s)<.57;adjust(s,{money:good?780:160});s.flags.stock_resolved=true;log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost.','finance');}
@@ -250,11 +253,13 @@ function makeLegacy(s){const st=s.stats,b=s.life.bonds,relationships=Object.entr
  if(st.enterprise_experience>=2||s.finance.businesses.length)voices.push({speaker:'A business ledger',text:`${s.finance.businesses.length} enterprise(s) remained under your name at the end. Their workers and creditors still face tomorrow.`});
  if(st.civic_experience>=2||st.press_experience>=2)voices.push({speaker:'A public argument',text:'Some remember a person who intervened. Others question the consequences of those interventions.'});
  if(s.street?.history?.length){voices.push({speaker:'The Old Market register',text:`Your street-level work left ${s.street.units_sold} recorded goods sold, ${s.street.press.publications} reports published and ${s.street.civic.petitions} petitions filed. These numbers cannot tell us who benefited.`});}
+ if(s.power?.records?.length){const settled=s.power.obligations.filter(o=>o.status==='kept'||o.status==='settled').length;const broken=s.power.obligations.filter(o=>o.status==='broken'||o.status==='withdrawn').length;voices.push({speaker:'A register of promises',text:`The record holds ${settled} fulfilled obligations and ${broken} broken or withdrawn undertakings. It says little about promises never spoken.`});}
  if(s.life.story_choices?.length){const threads=[...new Set(s.life.story_choices.map(c=>c.thread))];voices.push({speaker:'The private and public archives',text:`${s.life.story_choices.length} significant later-life decisions appear in the record, across ${threads.join(', ')}. What was never chosen is absent.`});}
  if(relationships[0]?.[1]>=6)voices.push({speaker:'Someone who knew you',text:`${relationships[0][0]} recalls an act of trust that did not appear in any public account.`});
  if(!voices.length)voices.push({speaker:'A city register',text:'The archives say little about this life. An absence of public recognition cannot measure what mattered.'});
  voices.push({speaker:'The record closes',text:'No one living has access to the lives you might have led. The account is incomplete, and it will remain so.'});
  return {name:s.player.name,age:s.player.age,week:s.week,cause:s.life.death.cause,net_cash:st.money-st.debt,
+  power_summary:{kept:s.power?.obligations?.filter(o=>['kept','settled'].includes(o.status)).length||0,broken:s.power?.obligations?.filter(o=>['broken','withdrawn'].includes(o.status)).length||0},
   work:s.finance.job_id,enterprises:[...s.finance.businesses],partner:b.partner,dependents:b.dependents,
   harbor:s.story.outcome,street_summary:{sales:s.street?.units_sold||0,publications:s.street?.press?.publications||0,petitions:s.street?.civic?.petitions||0},voices,moments:notable,later_life_choices:[...(s.life.story_choices||[])].slice(-10),stats:{...st}};
 }
@@ -389,20 +394,136 @@ function processStreetResponses(s){
  }
 }
 
+
+// SOCIAL POWER IS CONSTRAINED. This ledger tracks an obligation, not a morality meter.
+// Promises cost real future time; asking for favors creates duties with expiry dates.
+function initialPower(){
+ const links={};for(const link of POWER.links){links[[link.a,link.b].sort().join(':')]=link.strength;}
+ return {obligations:[],contacts:{},links,turns:[],records:[],stories:[]};
+}
+function powerPerson(id){return POWER.people.find(p=>p.id===id)||null;}
+function powerLinkKey(a,b){return [a,b].sort().join(':');}
+function changeLink(s,a,b,delta){
+ const key=powerLinkKey(a,b),value=s.power.links[key]||0;
+ s.power.links[key]=clamp(value+delta,-10,10);
+}
+function powerMemory(s,id,op,text){
+ const record={week:s.week,age:s.player.age,npc:id,op,text};
+ s.power.records.unshift(record);s.power.records=s.power.records.slice(0,90);
+ if(s.npcs[id]){s.npcs[id].memories.unshift({week:s.week,approach:op,text});s.npcs[id].memories=s.npcs[id].memories.slice(0,12);}
+ log(s,text,'relationship');
+}
+function activePowerObligation(s,id){return s.power.obligations.find(o=>o.npc===id&&o.status==='open')||null;}
+function powerAvailable(s,id,op){
+ const p=powerPerson(id);if(!p)return 'Unknown person.';
+ if(!alive(s))return 'This life has ended.';
+ if(s.active_event)return 'Finish the current story first.';
+ if(s.npcs[id]?.district!==s.district)return 'Find this person in their current district.';
+ if(s.focus<(op==='fulfill'?2:1))return 'Insufficient time remaining this week.';
+ const current=activePowerObligation(s,id);
+ if(!['listen','pledge','fulfill','renegotiate','ask','settle','withdraw','question'].includes(op))return 'Unknown proposal.';
+ if(op==='listen'&&s.power.contacts['listen:'+id]!=null&&s.power.contacts['listen:'+id]>s.week-8)return 'You spoke recently. Allow their circumstances to change.';
+ if(op==='pledge'&&current)return 'An earlier undertaking must be resolved first.';
+ if(op==='pledge'&&s.power.contacts['pledge:'+id]!=null&&s.power.contacts['pledge:'+id]>s.week-24)return 'You cannot repeatedly promise the same person everything.';
+ if(['fulfill','renegotiate','settle','withdraw'].includes(op)&&!current)return 'There is no outstanding undertaking to address.';
+ if(['fulfill','renegotiate'].includes(op)&&current?.kind!=='pledge')return 'This undertaking cannot be settled in that way.';
+ if(op==='settle'&&current?.kind!=='favor')return 'This is a financial promise, not a returned favor.';
+ if(op==='renegotiate'&&current?.revisions>=1)return 'The deadline has already been extended once.';
+ if((op==='fulfill'||op==='settle')&&s.stats.money<current.amount)return `Requires NC ${current.amount} available cash.`;
+ if(op==='ask'&&current)return 'This person already expects something from you.';
+ if(op==='ask'&&(s.stats.network<2||(s.relations[id]||0)<2))return 'Requires network 2 and a relationship of at least 2.';
+ if(op==='ask'&&s.power.contacts['ask:'+id]!=null&&s.power.contacts['ask:'+id]>s.week-26)return 'Another request so soon would strain the relationship.';
+ if(op==='question'&&!(s.street?.press?.verified>0||s.flags.street_verified||s.flags.backed_audit))return 'A public challenge needs independently checked evidence.';
+ return null;
+}
+function powerAction(s,id,op){
+ const error=powerAvailable(s,id,op);if(error)return {ok:false,error};
+ const p=powerPerson(id),n=s.npcs[id],current=activePowerObligation(s,id);
+ s.focus-=op==='fulfill'?2:1;
+ let text='';let result='';let amount=0;
+ if(op==='listen'){
+  s.power.contacts['listen:'+id]=s.week;s.relations[id]=clamp((s.relations[id]||0)+1,-20,20);
+  text=`You listen to ${id}'s account of their work. Listening reveals a stated position, not their private motives.`;
+ }else if(op==='pledge'){
+  amount=Math.round(p.pledge*s.economy.price_index);
+  s.power.obligations.push({id:'p'+(s.power.obligations.length+1),npc:id,kind:'pledge',made:s.week,due:s.week+8,amount,status:'open',revisions:0});
+  s.power.contacts['pledge:'+id]=s.week;s.flags['power_pledged_'+id]=true;s.relations[id]=clamp((s.relations[id]||0)+2,-20,20);
+  text=`You promise ${id} NC ${amount} in support within eight weeks. The gratitude comes now; the real expense is due later.`;
+ }else if(op==='fulfill'){
+  s.stats.money-=current.amount;amount=current.amount;current.status='kept';current.closed=s.week;
+  s.relations[id]=clamp((s.relations[id]||0)+3,-20,20);adjust(s,{trust:1});
+  ledger(s,`Fulfilled promise to ${id}`,-amount);s.flags['power_fulfilled_'+id]=true;
+  text=`You keep your undertaking to ${id}, paying NC ${amount} and spending two portions of your week. The relationship may still change.`;
+ }else if(op==='renegotiate'){
+  current.due+=6;current.revisions++;s.relations[id]=clamp((s.relations[id]||0)-1,-20,20);
+  text=`You ask ${id} for another six weeks. They agree to wait, but no longer expect the promise with the same confidence.`;
+ }else if(op==='ask'){
+  s.power.contacts['ask:'+id]=s.week;
+  const probability=clamp(p.reliability+.025*(s.relations[id]||0)-.015*p.risk+(s.economy.phase==='tight'?-.1:0),.08,.83);
+  if(random(s)<probability){
+   const cost=Math.round((p.pledge*.48+25)*s.economy.price_index);
+   s.power.obligations.push({id:'f'+(s.power.obligations.length+1),npc:id,kind:'favor',made:s.week,due:s.week+10,amount:cost,status:'open',revisions:0});
+   adjust(s,p.benefit);s.flags['power_favor_'+id]=true;
+   text=`${id} grants a limited introduction or professional opportunity. They expect a reciprocal contribution of NC ${cost} and an afternoon of your time within ten weeks.`;
+   result='granted';
+  }else{
+   s.relations[id]=clamp((s.relations[id]||0)-1,-20,20);
+   text=`${id} declines the request. Their own commitments matter more than your plans.`;
+   result='refused';
+  }
+ }else if(op==='settle'){
+  if(s.stats.money<current.amount){s.focus++;return {ok:false,error:`Requires NC ${current.amount} to meet this obligation.`};}
+  amount=current.amount;s.stats.money-=amount;current.status='settled';current.closed=s.week;
+  ledger(s,`Reciprocal contribution to ${id}`,-amount);s.relations[id]=clamp((s.relations[id]||0)+2,-20,20);
+  s.flags['power_settled_'+id]=true;
+  text=`You repay ${id}'s favor with NC ${amount} and your time. The introduction may still fail to produce results.`;
+ }else if(op==='withdraw'){
+  current.status='withdrawn';current.closed=s.week;s.relations[id]=clamp((s.relations[id]||0)-2,-20,20);
+  text=`You openly withdraw your undertaking to ${id}. They can make plans without you; the disappointment remains.`;
+ }else if(op==='question'){
+  adjust(s,{civic_experience:1,stress:1});worldEffect(s,{civic_pressure:1});
+  s.relations[id]=clamp((s.relations[id]||0)-2,-20,20);
+  s.flags['power_questioned_'+id]=true;
+  text=`You question ${id} on the record with independently checked material. It invites scrutiny; it is not a judicial finding.`;
+ }
+ if(['pledge','fulfill','ask','withdraw','question'].includes(op)){
+  for(const edge of POWER.links){if(edge.a!==id&&edge.b!==id)continue;
+   const other=edge.a===id?edge.b:edge.a;
+   if(edge.strength<=-2&&['pledge','fulfill'].includes(op))s.relations[other]=clamp((s.relations[other]||0)-1,-20,20);
+   if(op==='question'&&edge.strength>=4)s.relations[other]=clamp((s.relations[other]||0)-1,-20,20);
+  }
+ }
+ powerMemory(s,id,op,text);return {ok:true,text,result,amount};
+}
+function processPower(s){
+ if(!s.power)return;
+ for(const o of s.power.obligations){if(o.status!=='open'||s.week<=o.due)continue;
+  o.status='broken';o.closed=s.week;s.relations[o.npc]=clamp((s.relations[o.npc]||0)-3,-20,20);
+  adjust(s,{trust:-1});s.flags.power_breach_any=true;
+  powerMemory(s,o.npc,'missed',`An undertaking to ${o.npc} goes unfulfilled. The missed deadline reshapes other people's plans, not just your reputation.`);
+ }
+ for(const turn of POWER.independent_turns){if(s.week<turn.week||s.power.turns.includes(turn.id))continue;
+  s.power.turns.push(turn.id);changeLink(s,turn.a,turn.b,turn.delta);worldEffect(s,turn.world_effects);log(s,turn.text,'news');
+ }
+}
+function powerNetwork(s){return POWER.links.map(x=>({...x,current:s.power?.links?.[powerLinkKey(x.a,x.b)]??x.strength}));}
+
 function scorecard(s){const st=s.stats;return {financial_resilience:st.money-st.debt,public_voice:st.influence+st.trust,learning:st.education,connections:st.network,relationships:st.family,entrepreneurship:st.enterprise_experience,journalism:st.press_experience,politics:st.civic_experience};}
 function describe(s){const st=s.stats;if(st.debt>2000)return 'Debt has begun to make even ordinary decisions feel urgent.';if(st.stress>65)return 'You are achieving things, but your body is keeping a second ledger.';if(st.family<=0)return 'At home, the silence is not a problem that money can automatically fix.';if(st.influence>=5)return 'People are beginning to ask you to speak for them, whether you wish to or not.';if(st.education>=4)return 'Growing competence is opening doors, though not necessarily the ones you hoped for.';if(st.money>2500)return 'You have a financial cushion. The question now is what you are willing to spend it on.';return 'Nothing is settled. That is both your burden and your freedom.';}
 function summary(s){return {week:s.week,age:s.player.age,life_phase:s.life_phase,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s),economy:s.economy};}
 function safeLoad(raw,world){
  const p=JSON.parse(raw);
- if(!p||![1,2,3,4,5,6].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
+ if(!p||![1,2,3,4,5,6,7].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
  if(p.schema_version>=3){
   if(!p.economy||!p.finance||!p.npcs||!p.story||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete narrative save.');
   if(p.schema_version>=4&&(!p.life||typeof p.life.alive!=='boolean'||(p.life.alive===false&&!p.life.legacy)))throw Error('Incomplete lifetime save.');
  }
  const n=newGame(world,p.player.name,p.player.background_id,p.seed);
  // Keep every existing decision, balance, history and mortality outcome. Do not re-run past milestones.
- for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life','street'])
+ for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life','street','power'])
   if(Object.hasOwn(p,key))n[key]=p[key];
+ if(!n.power)n.power=initialPower();
+ n.power.obligations||=[];n.power.records||=[];n.power.stories||=[];n.power.contacts||={};n.power.turns||=[];n.power.links||=initialPower().links;
  if(!n.story)n.story={outcome:null,choices:[],chapter_announcements:[],last_resolution:null};
  if(!n.life)n.life={alive:true,bonds:{partner:null,dependents:0,care_weeks:0,education_weeks:0},milestones:[],death:null,legacy:null};
  n.life.story_choices||=[];n.life.npc_epochs||=[];
@@ -419,5 +540,5 @@ function safeLoad(raw,world){
  if(p.schema_version<5){processCharacterArcs(n);log(n,'Your saved life was upgraded to the expanded life chronicle without changing earlier choices.','system');}
  return n;
 }
-root.PriceOfTomorrowEngine={VERSION,configure,careerAction,processStreetResponses,streetAvailable,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
+root.PriceOfTomorrowEngine={VERSION,powerAction,powerAvailable,processPower,powerNetwork,configure,careerAction,processStreetResponses,streetAvailable,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);

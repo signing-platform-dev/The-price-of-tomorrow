@@ -4,7 +4,7 @@ func _initialize() -> void:
 	var LifeScript = load("res://godot/scripts/life_state.gd")
 	var life = LifeScript.new()
 	life.new_game("Native Test", "working")
-	assert(int(life.s["schema_version"]) == 6, "Native save schema must be six")
+	assert(int(life.s["schema_version"]) == 7, "Native save schema must be seven")
 	assert(life.street_availability("buy_basic") != "", "Market purchase must be location-gated")
 	life.travel("market")
 	life.s["stats"]["money"] = 1500

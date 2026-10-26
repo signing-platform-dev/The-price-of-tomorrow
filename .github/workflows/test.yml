@@ -21,6 +21,7 @@ jobs:
           python3 -m json.tool data/harbor.json >/dev/null
           python3 -m json.tool data/lifetime.json >/dev/null
           python3 -m json.tool data/character_arcs.json >/dev/null
+          python3 -m json.tool data/street.json >/dev/null
+          python3 -m json.tool data/power.json >/dev/null
       - name: Rebuild offline HTML for consistency
         run: npm run build:preview
-          python3 -m json.tool data/street.json >/dev/null

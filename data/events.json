@@ -4527,6 +4527,906 @@
       },
       "age_min": 50,
       "age_max": 87
+    },
+    {
+      "id": "power_courtyard",
+      "arc": "power",
+      "title": "The Courtyard Meeting",
+      "location": "home",
+      "min_week": 6,
+      "max_week": 48,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_pledged_mira",
+        "power_pledged_samuel"
+      ],
+      "body": "Mira passes the tea before she speaks. On the landing outside, two tenants are disputing a new water charge. The committee wants a spokesperson, but somebody has to miss tomorrow’s wage to attend. Your name has been offered without your knowledge. Mira says she did not volunteer you; she merely failed to contradict the assumption. She is angry that a household can be drafted into public service without a vote, and angrier still that she understood why they did it.",
+      "choices": [
+        {
+          "id": "attend",
+          "text": "Take the unpaid committee meeting.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "family": 1,
+            "energy": -1,
+            "flags": {
+              "power_courtyard_attended": true
+            }
+          },
+          "followup": "You return with a list of problems and no guarantee of repairs.",
+          "link_effects": [
+            {
+              "a": "mira",
+              "b": "samuel",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "pay",
+          "text": "Cover a neighbor’s transport so someone else can attend.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": -95,
+            "family": 1,
+            "flags": {
+              "power_courtyard_funded": true
+            }
+          },
+          "followup": "The neighbor goes. When the meeting ends, their account of it differs from yours.",
+          "requirements": {
+            "money": 95
+          }
+        },
+        {
+          "id": "work",
+          "text": "Say the household cannot afford to miss work.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 0,
+          "effects": {
+            "money": 125,
+            "family": -1,
+            "flags": {
+              "power_courtyard_absent": true
+            }
+          },
+          "followup": "You are paid for the shift; the committee convenes without your vote."
+        }
+      ]
+    },
+    {
+      "id": "power_vendor_margins",
+      "arc": "power",
+      "title": "The Invoice With Two Signatures",
+      "location": "market",
+      "min_week": 12,
+      "max_week": 110,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_favor_nia",
+        "street_stocked"
+      ],
+      "body": "Nia’s accounts manager shows you a delivery invoice signed by a supplier and a clerk. The quantities add up, but the receipt date does not. A correction could delay wages for dozens of temporary workers. The manager is not asking you to forge anything. He asks whether you will make a second, clean record of what you actually saw, and warns that his company may cancel your next order if you do. Outside, the men waiting for their pay do not know why the office door has closed.",
+      "choices": [
+        {
+          "id": "copy",
+          "text": "Keep a copy and insist on an audit trail.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "enterprise_experience": 1,
+            "trust": 1,
+            "flags": {
+              "power_invoice_copied": true
+            }
+          },
+          "followup": "You record the discrepancy. Whether it becomes evidence is not your decision.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "elias",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "quiet",
+          "text": "Accept the goods and avoid the argument.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 0,
+          "effects": {
+            "money": 125,
+            "trust": -1,
+            "flags": {
+              "power_invoice_quiet": true
+            }
+          },
+          "followup": "The delivery continues. You cannot know what the date discrepancy concealed.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "tarek",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "workers",
+          "text": "Tell the waiting workers exactly what is disputed.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "network": -1,
+            "flags": {
+              "power_invoice_workers": true
+            }
+          },
+          "followup": "They demand answers from a manager who is also waiting for instructions.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "bako",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_reporters_name",
+      "arc": "power",
+      "title": "The Name You Owe a Reporter",
+      "location": "press",
+      "min_week": 15,
+      "max_week": 130,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_pledged_ama",
+        "street_verified"
+      ],
+      "body": "Ama places a corrected draft in front of you. The story is supported by documents but one name has been withheld. If the newsroom prints it, a civil servant may lose a job even if no crime is established. If the paper does not print, readers will be told only that official records were inconsistent. Ama says she could live with either decision, provided the paper makes clear what it does not know. A source waiting downstairs has brought a child, as though that might influence the room.",
+      "choices": [
+        {
+          "id": "redact",
+          "text": "Publish the documents without the unproven name.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "trust": 1,
+            "flags": {
+              "power_redacted": true
+            }
+          },
+          "followup": "The story attracts fewer readers; the affected contract receives more scrutiny.",
+          "link_effects": [
+            {
+              "a": "ama",
+              "b": "elias",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "print",
+          "text": "Argue that the name should be included with a qualification.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "influence": 1,
+            "stress": 2,
+            "flags": {
+              "power_named": true
+            }
+          },
+          "followup": "The editor publishes with a warning. The named worker must now answer strangers.",
+          "link_effects": [
+            {
+              "a": "ama",
+              "b": "daniel",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "delay",
+          "text": "Help the newsroom interview the person before publishing.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 2,
+          "effects": {
+            "money": -80,
+            "press_experience": 1,
+            "flags": {
+              "power_delayed_report": true
+            }
+          },
+          "followup": "A week of headlines is lost; a more complicated account enters the file.",
+          "requirements": {
+            "money": 80
+          }
+        }
+      ]
+    },
+    {
+      "id": "power_office_corridor",
+      "arc": "power",
+      "title": "A Door That Opens Inward",
+      "location": "civic",
+      "min_week": 18,
+      "max_week": 150,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_favor_daniel",
+        "power_pledged_daniel"
+      ],
+      "body": "Daniel offers you access to a ministerial consultation. He does not offer a contract and refuses to speak about your own applications. The visitors downstairs believe the consultation concerns public transport, but the agenda also includes a private financing arrangement. One civil servant pulls you aside: the room has space for one worker representative, and the unions have nominated two. She asks whether you can help decide whose petition is heard. The minister is impatient; the representative who is not chosen will remember.",
+      "choices": [
+        {
+          "id": "union",
+          "text": "Insist that the union representatives choose for themselves.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "influence": -1,
+            "flags": {
+              "power_union_decides": true
+            }
+          },
+          "followup": "Both representatives argue, but the ministry cannot claim you selected its favorite.",
+          "link_effects": [
+            {
+              "a": "daniel",
+              "b": "bako",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "recommend",
+          "text": "Recommend the worker you know personally.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "trust": -1,
+            "flags": {
+              "power_recommended": true
+            }
+          },
+          "followup": "Your acquaintance is admitted. The rejected representative is not convinced you acted fairly.",
+          "link_effects": [
+            {
+              "a": "daniel",
+              "b": "bako",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "leave",
+          "text": "Decline the access and return to your paid work.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 0,
+          "effects": {
+            "money": 165,
+            "flags": {
+              "power_left_office": true
+            }
+          },
+          "followup": "You make your own rent; someone else decides who enters the room."
+        }
+      ]
+    },
+    {
+      "id": "power_ledger_of_losses",
+      "arc": "power",
+      "title": "The Missing Contribution",
+      "location": "market",
+      "min_week": 32,
+      "max_week": 180,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_breach_any"
+      ],
+      "body": "A member of the buying circle reads a list of unpaid contributions. One name is yours. The committee refuses to name anyone a thief; several members have been ill, and at least one payment was lost between offices. Still, the missing money will be taken from the next purchase, which means prices for everyone rise. A young trader asks whether the group should forgive its friends before it has audited its own books. Nobody answers immediately, and the room begins to sound like a family argument.",
+      "choices": [
+        {
+          "id": "acknowledge",
+          "text": "Acknowledge your missed undertaking in front of the circle.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "stress": 1,
+            "flags": {
+              "power_admitted_debt": true
+            }
+          },
+          "followup": "The admission does not pay the outstanding contribution, but a record is made.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "bako",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "pay_small",
+          "text": "Give what you can toward the communal loss.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": -160,
+            "family": -1,
+            "flags": {
+              "power_repaired_pool": true
+            }
+          },
+          "followup": "The accounts improve; your personal finances become more fragile.",
+          "requirements": {
+            "money": 160
+          }
+        },
+        {
+          "id": "challenge_books",
+          "text": "Ask for an independent reconciliation of the ledger.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "enterprise_experience": 1,
+            "trust": -1,
+            "flags": {
+              "power_ledger_audit": true
+            }
+          },
+          "followup": "Some members welcome scrutiny. Others hear your request as an excuse.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "elias",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_school_roof",
+      "arc": "power",
+      "title": "Rain Through The School Roof",
+      "location": "campus",
+      "min_week": 55,
+      "max_week": 300,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_fulfilled_samuel",
+        "street_petition_filed"
+      ],
+      "body": "Rainwater drips into the classroom while Samuel moves the students into a corridor. The school roof has been listed for repair since the first harbor consultation. A donor offers enough money to replace it, but wants the library renamed for a controversial minister. Samuel insists that books and roofs are not ideological possessions. Yet the teachers remember students who were asked to write essays praising that same minister. The school needs a roof before the next rainy season, and there is no guarantee another donation will come.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Take the donation and openly publish its conditions.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "education": 1,
+            "trust": -1,
+            "flags": {
+              "power_roof_named": true
+            }
+          },
+          "followup": "The repairs begin. At the opening ceremony, the disputed name is announced.",
+          "link_effects": [
+            {
+              "a": "samuel",
+              "b": "daniel",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "raise",
+          "text": "Try to raise money independently.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 2,
+          "effects": {
+            "money": -240,
+            "network": 1,
+            "flags": {
+              "power_roof_independent": true
+            }
+          },
+          "followup": "Your first appeal covers only some of the work; the teachers make temporary repairs.",
+          "requirements": {
+            "money": 240
+          },
+          "link_effects": [
+            {
+              "a": "samuel",
+              "b": "mira",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "Tell Samuel you cannot decide for the school.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "family": 1,
+            "flags": {
+              "power_school_vote": true
+            }
+          },
+          "followup": "He gathers the teachers to vote. Not all of them appreciate your restraint."
+        }
+      ]
+    },
+    {
+      "id": "power_contract_family",
+      "arc": "power",
+      "title": "A Table With Eight Empty Chairs",
+      "location": "home",
+      "min_week": 88,
+      "max_week": 500,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_favor_nia",
+        "power_invoice_copied",
+        "power_invoice_quiet"
+      ],
+      "body": "The dinner was meant to celebrate a relative’s new employment. Instead, the family learns that the contract may end before the year does. Someone asks whether your acquaintance at the harbor could put in a word. Another guest quietly reminds you of the question you once raised about a delivery invoice. The dishes have gone cold. Mira refuses to let the unemployed relative become a lesson in public morality, but she also refuses to pretend that every favor is innocent.",
+      "choices": [
+        {
+          "id": "call",
+          "text": "Use your contacts to request an interview, without promising a job.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "network": -1,
+            "family": 2,
+            "flags": {
+              "power_family_referral": true
+            }
+          },
+          "followup": "An interview is offered. The hiring decision remains with the employer.",
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "mira",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "fund",
+          "text": "Offer temporary support while they search elsewhere.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": -210,
+            "family": 2,
+            "flags": {
+              "power_family_support": true
+            }
+          },
+          "followup": "Your household absorbs a burden that public institutions never see.",
+          "requirements": {
+            "money": 210
+          }
+        },
+        {
+          "id": "truth",
+          "text": "Explain why you will not intervene in a contract you distrust.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "family": -2,
+            "flags": {
+              "power_family_refusal": true
+            }
+          },
+          "followup": "The explanation is precise. Its precision does not soften the silence."
+        }
+      ]
+    },
+    {
+      "id": "power_two_records",
+      "arc": "power",
+      "title": "Two Versions of a Public Hearing",
+      "location": "civic",
+      "min_week": 110,
+      "max_week": 600,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_questioned_daniel",
+        "power_questioned_tarek",
+        "street_petition_heard"
+      ],
+      "body": "At the hearing, the clerk has two versions of the same meeting minutes. One records a unanimous vote; the other shows two abstentions. Both bear official seals. Elias asks the chair to postpone approval until the clerks explain the inconsistency. A young employee tells you that refusing to publish either version could make her entire office appear dishonest. The contractors outside want the road built before another rainy season. Everyone has a reason to be impatient, and the minutes may still be a simple clerical error.",
+      "choices": [
+        {
+          "id": "publish_both",
+          "text": "Make both versions publicly available with a warning.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "trust": 1,
+            "flags": {
+              "power_minutes_published": true
+            }
+          },
+          "followup": "The contradiction is visible. So is the damage to people who had no role in creating it.",
+          "link_effects": [
+            {
+              "a": "ama",
+              "b": "elias",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "privately",
+          "text": "Ask the clerks to reconcile the versions first.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "influence": -1,
+            "flags": {
+              "power_minutes_private": true
+            }
+          },
+          "followup": "A correction is prepared. Some observers conclude that information was hidden."
+        },
+        {
+          "id": "stop",
+          "text": "Support suspension of the approval vote.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "family": -1,
+            "flags": {
+              "power_vote_delayed": true
+            }
+          },
+          "followup": "The committee reconvenes later. Workers lose another week of certainty.",
+          "requirements": {
+            "money": 0
+          },
+          "link_effects": [
+            {
+              "a": "daniel",
+              "b": "bako",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_old_friend",
+      "arc": "power",
+      "title": "An Old Friend and a New Minister",
+      "location": "press",
+      "min_week": 230,
+      "max_week": 1100,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_pledged_ama",
+        "power_favor_daniel",
+        "power_family_referral"
+      ],
+      "body": "A newspaper editor you once argued with is now advising the government. She invites you to lunch in a restaurant where the staff pretend not to notice the ministers. She wants you to join a public information team. The salary would stabilize your household; the role would require you to defend policies you have not examined. She insists that advisers can influence the language of government from within. You suspect she is telling the truth about the influence and concealing the limits.",
+      "choices": [
+        {
+          "id": "join",
+          "text": "Agree to a trial with the right to publish disagreement.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": 250,
+            "network": 1,
+            "flags": {
+              "power_gov_team": true
+            }
+          },
+          "followup": "The ministry offers terms. The right you requested is not as clear in the contract as it was at lunch.",
+          "link_effects": [
+            {
+              "a": "ama",
+              "b": "daniel",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "Decline without publicly attacking your old friend.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "trust": 1,
+            "stress": -1,
+            "flags": {
+              "power_government_declined": true
+            }
+          },
+          "followup": "Your friend accepts the answer. Whether she is relieved or hurt is not clear."
+        },
+        {
+          "id": "question",
+          "text": "Ask to publish the full terms before deciding.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "press_experience": 1,
+            "influence": -1,
+            "flags": {
+              "power_terms_requested": true
+            }
+          },
+          "followup": "The invitation remains unanswered, and another applicant is interviewed.",
+          "link_effects": [
+            {
+              "a": "ama",
+              "b": "daniel",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_credit_test",
+      "arc": "power",
+      "title": "A Loan That Never Came",
+      "location": "market",
+      "min_week": 300,
+      "max_week": 1700,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_favor_tarek",
+        "power_ledger_audit",
+        "power_roof_independent"
+      ],
+      "body": "The lending office has rejected applications from traders in three wards. The financier says repayment histories justify the exclusions. Some borrowers had lost income when the harbor route changed, while others missed repayments for unrelated reasons. You can read the rejection codes but not the private credit files. A trader whose shop you admire asks you to sign a public accusation of discrimination. The records make the accusation plausible, but they do not prove it. The traders have only one week to appeal.",
+      "choices": [
+        {
+          "id": "review",
+          "text": "Offer to organize a document review before filing an accusation.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "civic_experience": 1,
+            "flags": {
+              "power_credit_review": true
+            }
+          },
+          "followup": "The appeal costs time, and several traders lose their window anyway.",
+          "link_effects": [
+            {
+              "a": "elias",
+              "b": "tarek",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "accuse",
+          "text": "Sign the public allegation while stating the evidence is incomplete.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "influence": 1,
+            "trust": -1,
+            "flags": {
+              "power_credit_accused": true
+            }
+          },
+          "followup": "The claim spreads. The lender denies it and threatens litigation.",
+          "link_effects": [
+            {
+              "a": "bako",
+              "b": "tarek",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "id": "invest",
+          "text": "Put personal funds into a different financing circle.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": -300,
+            "enterprise_experience": 1,
+            "flags": {
+              "power_credit_backed": true
+            }
+          },
+          "followup": "A few shopkeepers receive cash. You become responsible for losses if they cannot repay.",
+          "requirements": {
+            "money": 300
+          },
+          "link_effects": [
+            {
+              "a": "nia",
+              "b": "tarek",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_death_bed",
+      "arc": "power",
+      "title": "The Matter of a Signature",
+      "location": "home",
+      "min_week": 1800,
+      "max_week": 3700,
+      "once": true,
+      "when": {},
+      "when_any": [
+        "power_family_support",
+        "power_school_vote",
+        "power_government_declined",
+        "power_roof_named"
+      ],
+      "body": "A family solicitor brings an old document with an unsigned margin. It concerns land your relatives once believed would become a community meeting room. An earlier version promises it to a housing cooperative; a later version allows it to be sold. No one can remember which promise the original signatories intended to bind. The young relatives want certainty. You cannot give them memory, and the law cannot recover an intention that was never written down.",
+      "choices": [
+        {
+          "id": "disclose",
+          "text": "Disclose both versions and ask the family to deliberate.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "family": 1,
+            "trust": 1,
+            "flags": {
+              "power_land_shared": true
+            }
+          },
+          "followup": "A difficult argument begins, but no one is asked to trust a convenient silence."
+        },
+        {
+          "id": "sell",
+          "text": "Advocate selling the land to finance urgent family care.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 1,
+          "effects": {
+            "money": 400,
+            "family": -1,
+            "flags": {
+              "power_land_sold": true
+            }
+          },
+          "followup": "The family receives cash and loses a place it may never be able to recover."
+        },
+        {
+          "id": "protect",
+          "text": "Help register the land for community use.",
+          "hint": "A commitment has a price, and consequences can outlive this moment.",
+          "cost": 2,
+          "effects": {
+            "money": -120,
+            "family": 1,
+            "flags": {
+              "power_land_registered": true
+            }
+          },
+          "followup": "The cooperative becomes responsible for maintenance. Your family may dispute the choice for decades.",
+          "requirements": {
+            "money": 120
+          },
+          "link_effects": [
+            {
+              "a": "samuel",
+              "b": "mira",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_clinic_capacity",
+      "arc": "power",
+      "title": "The Clinic Has No Spare Bed",
+      "location": "home",
+      "min_week": 40,
+      "max_week": 700,
+      "once": true,
+      "when_any": [
+        "power_pledged_zara",
+        "power_family_support",
+        "power_courtyard_attended"
+      ],
+      "body": "Zara has finished a double shift when a driver brings two patients to a clinic with one remaining bed. The driver is a relative of someone who helped fund the building; the second patient is a market porter who has never paid a fee. Zara insists that treatment decisions belong to the medical staff. Outside, the sponsors’ representative asks you whether a new donation could help avoid the problem next month. Mira wants to know why a city full of promises has left doctors to explain scarcity at midnight.",
+      "choices": [
+        {
+          "id": "donate",
+          "text": "Finance emergency supplies without seeking a say in triage.",
+          "hint": "Money can buy supplies; it cannot choose who needs care most.",
+          "cost": 1,
+          "requirements": {
+            "money": 160
+          },
+          "effects": {
+            "money": -160,
+            "family": 1,
+            "flags": {
+              "power_clinic_supplied": true
+            }
+          },
+          "followup": "The donation purchases supplies. The nurses still have to decide where the last bed goes.",
+          "link_effects": [
+            {
+              "a": "zara",
+              "b": "mira",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "organize",
+          "text": "Help document the clinic’s staffing shortages.",
+          "hint": "A report may make future budgets more difficult or more transparent.",
+          "cost": 1,
+          "effects": {
+            "civic_experience": 1,
+            "stress": 1,
+            "flags": {
+              "power_clinic_record": true
+            }
+          },
+          "followup": "The workers sign a report asking for staffing changes. The next budget debate is still months away.",
+          "link_effects": [
+            {
+              "a": "zara",
+              "b": "samuel",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "Refuse to pretend an untrained visitor should direct care.",
+          "hint": "Principled restraint can feel like indifference to people waiting.",
+          "cost": 0,
+          "effects": {
+            "family": -1,
+            "flags": {
+              "power_clinic_refused": true
+            }
+          },
+          "followup": "You return home. Zara stays through the night, making decisions that your principles did not simplify."
+        }
+      ]
     }
   ]
 }
