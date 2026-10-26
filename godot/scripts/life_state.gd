@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 5C social obligations and street labor, finite-life and society simulation. Shared JSON rules with browser.
+# Native Godot Stage 5D city journeys and encounters, social obligations and street labor, finite-life and society simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -13,6 +13,7 @@ var harbor: Dictionary = {}
 var lifetime: Dictionary = {}
 var character_arcs: Dictionary = {}
 var power_rules: Dictionary = {}
+var city_rules: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
@@ -24,6 +25,7 @@ func _init() -> void:
 	lifetime = _read("res://data/lifetime.json")
 	character_arcs = _read("res://data/character_arcs.json")
 	power_rules = _read("res://data/power.json")
+	city_rules = _read("res://data/city.json")
 	if not load_game():
 		new_game("Amani", "working")
 
@@ -56,7 +58,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
 			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50), "public_role":character.get("role","Resident")}
 	s = {
-		"schema_version": 7, "seed": 239012,
+		"schema_version": 8, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -70,6 +72,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
 		"power": _initial_power(),
+		"city": {"journeys": [], "conversations": [], "seen": [], "pending": [], "replies": []},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
@@ -90,11 +93,12 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
-	if [4, 5, 6, 7].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
+	if [4, 5, 6, 7, 8].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
 		s = value
 		_migrate_chronicle()
 		_migrate_street()
 		_migrate_power()
+		_migrate_city()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
@@ -103,6 +107,7 @@ func load_game() -> bool:
 		_migrate_chronicle()
 		_migrate_street()
 		_migrate_power()
+		_migrate_city()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
@@ -113,6 +118,7 @@ func load_game() -> bool:
 		s["story"] = {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}}
 		_migrate_street()
 		_migrate_power()
+		_migrate_city()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) != 1:
@@ -133,6 +139,7 @@ func load_game() -> bool:
 	_migrate_chronicle()
 	_migrate_street()
 	_migrate_power()
+	_migrate_city()
 	_remember("Your previous life was migrated into the living-society simulation.", "system")
 	save_game()
 	return true
@@ -340,6 +347,114 @@ func _process_power() -> void:
 
 func is_alive() -> bool:
 	return bool(s.get("life", {}).get("alive", true))
+
+
+func _migrate_city() -> void:
+	s["schema_version"] = 8
+	if not s.has("city"):
+		s["city"] = {"journeys": [], "conversations": [], "seen": [], "pending": [], "replies": []}
+	for key in ["journeys", "conversations", "seen", "pending", "replies"]:
+		if not s["city"].has(key):
+			s["city"][key] = []
+
+func _route_legs(origin: String, destination: String) -> int:
+	if origin == destination:
+		return 0
+	var visited: Dictionary = {}
+	visited[origin] = true
+	var queue: Array = [{"location":origin,"distance":0}]
+	while not queue.is_empty():
+		var node: Dictionary = queue.pop_front()
+		for pair in city_rules.get("connections", []):
+			var nxt: String = ""
+			if str(pair[0]) == str(node["location"]):
+				nxt = str(pair[1])
+			elif str(pair[1]) == str(node["location"]):
+				nxt = str(pair[0])
+			if nxt == "" or visited.has(nxt):
+				continue
+			if nxt == destination:
+				return int(node["distance"]) + 1
+			visited[nxt] = true
+			queue.append({"location":nxt,"distance":int(node["distance"]) + 1})
+	return -1
+
+func travel_with_cost(destination: String, by_transport: bool = false) -> String:
+	if not is_alive():
+		return "This life has ended."
+	if str(s.get("active_event", "")) != "":
+		return "Finish your conversation before leaving."
+	var found := false
+	for entry in world.get("districts", []):
+		if str(entry.get("id", "")) == destination:
+			found = true
+	if not found:
+		return "Unknown district."
+	var from: String = str(s["district"])
+	var legs: int = _route_legs(from, destination)
+	if legs < 0:
+		return "No available route."
+	if legs == 0:
+		return "Already here."
+	var units: int = 1 if by_transport else legs
+	var fare: int = roundi(float(18 + 28 * legs) * float(s["economy"]["price_index"])) if by_transport else 0
+	if int(s["focus"]) < units:
+		return "Not enough time to make this journey."
+	if not by_transport and int(s["stats"]["energy"]) < legs:
+		return "You are too exhausted to walk that far."
+	if int(s["stats"]["money"]) < fare:
+		return "You cannot afford the transport fare."
+	s["district"] = destination
+	s["focus"] -= units
+	if not by_transport:
+		s["stats"]["energy"] -= legs
+	else:
+		s["stats"]["money"] -= fare
+		_ledger("Shared transport to " + destination, -fare)
+	s["city"]["journeys"].push_front({"week":s["week"],"from":from,"to":destination,"mode":"ride" if by_transport else "walk","money":fare,"time":units})
+	_remember("You travelled from " + from + " to " + destination + ". One choice of time and transport is no longer available.", "travel")
+	save_game()
+	return "Journey completed: " + str(units) + " time, NC " + str(fare) + " fare."
+
+func city_encounter() -> Dictionary:
+	if not is_alive() or str(s.get("active_event", "")) != "":
+		return {}
+	for candidate in city_rules.get("encounters", []):
+		if str(candidate.get("district", "")) == str(s["district"]) and not s["city"]["seen"].has(candidate["id"]):
+			return candidate
+	return {}
+
+func city_choice(encounter_id: String, choice_id: String) -> String:
+	var encounter: Dictionary = city_encounter()
+	if encounter.is_empty() or str(encounter["id"]) != encounter_id:
+		return "Conversation unavailable."
+	for choice in encounter.get("choices", []):
+		if str(choice["id"]) != choice_id:
+			continue
+		if int(s["focus"]) < 1 or not can_afford(choice.get("requirements", {})):
+			return "Insufficient time or resources for this response."
+		s["focus"] -= 1
+		_effects(choice.get("effects", {}))
+		for person_id in choice.get("relations", {}):
+			if s["relations"].has(person_id):
+				s["relations"][person_id] = clampi(int(s["relations"][person_id]) + int(choice["relations"][person_id]), -20, 20)
+		s["city"]["seen"].append(encounter_id)
+		s["city"]["conversations"].push_front({"id":encounter_id,"choice":choice_id,"week":s["week"],"response":choice["label"]})
+		s["city"]["pending"].append({"id":encounter_id,"week":int(s["week"]) + int(choice["delay"]),"text":choice["aftermath"]})
+		_remember("At '" + str(encounter["title"]) + "' you chose: " + str(choice["label"]), "story")
+		save_game()
+		return str(choice["hint"])
+	return "Unknown response."
+
+func _resolve_city() -> void:
+	var upcoming: Array = []
+	for item in s["city"]["pending"]:
+		if int(item["week"]) <= int(s["week"]):
+			s["city"]["replies"].push_front({"week":s["week"],"id":item["id"],"text":item["text"]})
+			_remember(str(item["text"]), "consequence")
+		else:
+			upcoming.append(item)
+	s["city"]["pending"] = upcoming
 
 func location() -> Dictionary:
 	for district in world.get("districts", []):
@@ -1063,6 +1178,7 @@ func end_week() -> String:
 	_process_harbor()
 	_process_street()
 	_process_power()
+	_resolve_city()
 	if int(s["week"]) % 4 == 0:
 		if int(s["counters"]["weeks_with_family"]) == 0:
 			_effects({"family":-1})

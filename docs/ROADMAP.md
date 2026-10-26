@@ -100,3 +100,7 @@ New districts, new career sectors, more language support and narrative depth. Mu
 - Stage 5D should prioritize authentic art/sound, stronger authored dialogue, conflict-resolution clarity, accessibility and native/browser parity.
 - Stage 6 should run real-device playtests across each principal professional route, age progression, and all harbor endings; balance incomplete career ladders.
 - Stage 7 can only be called V1.0 when end-to-end narrative, graphics, performance, accessibility, content rights and playability are actually accepted.
+
+
+### Stage 5D (implemented as development milestone, pending native and Android review)
+Five district panoramas, connected time-priced journeys, optional synthesized audio and twelve micro-narratives with remembered choices and timed follow-ups. Next: qualitative author review, deeper RPG interactions and the complete lifetime route matrix; substantial V1 not yet achieved.

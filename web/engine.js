@@ -1,16 +1,17 @@
-/* The Price of Tomorrow · Stage 5C: power, promises, street-level livelihoods and four-act life anthology, public NPC epochs, society engine.
+/* The Price of Tomorrow · Stage 5D: city journeys, authored encounters, power, promises, street-level livelihoods and four-act life anthology, public NPC epochs, society engine.
  * Deterministic offline simulation with explicit opportunity costs, no moral score.
  * Data and state are JSON; nothing here needs an external service.
  */
 (function(root){
 'use strict';
-const VERSION=7, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const VERSION=8, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let HARBOR={chapters:[],documents:[],outcomes:{},resolution_week:77};
 let CHARACTER_ARCS={schema_version:1,beats:[]};
 let LIFETIME={schema_version:1, starting_age:22, max_age:110, reflective_ages:[25,30,40,50,60,70,80,90,100], dependent_cost:18};
 let POWER={schema_version:1,people:[],links:[],independent_turns:[]};
+let CITY={schema_version:1,connections:[],modes:{},encounters:[]};
 let CONFIG={economy:{living_cost:125,starting_annual_inflation:.10,debt_weekly_interest:.011,economic_cycle_weeks:13},jobs:[],businesses:[],npc_agendas:{},delayed_consequences:[]};
-function configure(data,arc,life,characterArcs,power){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;if(arc){if(arc.schema_version!==1||!Array.isArray(arc.chapters)||!arc.outcomes)throw Error('Invalid harbor story');HARBOR=arc;}if(life){if(life.schema_version!==1||!Array.isArray(life.reflective_ages))throw Error('Invalid lifetime configuration');LIFETIME=life;}if(characterArcs){if(characterArcs.schema_version!==1||!Array.isArray(characterArcs.beats))throw Error('Invalid character epoch data');CHARACTER_ARCS=characterArcs;}if(power){if(power.schema_version!==1||!Array.isArray(power.people)||!Array.isArray(power.links)||!Array.isArray(power.independent_turns))throw Error('Invalid power network configuration');POWER=power;}}
+function configure(data,arc,life,characterArcs,power,city){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;if(arc){if(arc.schema_version!==1||!Array.isArray(arc.chapters)||!arc.outcomes)throw Error('Invalid harbor story');HARBOR=arc;}if(life){if(life.schema_version!==1||!Array.isArray(life.reflective_ages))throw Error('Invalid lifetime configuration');LIFETIME=life;}if(characterArcs){if(characterArcs.schema_version!==1||!Array.isArray(characterArcs.beats))throw Error('Invalid character epoch data');CHARACTER_ARCS=characterArcs;}if(power){if(power.schema_version!==1||!Array.isArray(power.people)||!Array.isArray(power.links)||!Array.isArray(power.independent_turns))throw Error('Invalid power network configuration');POWER=power;}if(city){if(city.schema_version!==1||!Array.isArray(city.connections)||!Array.isArray(city.encounters))throw Error('Invalid city configuration');CITY=city;}}
 function newGame(world,name,backgroundId,seed=20261026){
  const b=world.backgrounds.find(x=>x.id===backgroundId)||world.backgrounds[0];
  return {schema_version:VERSION,seed:(Number(seed)>>>0)||1,
@@ -26,6 +27,7 @@ function newGame(world,name,backgroundId,seed=20261026){
   civic:{supporters:0,petitions:0,responses:[],pending:[]},
   stories:[],history:[]},
  power:initialPower(),
+ city:{journeys:[],conversations:[],seen:[],pending:[],replies:[]},
  life:{alive:true,bonds:{partner:null,dependents:0,care_weeks:0,education_weeks:0},milestones:[],death:null,legacy:null,story_choices:[],npc_epochs:[]},seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
 }
 function alive(s){return !!s.life?.alive;}
@@ -47,6 +49,61 @@ function worldEffect(s,fx){for(const [k,d] of Object.entries(fx||{}))if(Object.h
 function ledger(s,text,amount){s.finance.ledger.unshift({week:s.week,text,amount});s.finance.ledger=s.finance.ledger.slice(0,80);}
 function requirementMissing(s,req){return Object.entries(req||{}).filter(([k,v])=>(s.stats[k]||0)<v).map(([k,v])=>`${k} ${v}`);}
 function travel(s,id,world){if(!alive(s))return {ok:false,error:'This life has ended.'};if(!world.districts.some(d=>d.id===id))return {ok:false,error:'Unknown district.'};s.district=id;return {ok:true};}
+
+// Stage 5D: travel is an actual decision in the playable interface.
+// The original travel() remains an internal relocation API for scenarios and earlier tests.
+function shortestJourney(from,to){
+ if(from===to)return 0;
+ const edges=CITY.connections||[];const seen=new Set([from]);let queue=[[from,0]];
+ while(queue.length){const [at,n]=queue.shift();for(const [a,b] of edges){const next=a===at?b:b===at?a:null;if(!next||seen.has(next))continue;if(next===to)return n+1;seen.add(next);queue.push([next,n+1]);}}
+ return null;
+}
+function routeOptions(s,id,world){
+ if(!world.districts.some(d=>d.id===id))return {ok:false,error:'Unknown district.'};
+ if(!alive(s))return {ok:false,error:'This life has ended.'};
+ if(s.active_event)return {ok:false,error:'Finish the open conversation before leaving.'};
+ const legs=shortestJourney(s.district,id);if(legs===null)return {ok:false,error:'There is no known route to that district.'};
+ const walk={time:legs,energy:legs,money:0};const ride={time:legs?1:0,energy:0,money:legs?Math.round((18+CITY.modes.ride.fare*legs)*s.economy.price_index):0};
+ return {ok:true,legs,walk,ride};
+}
+function journey(s,id,world,mode='walk'){
+ const options=routeOptions(s,id,world);if(!options.ok)return options;
+ if(!['walk','ride'].includes(mode))return {ok:false,error:'Choose a valid travel method.'};
+ const cost=options[mode];if(s.focus<cost.time)return {ok:false,error:`This journey requires ${cost.time} time. End your week or choose transport.`};
+ if(s.stats.energy<cost.energy)return {ok:false,error:'You are too exhausted for the walk.'};
+ if(s.stats.money<cost.money)return {ok:false,error:`The fare is NC ${cost.money}; you cannot afford it.`};
+ if(!options.legs)return {ok:true,spent:0,fare:0,route:id};
+ const from=s.district;s.district=id;s.focus-=cost.time;s.stats.energy-=cost.energy;s.stats.money-=cost.money;
+ if(cost.money)ledger(s,`Shared transport: ${from} to ${id}`,-cost.money);
+ const row={week:s.week,from,to:id,mode,time:cost.time,money:cost.money};s.city.journeys.unshift(row);s.city.journeys=s.city.journeys.slice(0,70);
+ log(s,`${mode==='walk'?'You walked':'You took shared transport'} from ${from} to ${id}. The journey cost ${cost.time} time${cost.money?` and NC ${cost.money}`:''}.`,'travel');
+ return {ok:true,spent:cost.time,fare:cost.money,route:id};
+}
+function cityEncounter(s){if(!alive(s)||s.active_event)return null;
+ return CITY.encounters.find(e=>e.district===s.district&&!s.city.seen.includes(e.id))||null;
+}
+function cityChoice(s,encounterId,choiceId){
+ if(!alive(s))return {ok:false,error:'This life has ended.'};
+ if(s.active_event)return {ok:false,error:'Finish the open story first.'};
+ const encounter=cityEncounter(s);if(!encounter||encounter.id!==encounterId)return {ok:false,error:'That conversation is no longer available here.'};
+ const c=encounter.choices.find(x=>x.id===choiceId);if(!c)return {ok:false,error:'Unknown response.'};
+ const missing=requirementMissing(s,c.requirements);if(missing.length)return {ok:false,error:`Requires ${missing.join(', ')}.`};
+ if(s.focus<1)return {ok:false,error:'You need one free time unit for a meaningful conversation.'};
+ s.focus--;adjust(s,c.effects);for(const [id,d] of Object.entries(c.relations||{})){
+  if(Object.hasOwn(s.relations,id))s.relations[id]=clamp(s.relations[id]+d,-20,20);
+  if(s.npcs[id]){s.npcs[id].memories.unshift({week:s.week,approach:'city',text:`The conversation '${encounter.title}' changed your relationship.`});s.npcs[id].memories=s.npcs[id].memories.slice(0,12);}
+ }
+ const entry={id:encounter.id,choice:c.id,title:encounter.title,week:s.week,age:s.player.age,district:s.district,response:c.label};
+ s.city.seen.push(encounter.id);s.city.conversations.unshift(entry);s.city.pending.push({id:encounter.id,week:s.week+c.delay,text:c.aftermath});
+ log(s,`At ${encounter.title}, you chose: ${c.label}.`,'story');
+ return {ok:true,followup:c.hint,due:s.week+c.delay};
+}
+function processCity(s){if(!s.city)return;
+ const due=s.city.pending.filter(x=>x.week<=s.week);s.city.pending=s.city.pending.filter(x=>x.week>s.week);
+ for(const item of due){s.city.replies.unshift({week:s.week,id:item.id,text:item.text});log(s,item.text,'consequence');}
+ s.city.replies=s.city.replies.slice(0,40);
+}
+
 function availableActions(s,data){if(!alive(s))return [];return data.actions.filter(a=>a.place===s.district).map(a=>({...a,blocked:
  s.focus<a.cost?'Not enough time this week.':s.stats.energy<1&&a.id!=='rest'?'Too exhausted. Rest first.':requirementMissing(s,a.requirements).length?`Requires ${requirementMissing(s,a.requirements).join(', ')}.`:null}));}
 function perform(s,id,data){if(!alive(s))return {ok:false,error:'This life has ended.'};if(s.active_event)return {ok:false,error:'Finish the open story first.'};const a=availableActions(s,data).find(a=>a.id===id);if(!a)return {ok:false,error:'Action unavailable here.'};if(a.blocked)return {ok:false,error:a.blocked};s.focus-=a.cost;adjust(s,a.effects);let outcome='';
@@ -181,7 +238,7 @@ function endWeek(s){if(!alive(s))return {ok:false,error:'This life has ended.'};
  adjust(s,{money:-cost,energy:3,stress:-1});ledger(s,'Household expenses',-cost);
  if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*CONFIG.economy.debt_weekly_interest));s.stats.debt+=interest;ledger(s,'Interest charged',-interest);
   if(s.stats.debt>18000&&s.stats.money<100){const defaulted=s.stats.debt;s.stats.debt=4000;s.finance.defaults=(s.finance.defaults||0)+1;s.finance.last_default_week=s.week;adjust(s,{stress:7,trust:-2,network:-1});log(s,`An insolvency proceeding restructures NC ${Math.round(defaulted)} in unpayable obligations. Credit and future wages remain restricted.`, 'finance');}}
- weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);processStreetResponses(s);processPower(s);
+ weeklyBusiness(s);processConsequences(s);processNPCs(s);processCharacterArcs(s);processHarbor(s);processStreetResponses(s);processPower(s);processCity(s);
  if(s.week%4===0&&s.counters.weeks_with_family===0)adjust(s,{family:-1});if(s.week%4===0)s.counters.weeks_with_family=0;
  if(s.week>3&&random(s)<.105){const occurrences=[{text:'A supplier disruption increases your household expenses.',fx:{money:-75}}, {text:'A neighbor recommends you for a paid assignment.',fx:{money:145}}, {text:'Someone you assisted introduces you to a useful contact.',fx:{network:1}}, {text:'A relative faces an emergency. You help with the costs.',fx:{money:-95,family:1}}];const x=occurrences[Math.floor(random(s)*occurrences.length)];adjust(s,x.fx);log(s,x.text,'chance');}
  if(s.flags.invested_stock&&!s.flags.stock_resolved&&s.week>=17){const good=random(s)<.57;adjust(s,{money:good?780:160});s.flags.stock_resolved=true;log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost.','finance');}
@@ -253,6 +310,7 @@ function makeLegacy(s){const st=s.stats,b=s.life.bonds,relationships=Object.entr
  if(st.enterprise_experience>=2||s.finance.businesses.length)voices.push({speaker:'A business ledger',text:`${s.finance.businesses.length} enterprise(s) remained under your name at the end. Their workers and creditors still face tomorrow.`});
  if(st.civic_experience>=2||st.press_experience>=2)voices.push({speaker:'A public argument',text:'Some remember a person who intervened. Others question the consequences of those interventions.'});
  if(s.street?.history?.length){voices.push({speaker:'The Old Market register',text:`Your street-level work left ${s.street.units_sold} recorded goods sold, ${s.street.press.publications} reports published and ${s.street.civic.petitions} petitions filed. These numbers cannot tell us who benefited.`});}
+ if(s.city?.conversations?.length){voices.push({speaker:'The district conversations',text:`Your record contains ${s.city.conversations.length} neighborhood encounters and ${s.city.journeys.length} journeys. Those you never met would tell different stories.`});}
  if(s.power?.records?.length){const settled=s.power.obligations.filter(o=>o.status==='kept'||o.status==='settled').length;const broken=s.power.obligations.filter(o=>o.status==='broken'||o.status==='withdrawn').length;voices.push({speaker:'A register of promises',text:`The record holds ${settled} fulfilled obligations and ${broken} broken or withdrawn undertakings. It says little about promises never spoken.`});}
  if(s.life.story_choices?.length){const threads=[...new Set(s.life.story_choices.map(c=>c.thread))];voices.push({speaker:'The private and public archives',text:`${s.life.story_choices.length} significant later-life decisions appear in the record, across ${threads.join(', ')}. What was never chosen is absent.`});}
  if(relationships[0]?.[1]>=6)voices.push({speaker:'Someone who knew you',text:`${relationships[0][0]} recalls an act of trust that did not appear in any public account.`});
@@ -513,15 +571,17 @@ function describe(s){const st=s.stats;if(st.debt>2000)return 'Debt has begun to 
 function summary(s){return {week:s.week,age:s.player.age,life_phase:s.life_phase,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s),economy:s.economy};}
 function safeLoad(raw,world){
  const p=JSON.parse(raw);
- if(!p||![1,2,3,4,5,6,7].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
+ if(!p||![1,2,3,4,5,6,7,8].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
  if(p.schema_version>=3){
   if(!p.economy||!p.finance||!p.npcs||!p.story||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete narrative save.');
   if(p.schema_version>=4&&(!p.life||typeof p.life.alive!=='boolean'||(p.life.alive===false&&!p.life.legacy)))throw Error('Incomplete lifetime save.');
  }
  const n=newGame(world,p.player.name,p.player.background_id,p.seed);
  // Keep every existing decision, balance, history and mortality outcome. Do not re-run past milestones.
- for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life','street','power'])
+ for(const key of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters','news','pending','resolved_consequences','economy','finance','npcs','life_phase','story','life','street','power','city'])
   if(Object.hasOwn(p,key))n[key]=p[key];
+ if(!n.city)n.city={journeys:[],conversations:[],seen:[],pending:[],replies:[]};
+ for(const key of ['journeys','conversations','seen','pending','replies'])n.city[key]||=[];
  if(!n.power)n.power=initialPower();
  n.power.obligations||=[];n.power.records||=[];n.power.stories||=[];n.power.contacts||={};n.power.turns||=[];n.power.links||=initialPower().links;
  if(!n.story)n.story={outcome:null,choices:[],chapter_announcements:[],last_resolution:null};
@@ -540,5 +600,5 @@ function safeLoad(raw,world){
  if(p.schema_version<5){processCharacterArcs(n);log(n,'Your saved life was upgraded to the expanded life chronicle without changing earlier choices.','system');}
  return n;
 }
-root.PriceOfTomorrowEngine={VERSION,powerAction,powerAvailable,processPower,powerNetwork,configure,careerAction,processStreetResponses,streetAvailable,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
+root.PriceOfTomorrowEngine={VERSION,routeOptions,journey,cityEncounter,cityChoice,processCity,powerAction,powerAvailable,processPower,powerNetwork,configure,careerAction,processStreetResponses,streetAvailable,lifeDocket,processCharacterArcs,newGame,alive,commitPartner,endPartnership,familyAction,advanceWeeks,completeLife,makeLegacy,storyChapter,storyDocuments,storyProgress,choiceBlocked,leaveEvent,processHarbor,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);

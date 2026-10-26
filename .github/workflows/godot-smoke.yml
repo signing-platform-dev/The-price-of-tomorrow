@@ -29,3 +29,6 @@ jobs:
 
       - name: Native Stage 5C power and commitments acceptance
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_power_smoke.gd
+
+      - name: Native Stage 5D city travel and conversations
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_city_smoke.gd

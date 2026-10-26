@@ -14,7 +14,7 @@ test('Stage 5C character set is complete and linked to cast and public agendas',
  assert.ok(P.links.length>=8);assert.ok(P.independent_turns.length>=8);
 });
 test('new life has open careers and distinct social commitments ledger, not a morality score',()=>{
- const s=mk();assert.equal(s.schema_version,7);assert.equal(s.finance.job_id,null);assert.equal(s.power.obligations.length,0);assert.ok(!Object.hasOwn(s,'morality'));
+ const s=mk();assert.equal(s.schema_version,8);assert.equal(s.finance.job_id,null);assert.equal(s.power.obligations.length,0);assert.ok(!Object.hasOwn(s,'morality'));
 });
 test('cannot negotiate remotely or when out of weekly time',()=>{
  const s=mk();const before=JSON.stringify(s);assert.equal(E.powerAction(s,'ama','pledge').ok,false);assert.equal(JSON.stringify(s),before);
@@ -91,7 +91,7 @@ test('death prevents power actions and records the ledger without giving a moral
 test('version 6 saves upgrade without losing finances, recorded deeds, news, or old social relations',()=>{
  const s=mk();s.schema_version=6;delete s.power;s.stats.money=1216;s.relations.ama=9;s.street.press.publications=4;
  s.life.story_choices.push({event:'early',choice:'watch'});const loaded=E.safeLoad(JSON.stringify(s),W);
- assert.equal(loaded.schema_version,7);assert.equal(loaded.stats.money,1216);assert.equal(loaded.relations.ama,9);
+ assert.equal(loaded.schema_version,8);assert.equal(loaded.stats.money,1216);assert.equal(loaded.relations.ama,9);
  assert.equal(loaded.street.press.publications,4);assert.equal(loaded.life.story_choices.length,1);
  assert.equal(loaded.power.obligations.length,0);
 });
