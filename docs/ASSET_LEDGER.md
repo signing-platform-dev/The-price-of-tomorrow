@@ -61,3 +61,11 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/district_navigation.gd`: handwritten generic Godot navmesh obstacle-exclusion rules; no imported map files.
 - `godot/scripts/district_actors.gd`: original placeholder service character meshes via inherited Godot mesh generators, plus references to the game's original fictional cast. No external voice recordings, copyrighted character designs or third-party licensed rigging included.
 - These civic/education hubs are **fictional visual interpretations**, not culturally verified architectural replicas. Production art and culturally grounded references still need independent rights verification and visual review.
+
+## 3D Stage 6 — original runtime-generated visuals and sound (October 26, 2026)
+
+- `godot/scripts/scene_dressing.gd`: original authored procedural Godot meshes, primitive boxes/spheres, material palette and signs. No external photos, textures, terrain, maps, trademarked art or third-party character designs.
+- `godot/scripts/figure_motion.gd`: original simple geometric animations applied directly to existing primitive hero/NPC limbs; no licensed rig, mocap or imported animation source.
+- `godot/scripts/world_audio.gd`: authored deterministic PCM16 synthesis from mathematics/noise with unique per-district tonal loops and one-shot UI/footstep cues. No recorded samples, background tracks, third-party music, royalty-bearing MIDI, voice recordings or sound-library files.
+- `godot/scripts/free_roam.gd` and `market_actors.gd`: original integration and use of built-in Godot directional shadow, animation poses and player-controlled opt-in audio. Audio OFF by default.
+- Current work is an interactive aesthetic/engineering prototype. Authentic cultural arts direction, final soundscape, artist-created textures, human models and final release licensing remain open.

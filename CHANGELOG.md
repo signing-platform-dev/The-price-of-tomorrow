@@ -1,3 +1,12 @@
+# 3D Stage 6 — Original Audiovisual Slice (October 26, 2026)
+
+- Added original authored 3D decorative geometry and three cohesive mood palettes: market awnings and goods, civic plaza inlays, academic pergolas/book stacks, roof parapet details, street furniture and signage; shared material/mesh caching for repeated structures.
+- Character proxies now visibly articulate leg/arm/head/torso while walking/running and subtly pose when idle, including navmesh pedestrians; off-duty staff disappear when their local shift closes. No rigged production character models yet.
+- Original PCM16 generated ambience per hub and short footsteps, accepted/declined action cues. Audio is OFF until opted in, with the preference persisted and immediate mute.
+- More deliberate ambient backdrop and directional shadow casting in all three native 3D scenes; no licensed or external art/audio assets imported.
+- Fixed unique limb names and typed-array actor-dialogue option rendering discovered during native QA.
+- Automated Godot 4.7.2 acceptance covers sound sample data/loop modes, opt-in/persisted mute, player limb motion, distinct district decoration, and invariants on economic resources. Visible gameplay, speaker/controller checks and FPS profiling remain open.
+
 # 3D Stage 5 — Connected Civic and Learning Hubs (October 26, 2026)
 
 - New original native 3D Civic Square and Learning Centre neighborhood scenes, each with two physical public interiors, furnished walkable rooms and scheduled canonical visitors.

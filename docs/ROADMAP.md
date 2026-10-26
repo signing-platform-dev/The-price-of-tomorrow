@@ -117,6 +117,8 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 5 (implemented; native integration accepted):** Civic Square and Learning Centre 3D scenes, four new physically walkable interiors, real petitions and municipal employment, tuition and clerical work, physically initiated fare/time-gated bus travel between three hubs, and per-hub position persistence. See `docs/3D_STAGE_5_HANDOFF.md`. Still a prototype; not all six districts are 3D.
 
-**3D Stage 6 (next):** raise one hub to cohesive production audiovisual quality (licensed art, animations, environmental sounds, UI readability) and measure physical-device performance before expanding further.
+**3D Stage 6 (implemented in source and native CI):** original visual dressing across three hubs, Godot dynamic limb posing, per-hub synthesized audio, ground footsteps and in-world feedback, opt-in sound preference, lighting. All assets original. See docs/3D_STAGE_6_HANDOFF.md. **Not yet** comparable to reference-game professional asset, animation or audio quality. Physical-PC graphical QA / actual speakers, GPU profiling and release art remain pending.
+
+**3D Stage 7 (next):** actual player-facing graphical playtesting and measured performance, one art-quality benchmark neighborhood with properly licensed models/textures and production animation/audio, improved UI accessibility and camera occlusion.
 
 **3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.
