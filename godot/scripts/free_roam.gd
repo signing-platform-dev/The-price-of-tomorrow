@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 5: 3 explorable hubs linked by paid real city transport and careers.
+## 3D Stage 6: authored visual dressing, animated figure proxies and opt-in sound.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -12,6 +12,11 @@ var life: LifeState
 var kit: MarketKit
 var market_navigation: MarketNavigation
 var market_people: MarketActors
+var dressing: SceneDressing
+var soundtrack: WorldAudio
+var sound_button: Button
+var stride_clock := 0.0
+var footstep_cooldown := 0.0
 var shift_button: Button
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
@@ -38,6 +43,10 @@ func _ready() -> void:
 		return
 	_create_environment()
 	_create_market()
+	dressing = SceneDressing.new()
+	dressing.name = "OriginalSceneDressing"
+	add_child(dressing)
+	dressing.dress(hub_id)
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -55,6 +64,10 @@ func _ready() -> void:
 	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
 	_create_explorer()
 	_create_camera()
+	soundtrack = WorldAudio.new()
+	soundtrack.name = "OriginalSoundscape"
+	add_child(soundtrack)
+	soundtrack.setup(hub_id, bool(life.s.get("audio_preferences",{}).get("enabled",false)))
 	_create_hud()
 	_update_proximity()
 
@@ -112,7 +125,12 @@ func _create_environment() -> void:
 	sky.name = "Atmosphere"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#9daea4")
+	var palette := {
+		"market":Color("#a2b9b0"),
+		"civic":Color("#adc3bc"),
+		"campus":Color("#b9c4b0")
+	}
+	environment.background_color = palette.get(hub_id,Color("#a2b9b0"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#d2d0b9")
 	environment.ambient_light_energy = 0.76
@@ -123,6 +141,7 @@ func _create_environment() -> void:
 	sun.rotation_degrees = Vector3(-53, -25, 0)
 	sun.light_energy = 1.1
 	sun.light_color = Color("#ffebce")
+	sun.shadow_enabled = true
 	add_child(sun)
 	_block("Ground", Vector3(0, -0.23, 0), Vector3(52, 0.45, 52), Color("#85987a"), true)
 	_block("NorthSouthRoad", Vector3(0, 0.02, 0), Vector3(6.4, 0.025, 45), Color("#5d6664"))
@@ -247,8 +266,12 @@ func travel_to_3d_district(destination: String) -> String:
 	_save_exploration()
 	var outcome: String = life.travel_with_cost(destination,true)
 	if not outcome.begins_with("Journey completed"):
+		if soundtrack != null:
+			soundtrack.cue("decline")
 		return outcome
 	_close_actor_dialogue()
+	if soundtrack != null:
+		soundtrack.cue("confirm")
 	var issue: Error = get_tree().change_scene_to_file(target_scene)
 	if issue != OK:
 		# Travel is already charged by the canonical engine; never pretend
@@ -448,6 +471,16 @@ func _create_hud() -> void:
 	shift_button.pressed.connect(_change_market_shift)
 	canvas.add_child(shift_button)
 	_update_shift_caption()
+	sound_button = Button.new()
+	sound_button.anchor_left = 1.0
+	sound_button.anchor_right = 1.0
+	sound_button.offset_left = -270
+	sound_button.offset_right = -21
+	sound_button.offset_top = 179
+	sound_button.offset_bottom = 218
+	sound_button.pressed.connect(_toggle_original_sound)
+	canvas.add_child(sound_button)
+	_update_sound_caption()
 	var panel := PanelContainer.new()
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
@@ -503,6 +536,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		explorer.velocity.y -= GRAVITY * delta
 	explorer.move_and_slide()
+	var walking: bool = travel_direction.length_squared() > 0.02 and explorer.is_on_floor()
+	footstep_cooldown = maxf(0.0,footstep_cooldown - delta)
+	if walking and footstep_cooldown <= 0.0:
+		if soundtrack != null:
+			soundtrack.cue("footstep")
+		footstep_cooldown = 0.31 if speed > WALK_SPEED else 0.45
+	if not walking:
+		footstep_cooldown = 0.0
 	if travel_direction.length_squared() > 0.02:
 		var facing := atan2(-travel_direction.x, -travel_direction.z)
 		explorer.rotation.y = lerp_angle(explorer.rotation.y, facing, minf(1.0, 10.0 * delta))
@@ -514,6 +555,12 @@ func _physics_process(delta: float) -> void:
 	_update_proximity()
 
 func _process(delta: float) -> void:
+	if explorer != null:
+		stride_clock += delta
+		var moving: bool = Input.get_vector("tpt_left","tpt_right",
+			"tpt_forward","tpt_back").length_squared() > 0.02 and 			(dialogue == null or not dialogue.visible)
+		FigureMotion.animate(explorer,stride_clock,moving,
+			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
 	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible):
 		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
@@ -559,6 +606,8 @@ func _activate_closest() -> void:
 		return
 	var kind: String = str(closest.get("kind", "activity"))
 	if kind == "actor":
+		if soundtrack != null:
+			soundtrack.cue("confirm")
 		_open_actor_dialogue(closest)
 	elif kind == "district_travel":
 		var result: String = travel_to_3d_district(str(closest.get("destination","")))
@@ -796,6 +845,8 @@ func _action_display(action: String) -> String:
 
 func _choose_actor_action(action: String) -> void:
 	var message: String = perform_world_action(action)
+	if soundtrack != null:
+		soundtrack.cue("decline" if _action_failed(message) else "confirm")
 	if outcome_line != null:
 		outcome_line.text = message
 	_refresh_resource_line()
@@ -898,3 +949,27 @@ func _change_market_shift() -> void:
 func _update_shift_caption() -> void:
 	if shift_button != null and market_people != null:
 		shift_button.text = "Market time: " + market_people.shift_name() + "  [change shift]"
+
+func _action_failed(reply: String) -> bool:
+	var lowered := reply.to_lower()
+	for indicator in ["not enough","cannot","unavailable","declined","not employed",
+			"not available","do not","requires","not hired","insufficient",
+			"unknown","not here","must approach","exhausted","no time"]:
+		if lowered.contains(indicator):
+			return true
+	return false
+
+func _toggle_original_sound() -> void:
+	if soundtrack == null or life == null:
+		return
+	var new_value: bool = not soundtrack.enabled
+	soundtrack.set_enabled(new_value)
+	life.s["audio_preferences"] = {"enabled":new_value}
+	life.save_game()
+	_update_sound_caption()
+	if new_value:
+		soundtrack.cue("confirm")
+
+func _update_sound_caption() -> void:
+	if sound_button != null and soundtrack != null:
+		sound_button.text = "Original sound: " + soundtrack.sound_status() + "  [toggle]"
