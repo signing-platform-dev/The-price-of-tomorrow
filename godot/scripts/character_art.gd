@@ -44,8 +44,8 @@ func build(id: String, player: bool = false, role: String = "resident") -> void:
 	# Reproducible design choices, not a claim about any fictional character's
 	# ethnic identity. Production model sheets will eventually take precedence.
 	var tone_index: int = posmod(id.hash(), SKIN_TONES.size())
-	var coat_index: int = posmod(id.hash() / 7, CLOTHING.size())
-	var hair_index: int = posmod(id.hash() / 17, HAIR_TONES.size())
+	var coat_index: int = posmod(floori(float(id.hash()) / 7.0), CLOTHING.size())
+	var hair_index: int = posmod(floori(float(id.hash()) / 17.0), HAIR_TONES.size())
 	skin = SKIN_TONES[tone_index]
 	coat = CLOTHING[coat_index] if not player else Color("#426b64")
 	hair = HAIR_TONES[hair_index]
