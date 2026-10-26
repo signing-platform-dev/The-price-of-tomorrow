@@ -360,7 +360,8 @@ func _migrate_city() -> void:
 func _route_legs(origin: String, destination: String) -> int:
 	if origin == destination:
 		return 0
-	var visited: Dictionary = {origin:true}
+	var visited: Dictionary = {}
+	visited[origin] = true
 	var queue: Array = [{"location":origin,"distance":0}]
 	while not queue.is_empty():
 		var node: Dictionary = queue.pop_front()
