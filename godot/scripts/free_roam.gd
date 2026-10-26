@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 6: authored visual dressing, animated figure proxies and opt-in sound.
+## 3D Stage 7: Old Market batched visual-quality reference, camera and QA gate.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -13,6 +13,9 @@ var kit: MarketKit
 var market_navigation: MarketNavigation
 var market_people: MarketActors
 var dressing: SceneDressing
+var market_quality: MarketQuality
+var outdoor_camera_zoom := 22.0
+var proximity_elapsed := 0.0
 var soundtrack: WorldAudio
 var sound_button: Button
 var stride_clock := 0.0
@@ -47,6 +50,11 @@ func _ready() -> void:
 	dressing.name = "OriginalSceneDressing"
 	add_child(dressing)
 	dressing.dress(hub_id)
+	if hub_id == "market":
+		market_quality = MarketQuality.new()
+		market_quality.name = "BatchedMarketQuality"
+		add_child(market_quality)
+		market_quality.build()
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -342,6 +350,8 @@ func _create_explorer() -> void:
 	explorer.floor_snap_length = 0.3
 	var previous: Dictionary = _saved_hub_state()
 	var saved_space: String = str(previous.get("space", "outdoor"))
+	outdoor_camera_zoom = clampf(float(previous.get("exterior_zoom",
+		previous.get("zoom",22.0))),11.0,34.0)
 	var old_outside: Array = previous.get("outside_position", [0.0, 0.2, 4.7])
 	if old_outside.size() == 3:
 		outside_position = Vector3(clampf(float(old_outside[0]), -19.5, 19.5),0.2,
@@ -407,6 +417,8 @@ func _create_camera() -> void:
 	camera.name = "IsometricCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = clampf(float(_saved_hub_state().get("zoom",22.0)), 11.0, 34.0)
+	if current_space != "outdoor" and not _saved_hub_state().has("zoom"):
+		camera.size = 13.5
 	camera.position = Vector3(0, 15, 18)
 	camera.rotation_degrees = Vector3(-40, 0, 0)
 	camera.current = true
@@ -482,6 +494,16 @@ func _create_hud() -> void:
 	canvas.add_child(sound_button)
 	_update_sound_caption()
 	var panel := PanelContainer.new()
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
+	panel_style.border_color = Color("#d7bc83")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(12)
+	panel_style.content_margin_left = 15.0
+	panel_style.content_margin_right = 15.0
+	panel_style.content_margin_top = 11.0
+	panel_style.content_margin_bottom = 11.0
+	panel.add_theme_stylebox_override("panel",panel_style)
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
 	panel.anchor_left = 0.0
@@ -547,12 +569,16 @@ func _physics_process(delta: float) -> void:
 	if travel_direction.length_squared() > 0.02:
 		var facing := atan2(-travel_direction.x, -travel_direction.z)
 		explorer.rotation.y = lerp_angle(explorer.rotation.y, facing, minf(1.0, 10.0 * delta))
+	proximity_elapsed += delta
+	if proximity_elapsed >= 0.085:
+		proximity_elapsed = 0.0
+		_update_proximity()
 	if Input.is_action_just_pressed("tpt_interact"):
+		_update_proximity()
 		_activate_closest()
 	if Input.is_action_just_pressed("tpt_exit"):
 		_leave_world()
 	camera_pivot.rotation.y += Input.get_axis("tpt_orbit_left", "tpt_orbit_right") * delta * 1.6
-	_update_proximity()
 
 func _process(delta: float) -> void:
 	if explorer != null:
@@ -625,8 +651,12 @@ func enter_room(room_id: String) -> bool:
 	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
 		return false
 	outside_position = explorer.position
+	if camera != null:
+		outdoor_camera_zoom = camera.size if current_space == "outdoor" else outdoor_camera_zoom
 	current_space = room_id
 	explorer.position = kit.room_spawn(room_id)
+	if camera != null:
+		camera.size = 13.5
 	explorer.velocity = Vector3.ZERO
 	_sync_camera()
 	_save_exploration()
@@ -639,6 +669,8 @@ func leave_room() -> bool:
 		return false
 	current_space = "outdoor"
 	explorer.position = outside_position
+	if camera != null:
+		camera.size = outdoor_camera_zoom
 	explorer.velocity = Vector3.ZERO
 	_sync_camera()
 	_save_exploration()
@@ -669,6 +701,7 @@ func _save_exploration(requested_tab: String = "") -> void:
 		"outside_position": [outside_position.x, outside_position.y, outside_position.z],
 		"yaw": camera_pivot.rotation.y,
 		"zoom": camera.size,
+		"exterior_zoom": outdoor_camera_zoom,
 		"shift": market_people.shift_index if market_people != null else 0
 	}
 	if requested_tab != "":
@@ -705,6 +738,13 @@ func interior_count() -> int:
 
 func _create_actor_dialogue(canvas: Control) -> void:
 	dialogue = PanelContainer.new()
+	var dialog_style := StyleBoxFlat.new()
+	dialog_style.bg_color = Color(0.07,0.13,0.12,0.97)
+	dialog_style.border_color = Color("#dabf87")
+	dialog_style.set_border_width_all(2)
+	dialog_style.set_corner_radius_all(12)
+	dialog_style.set_content_margin_all(22.0)
+	dialogue.add_theme_stylebox_override("panel",dialog_style)
 	dialogue.name = "WorldConversation"
 	dialogue.anchor_left = 0.22
 	dialogue.anchor_right = 0.78
@@ -973,3 +1013,13 @@ func _toggle_original_sound() -> void:
 func _update_sound_caption() -> void:
 	if sound_button != null and soundtrack != null:
 		sound_button.text = "Original sound: " + soundtrack.sound_status() + "  [toggle]"
+
+func stage7_metrics() -> Dictionary:
+	var market_data: Dictionary = {}
+	if market_quality != null:
+		market_data = market_quality.diagnostics()
+	return {"hub":hub_id,"quality":market_data,
+		"camera_size":camera.size if camera != null else 0.0,
+		"interior_zoom":13.5,
+		"proximity_interval_seconds":0.085,
+		"physics_frame_cap":Engine.physics_ticks_per_second}
