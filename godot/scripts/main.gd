@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 5 · LIFE CHRONICLE",12,Gold))
+	header.add_child(_label("STAGE 5B · STREET & LIFE",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"chronicle","text":"Life Chronicle"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"chronicle","text":"Life Chronicle"},{"id":"street","text":"Street work"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -124,6 +124,8 @@ func _render() -> void:
 		_show_harbor()
 	elif current_tab=="chronicle":
 		_show_chronicle()
+	elif current_tab=="street":
+		_show_street()
 	elif current_tab=="people":
 		_show_people()
 	else:
@@ -207,7 +209,7 @@ func _show_city() -> void:
 	var city := Node3D.new()
 	city.set_script(load("res://godot/scripts/city_view.gd"))
 	sub.add_child(city)
-	left.add_child(_label("A procedural 3D reference district. Original environment art will replace these blockouts.",12,Muted))
+	left.add_child(_label("Procedural city with market stalls and shared road forms. Original, fictional district blockout—not a replica of a specific city.",12,Muted))
 	left.add_child(_label("TRAVEL — moving is free; actions consume limited time",12,Gold))
 	var districts := GridContainer.new()
 	districts.columns=2
@@ -347,6 +349,29 @@ func _show_economy() -> void:
 	content.add_child(_label("Recent accounting", 19, Gold))
 	for line in finance["ledger"].slice(0, mini(14, finance["ledger"].size())):
 		content.add_child(_label("Week %s / %s / NC %s" % [str(line["week"]), str(line["text"]), str(line["amount"])], 13))
+
+func _show_street() -> void:
+	content.add_child(_label("STREET-LEVEL LIVELIHOODS · ONE FINITE LIFE", 25, Gold))
+	content.add_child(_label("Market stock, verified journalism and civic petitions all cost time. You can try every practice but cannot recover the opportunities you abandoned.", 14, Muted))
+	var st: Dictionary = life.s["street"]
+	content.add_child(_label("Market · ordinary %d / quality %d / sold %d" % [int(st["inventory"]["basic"]),int(st["inventory"]["quality"]),int(st["units_sold"])],18,Mint))
+	content.add_child(_label("Press · raw %d / verified %d / published %d / corrections %d" % [int(st["press"]["raw"]),int(st["press"]["verified"]),int(st["press"]["publications"]),int(st["press"]["corrections_due"])],16,Ink))
+	content.add_child(_label("Civic · %d supporters / %d petitions / %d pending" % [int(st["civic"]["supporters"]),int(st["civic"]["petitions"]),st["civic"]["pending"].size()],16,Ink))
+	for district in ["market","press","civic"]:
+		content.add_child(_label(district.to_upper() + " / required location",17,Gold))
+		for practice in (["buy_basic","buy_quality","sell","join_coop"] if district == "market" else (["source","verify","publish_verified","publish_early","correct"] if district == "press" else ["canvass","petition"])):
+			var forbidden := life.street_availability(practice)
+			content.add_child(_button(practice.capitalize().replace("_"," ") + (" · " + forbidden if forbidden != "" else ""),_street_action.bind(practice),forbidden != ""))
+		if str(life.s["district"]) != district:
+			content.add_child(_button("Travel to " + district,_travel.bind(district)))
+	content.add_child(_label("What remains of your efforts:",19,Mint))
+	for record in st["history"].slice(0,10):
+		content.add_child(_label("WEEK %s — %s" % [str(record["week"]),str(record["text"])],13,Muted))
+
+func _street_action(op: String) -> void:
+	var result := life.street_action(op)
+	_render()
+	notice.text = result
 
 func _show_people() -> void:
 	content.add_child(_label("OTHERS HAVE THEIR OWN LIVES", 24, Mint))

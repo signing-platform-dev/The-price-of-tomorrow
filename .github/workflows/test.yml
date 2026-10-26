@@ -23,3 +23,4 @@ jobs:
           python3 -m json.tool data/character_arcs.json >/dev/null
       - name: Rebuild offline HTML for consistency
         run: npm run build:preview
+          python3 -m json.tool data/street.json >/dev/null

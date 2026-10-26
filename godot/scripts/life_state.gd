@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 5 four-act narrative, finite-life and society simulation. Shared JSON rules with browser.
+# Native Godot Stage 5B street labor, finite-life and society simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -54,7 +54,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
 			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50), "public_role":character.get("role","Resident")}
 	s = {
-		"schema_version": 5, "seed": 239012,
+		"schema_version": 6, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -67,6 +67,9 @@ func new_game(player_name: String, background_id: String) -> void:
 		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": [], "defaults":0, "last_default_week":0},
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
+		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
+			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -84,15 +87,17 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
-	if [4, 5].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
+	if [4, 5, 6].has(int(value.get("schema_version", -1))) and value.has("life") and value.has("finance") and value.has("story"):
 		s = value
 		_migrate_chronicle()
+		_migrate_street()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
 		s = value
 		_migrate_lifetime()
 		_migrate_chronicle()
+		_migrate_street()
 		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
@@ -119,6 +124,7 @@ func load_game() -> bool:
 	s["economy"]["price_index"] = pow(1.1, float(int(s["week"]) - 1) / 52.0)
 	_queue_consequences()
 	_migrate_chronicle()
+	_migrate_street()
 	_remember("Your previous life was migrated into the living-society simulation.", "system")
 	save_game()
 	return true
@@ -145,6 +151,14 @@ func _migrate_chronicle() -> void:
 		elif not s["npcs"][id].has("public_role"):
 			s["npcs"][id]["public_role"] = character.get("role","")
 	_process_character_arcs(false)
+
+func _migrate_street() -> void:
+	# Keep every prior financial transaction, story choice and completed-life state.
+	if not s.has("street"):
+		s["street"] = {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
+			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]}
+	s["schema_version"] = 6
 
 func is_alive() -> bool:
 	return bool(s.get("life", {}).get("alive", true))
@@ -355,6 +369,8 @@ func event_choice(choice_id: String) -> String:
 		s["seen_events"].append(evt["id"])
 		if evt.get("arc", "") == "harbor":
 			s["story"]["choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"], "chapter":evt.get("chapter", 0), "title":evt["title"], "action":choice["text"]})
+		if evt.get("arc", "") == "street":
+			s["street"]["stories"].append({"event":evt["id"],"choice":choice["id"],"week":s["week"],"title":evt["title"],"action":choice["text"]})
 		if evt.get("arc", "") == "life":
 			s["life"]["story_choices"].append({"event":evt["id"], "choice":choice["id"], "week":s["week"],"age":s["player"]["age"],"thread":evt.get("thread",""),"act":evt.get("act",""),"title":evt["title"],"action":choice["text"]})
 		s["active_event"] = ""
@@ -677,6 +693,156 @@ func _process_harbor() -> void:
 	_remember(str(result["title"]) + ". " + str(result["news"]), "news")
 	_remember(str(result["aftermath"]), "consequence")
 
+
+# Stage 5B native career actions. A bounded subset of the browser's street-level practices.
+func street_availability(op: String) -> String:
+	var place := "market" if ["buy_basic","buy_quality","sell","join_coop"].has(op) else ("press" if ["source","verify","publish_verified","publish_early","correct"].has(op) else ("civic" if ["canvass","petition"].has(op) else ""))
+	if place == "": return "Unknown practice."
+	if not is_alive(): return "The lifetime has ended."
+	if str(s.get("active_event","")) != "": return "Finish the open story first."
+	if str(s["district"]) != place: return "Travel to " + place + " first."
+	var cost := 2 if ["join_coop","petition"].has(op) else 1
+	if int(s["focus"]) < cost: return "Insufficient time this week."
+	var base_fee := 180 if op == "buy_basic" else (270 if op == "buy_quality" else (95 if op == "join_coop" else (20 if op == "source" else (65 if op == "verify" else (45 if op == "correct" else (40 if op == "canvass" else (100 if op == "petition" else 0)))))))
+	var fee := roundi(float(base_fee) * float(s["economy"]["price_index"]))
+	if ["buy_basic","buy_quality"].has(op) and int(s["week"]) <= int(s["street"]["cooperative_until"]):
+		fee = roundi(float(fee) * 0.88)
+	if int(s["stats"]["money"]) < fee: return "Not enough cash to cover NC %d." % fee
+	var t: Dictionary = s["street"]
+	if op == "sell" and int(t["inventory"]["basic"]) + int(t["inventory"]["quality"]) < 1: return "Buy stock before selling."
+	if op == "join_coop" and int(s["week"]) <= int(t["cooperative_until"]): return "Your cooperative arrangement is active."
+	if op == "source" and int(t["press"]["raw"]) + int(t["press"]["verified"]) >= 5: return "Verify or publish the leads already collected."
+	if op == "verify" and int(t["press"]["raw"]) < 1: return "Collect an unverified lead first."
+	if op == "publish_verified" and int(t["press"]["verified"]) < 1: return "Verify a lead first."
+	if op == "publish_early" and int(t["press"]["raw"]) < 1: return "Collect a lead first."
+	if op == "correct" and int(t["press"]["corrections_due"]) < 1: return "No correction is owed."
+	if op == "petition" and int(t["civic"]["supporters"]) < 12: return "Gather twelve supporting signatures first."
+	if op == "petition" and s["street"]["civic"]["pending"].size() >= 2: return "Two petitions are already pending."
+	return ""
+
+func _street_record(op: String, message: String) -> void:
+	s["street"]["history"].push_front({"week":s["week"],"age":s["player"]["age"],"op":op,"text":message})
+	if s["street"]["history"].size() > 110: s["street"]["history"].resize(110)
+	_remember(message,"news" if ["publish_verified","publish_early","petition"].has(op) else "career")
+
+func street_action(op: String) -> String:
+	var blocked := street_availability(op)
+	if blocked != "": return blocked
+	var prices := {"buy_basic":180,"buy_quality":270,"join_coop":95,"source":20,"verify":65,"correct":45,"canvass":40,"petition":100}
+	var base_fee: int = int(prices.get(op,0))
+	var fee := roundi(float(base_fee)*float(s["economy"]["price_index"]))
+	if ["buy_basic","buy_quality"].has(op) and int(s["week"]) <= int(s["street"]["cooperative_until"]): fee = roundi(float(fee)*0.88)
+	s["focus"] -= 2 if ["join_coop","petition"].has(op) else 1
+	s["stats"]["money"] -= fee
+	if fee > 0: _ledger("Street: " + op,-fee)
+	var t: Dictionary=s["street"]
+	var message := ""
+	if op == "buy_basic" or op == "buy_quality":
+		var quality := "basic" if op == "buy_basic" else "quality"
+		t["inventory"][quality] += 8
+		t["orders"] += 1
+		s["stats"]["enterprise_experience"] += 1
+		s["flags"]["street_stocked"] = true
+		message = "Eight goods bundles bought; their eventual demand is uncertain."
+	elif op == "sell":
+		var climate := 0.79 if s["economy"]["phase"] == "tight" else (1.16 if s["economy"]["phase"] == "expanding" else 1.0)
+		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate)),1,6)
+		var regular: int = mini(demand,int(t["inventory"]["basic"]))
+		var quality_count: int = mini(demand-regular,int(t["inventory"]["quality"]))
+		t["inventory"]["basic"] -= regular
+		t["inventory"]["quality"] -= quality_count
+		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24))
+		t["units_sold"] += regular+quality_count
+		t["sales_income"] += receipts
+		_effects({"money":receipts,"energy":-1,"stress":1,"enterprise_experience":1})
+		_ledger("Stall receipts",receipts)
+		message = "Sold %d goods bundles for NC %d. Unsold stock remains at risk." % [regular+quality_count,receipts]
+	elif op == "join_coop":
+		t["cooperative_until"] = int(s["week"])+12
+		s["flags"]["street_cooperative"] = true
+		_effects({"network":1,"enterprise_experience":1})
+		message = "You joined a buying circle; members now expect solidarity as well as savings."
+	elif op == "source":
+		t["press"]["raw"] += 1
+		s["flags"]["street_collected"] = true
+		_effects({"press_experience":1})
+		message = "You gathered one account. It remains unverified."
+	elif op == "verify":
+		t["press"]["raw"] -= 1
+		t["press"]["verified"] += 1
+		s["flags"]["street_verified"] = true
+		_effects({"press_experience":1})
+		message = "You checked testimony against another source and a public record."
+	elif op == "publish_verified":
+		t["press"]["verified"] -= 1
+		t["press"]["publications"] += 1
+		s["flags"]["street_report_issued"] = true
+		_effects({"press_experience":1,"network":1,"stress":1})
+		_world_effect({"civic_pressure":2,"press_freedom":1})
+		message = "The verified report enters the public record. No court has ruled on wrongdoing."
+	elif op == "publish_early":
+		t["press"]["raw"] -= 1
+		t["press"]["publications"] += 1
+		_effects({"press_experience":1,"stress":3})
+		if _roll() < 0.45:
+			_effects({"money":75})
+			_ledger("Publication fee",75)
+			_world_effect({"civic_pressure":3})
+			message = "The unverified claim was later supported; its publicity still exposed a family."
+		else:
+			t["press"]["corrections_due"] += 1
+			s["flags"]["street_published_error"] = true
+			_effects({"trust":-2})
+			_world_effect({"public_confidence":-2,"press_freedom":-1})
+			message = "A published allegation was inaccurate; an innocent contractor lost work."
+	elif op == "correct":
+		t["press"]["corrections_due"] -= 1
+		t["press"]["corrections"] += 1
+		s["flags"]["street_corrected"] = true
+		_effects({"trust":1,"press_experience":1})
+		message = "A correction is published, although the harm cannot be fully undone."
+	elif op == "canvass":
+		var gained := 2+int(floor(_roll()*5.0))+int(maxi(0,int(s["stats"]["network"]))/6)
+		t["civic"]["supporters"] += gained
+		s["flags"]["street_canvassed"] = true
+		_effects({"civic_experience":1,"energy":-1,"stress":1})
+		message = "%d residents support your petition; others do not agree." % gained
+	elif op == "petition":
+		t["civic"]["supporters"] -= 12
+		t["civic"]["petitions"] += 1
+		t["civic"]["pending"].append({"id":t["civic"]["petitions"],"due":int(s["week"])+8,"backing":12+int(s["stats"]["civic_experience"])})
+		s["flags"]["street_petition_filed"] = true
+		_effects({"civic_experience":1,"stress":2})
+		message = "You filed twelve signatures for a hearing. No reply is assured."
+	_street_record(op,message)
+	save_game()
+	return message
+
+func _process_street() -> void:
+	var t: Dictionary = s["street"]
+	if int(s["week"])%4 == 0 and int(t["inventory"]["basic"]) > 0:
+		var lost := int(floor(float(t["inventory"]["basic"])*0.12))
+		t["inventory"]["basic"] -= lost
+		if lost > 0: _street_record("waste","%d everyday bundles deteriorated without sale." % lost)
+	var waiting: Array = []
+	for item in t["civic"]["pending"]:
+		if int(item["due"]) > int(s["week"]):
+			waiting.append(item)
+			continue
+		var chance := clampf(0.22+float(item["backing"])*0.012+float(s["economy"]["corridor_integrity"])*0.003,0.12,0.72)
+		var granted := _roll() < chance
+		t["civic"]["responses"].push_front({"id":item["id"],"week":s["week"],"granted":granted})
+		if granted:
+			_world_effect({"corridor_integrity":2,"civic_pressure":1})
+			s["flags"]["street_petition_heard"] = true
+			_street_record("petition_response","Council grants a hearing, but not necessarily a different route.")
+		else:
+			_world_effect({"civic_pressure":2})
+			s["flags"]["street_petition_refused"] = true
+			_street_record("petition_response","Council declines the petition. Residents disagree about continuing the campaign.")
+	t["civic"]["pending"] = waiting
+
+
 func end_week() -> String:
 	if not is_alive():
 		return "This life has ended."
@@ -713,6 +879,7 @@ func end_week() -> String:
 	_process_npcs()
 	_process_character_arcs()
 	_process_harbor()
+	_process_street()
 	if int(s["week"]) % 4 == 0:
 		if int(s["counters"]["weeks_with_family"]) == 0:
 			_effects({"family":-1})
@@ -786,6 +953,8 @@ func _complete_life(cause: String) -> void:
 		voices.append({"speaker":"The city archive", "text":"The harbor became part of national history. Accounts of its consequences differ."})
 	if not s["finance"]["businesses"].is_empty():
 		voices.append({"speaker":"A business register", "text":"The business you left behind still has workers, customers, and creditors."})
+	if not s["street"]["history"].is_empty():
+		voices.append({"speaker":"The Old Market register", "text":"Your market sales, reporting and petitions remain in the public and private record. Not everyone agrees on their value."})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"]}

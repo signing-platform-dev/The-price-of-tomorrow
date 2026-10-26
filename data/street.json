@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "canon_status": "PROVISIONAL: original fictional environment, no claim of exact Ghanaian representation",
+  "place": "Old Market / Mavira",
+  "hotspots": [
+    {
+      "id": "stall",
+      "label": "STALL LANE",
+      "story": "Awnings shelter wholesalers, apprentices and family enterprises. A busy street is also a ledger of obligations.",
+      "career": "market",
+      "district": "market"
+    },
+    {
+      "id": "depot",
+      "label": "TRANSPORT COURT",
+      "story": "Mini-buses and delivery vans work around a blocked corridor. Traders, riders and transport workers disagree about the best route.",
+      "career": "civic",
+      "district": "civic"
+    },
+    {
+      "id": "notice",
+      "label": "PUBLIC NOTICEBOARD",
+      "story": "A tender notice, a relocation map, and a contested newspaper column share the same wall.",
+      "career": "press",
+      "district": "press"
+    },
+    {
+      "id": "cooperative",
+      "label": "BUYING CIRCLE",
+      "story": "A small cooperative lends members bargaining power without erasing all of their competing interests.",
+      "career": "market",
+      "district": "market"
+    }
+  ],
+  "art_notes": "Original procedural SVG illustration; reference studied: general canopy and street-scale features of Accra Makola, not a replica, no borrowed images or brands.",
+  "reference_urls": [
+    "https://nyujournalismprojects.org/africadispatch/2019/06/makola-market-the-commodification-of-a-daily-workplace/",
+    "https://kenney.nl/support"
+  ]
+}

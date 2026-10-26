@@ -1,10 +1,10 @@
 {
   "name": "the-price-of-tomorrow",
   "private": true,
-  "version": "0.5.0",
-  "description": "Four-act branching life chronicle, NPC public timelines, and finite-life legacy",
+  "version": "0.5.1",
+  "description": "Stage 5B original market street, street-level careers, verified reporting and civic hearings",
   "scripts": {
-    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs && node tests/test_chronicle.mjs",
+    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs && node tests/test_chronicle.mjs && node tests/test_street.mjs",
     "build:preview": "node tools/build_preview.mjs",
     "serve": "python3 -m http.server 8765"
   }

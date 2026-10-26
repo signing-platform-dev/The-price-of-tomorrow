@@ -9,3 +9,6 @@
 **Character art.** Portraits should feel like thoughtful literary illustrations with independent expressions and aging variants, not stereotypes, stock photographs or portraits of real politicians. Avoid costly facial mocap and unrestricted generative dialogue.
 
 **Next acceptance criteria.** One coherent district that passes authenticity review by readers familiar with the inspiring locations; at least two performance-tested Android devices; native Godot 4.7.2 parser and runtime pass; clear readability at 390px mobile width; adequate contrast and low-motion preference support.
+
+## Stage 5B execution
+One deliberately limited illustrated urban-market district was created from original vector shapes, not an entire asset-heavy open world. It includes accessible hotspots (stall lane, buying circle, public notices, transport court), a fictional market streetscape and gameplay focus linked to each. The native Godot city also now includes procedural stall roofs, counters and a small delivery/transit van. It is **still art direction and a visual blockout**; the final city needs artistic revision and contextual authenticity review. Do not confuse dramatic atmosphere with field-verified cultural accuracy.

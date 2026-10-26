@@ -81,3 +81,14 @@ New districts, new career sectors, more language support and narrative depth. Mu
 - [ ] 8–12 hours of editorially reviewed story, true alternative life outcomes, full cast and all planned career ladders.
 - [ ] Finalized country lore approved by the novelist; culturally verified art for one complete hub.
 - [ ] Godot headless and graphical acceptance, Android and PC exports, playtesting and performance measurements.
+
+
+## Stage 5B status (October 26, 2026): Implemented (0.5.1)
+- [x] Original interactive urban-market scene with four focus hotspots (browser) and Godot procedural street dressing.
+- [x] Real resource-management career loops: trader stock/sale, verification-based journalism and delayed civic petitions.
+- [x] Eight conditional 3-choice scenes tied to livelihood decisions and long-tail consequences.
+- [x] Persist street states in browser and native schema v6; no permanent career lock.
+- [x] Deterministic Node regression scenarios for cost and negative outcomes.
+- [ ] Native Godot 4.7.2 CI/parser acceptance for Stage 5B (run after GitHub upload).
+- [ ] Authenticity review, native Android profiling, human playtime tests, more emotional narrative reactivity, commercial assets and audio.
+- [ ] Comprehensive V1 narrative audit and feature completeness; **NOT finished**.

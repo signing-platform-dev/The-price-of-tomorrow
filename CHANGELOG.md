@@ -1,3 +1,15 @@
+# Stage 5B / 0.5.1 — The Street Has a Cost
+
+- Original illustrated clickable Old Market with four linked gameplay hotspots (all authored SVG; no licensed photos).
+- Native Godot procedural urban stalls, canopies, unbranded van, civil noticeboard.
+- Stock procurement, sales under price/demand uncertainty, temporary trader-cooperative membership, spoilage.
+- Verification-based journalism: sources, corroboration, publication, misreporting consequences and costly corrections.
+- Civic organizing: support signatures, hearing petitions and decisions arriving eight weeks later regardless of player attention.
+- Eight psychologically nuanced three-way scenes that link to players’ actual careers and late-life histories.
+- Stage 5B browser and native save schema v6, migration from earlier stages, additional independent legacy voice.
+- Twenty-four new automated street-regression checks; prior suites retained; CI JSON validation expanded.
+- Exact native Godot parser/run & Android QA pending fresh GitHub acceptance for this version.
+
 # Stage 4 / One Life 0.4 (2026-10-26)
 - Finite life with age, health, persistent mortality, bounded simulated time jumps, milestone reflections and permanent ending.
 - Posthumous legacy from conflicting viewpoints; no morality meter or fixed worth score.
@@ -36,6 +48,6 @@
 ## 0.5.0 — Stage 5A: authored four-act Life Chronicle (2026-10-26)
 - Added 27 original choice-driven later-life scenes, 32 changing public NPC biographies, three characters and 12 long-tail consequences.
 - Added an accessible Life Chronicle route with age windows, recorded decisions and late-life legacy evidence.
-- Added schema v5 migrations and native Godot reading of expanded content (official Godot 4.7.2 headless import and 20-frame startup CI passed; on-device playability not established).
+- Added schema v5 migrations and native Godot reading of expanded content (engine runtime still pending).
 - Preserved Harbor File and the no-fixed-career, no-morality-score, finite-life contract.
 - Enhanced graphic editorial hierarchy via local CSS; curated free assets remain a later production task.
