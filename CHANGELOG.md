@@ -1,3 +1,13 @@
+# 3D Stage 5 — Connected Civic and Learning Hubs (October 26, 2026)
+
+- New original native 3D Civic Square and Learning Centre neighborhood scenes, each with two physical public interiors, furnished walkable rooms and scheduled canonical visitors.
+- Added proximity-gated shared transport between Old Market, Civic Square and Learning Centre. Fare, connected routes, weekly time and unfinished conversations are checked by original LifeState. No free district teleport.
+- Civic registry offers real canvassing/signature acquisition and delayed council petitions. Municipal supervisor supports actual qualified civic-job applications and paid work.
+- Learning Centre registrar offers real tuition-backed classes. Accounts supervisor supports real qualified clerk applications and wages.
+- Per-hub player indoor/outdoor position, camera and local shift now persist separately; older Stage-1 market-only save records remain supported.
+- New native Godot 4.7.2 end-to-end regression test verifies entrances, staff, stories, fare denial and payment, classroom expenditures, jobs, work income and data persistence.
+- Three districts are physically explorable; remaining districts, vehicles, quality artwork, rigged NPCs and recorded audio remain future work.
+
 # 3D Stage 4 — Market Navigation and Consequences (October 26, 2026)
 
 - A procedural Godot NavigationRegion3D excludes shopfronts, market stalls, shelter, benches and planters; characters now use genuine navigation paths rather than decorative pacing.

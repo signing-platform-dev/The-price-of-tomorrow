@@ -54,3 +54,10 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/market_actors.gd`: existing original primitive NPC proxies with programmed waypoints. No imported models, audio or animation libraries.
 - `godot/scripts/life_state.gd`: original fictional social/economic event rules for the established NPC cast; fictional market, not a verified Ghanaian streetscape.
 - Artistic, technical and cultural review remain prerequisites to a commercial visual release.
+
+## 3D Stage 5 — original civic and academic 3D kits (October 26, 2026)
+
+- `godot/scripts/district_kit.gd`: original low-poly civic/learning building facades, signs, modeled walkable interiors, seating, planters and courtyard details generated from Godot primitive meshes. No external building models, photos, named brands, trademarks or font binaries included.
+- `godot/scripts/district_navigation.gd`: handwritten generic Godot navmesh obstacle-exclusion rules; no imported map files.
+- `godot/scripts/district_actors.gd`: original placeholder service character meshes via inherited Godot mesh generators, plus references to the game's original fictional cast. No external voice recordings, copyrighted character designs or third-party licensed rigging included.
+- These civic/education hubs are **fictional visual interpretations**, not culturally verified architectural replicas. Production art and culturally grounded references still need independent rights verification and visual review.
