@@ -1,0 +1,1 @@
+{"name":"the-price-of-tomorrow","private":true,"version":"0.1.0","description":"Narrative economics/life simulation foundation","scripts":{"test":"node tests/test_engine.mjs","serve":"python3 -m http.server 8765"}}
