@@ -1,5 +1,14 @@
 # Development changelog
 
+## 0.3.0 — Stage 3 / The Harbor File (October 26, 2026)
+
+- Authored and integrated 28 new interconnected political drama scenes with conditional pathways and meaningful costs; existing Stage-1 story events retained.
+- Implemented five-chapter Harbor dossier, eight evidence exhibits with access limits, council outcome simulation and case-memory log.
+- Added NPC reactions, delayed repercussions and nation-level resolution at Week 77, including an outcome when the player ignores the crisis.
+- Improved decision UX: leave without deciding, no zero-time or insufficient-money softlocks, return to pending scenes.
+- Updated Stage 1/2 save migration to schema 3, browser and Godot native source adapters, automated checks and standalone offline preview.
+- Verified 41 Node tests, JavaScript syntax and offline HTML build; native Godot runtime and Android export remain untested.
+
 ## 0.2.0 — Stage 2 / Living Society (October 26, 2026)
 
 - Added data-driven jobs with application eligibility, rejection/cooldown and shift-based compensation.
