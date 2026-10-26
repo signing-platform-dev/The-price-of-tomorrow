@@ -41,3 +41,9 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/market_kit.gd`: original procedurally authored Godot primitive meshes for three public offices with physically walkable interiors, a residential facade, street furniture, colored signs, doors, windows and furnishings. Generated from Godot built-in geometries; **no** downloaded textures, models, photographs, branded signs, fonts or recorded sounds.
 - Country-specific architecture is a fictional stylization, **not** a claim of accurate Ghanaian or Togolese design. Professional environmental art and paid/local cultural review are separately required before commercial claims.
 - No license receipts for external art were needed because none was imported. Third-party packs remain research candidates, not incorporated assets.
+
+## 3D Stage 3 — original procedural actor proxies (October 26, 2026)
+
+- `godot/scripts/market_actors.gd` draws simple original humanoid visual stand-ins from built-in Godot CapsuleMesh, BoxMesh, SphereMesh and Label3D. No downloaded third-party art, real-person likenesses, voice clips, brand marks, photos or commercial character packs were included.
+- Story-NPC names come from the game's existing original `data/world.json`, and public location schedules from `data/simulation.json`.
+- Replacing actor proxies with production-quality licensed meshes, animated rigs, diverse original clothing and authentic local environments requires a separate licensing and cultural review process.

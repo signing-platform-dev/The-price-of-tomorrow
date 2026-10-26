@@ -39,3 +39,6 @@ jobs:
 
       - name: 3D Stage 2 market entrances, walkable interiors, and save restoration
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_market_interiors_smoke.gd
+
+      - name: 3D Stage 3 living people, real wages, stock, NPC memory and weekly routes
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_living_market_smoke.gd

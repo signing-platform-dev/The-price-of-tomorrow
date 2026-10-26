@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 2: traversable Old Market plus three walkable public interiors.
+## 3D Stage 3: market people, real transactions and lived economics in 3D.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -9,6 +9,12 @@ const GRAVITY := 22.0
 
 var life: LifeState
 var kit: MarketKit
+var market_people: MarketActors
+var dialogue: PanelContainer
+var dialogue_body: VBoxContainer
+var resource_line: Label
+var outcome_line: Label
+var selected_actor: Dictionary = {}
 var current_space := "outdoor"
 var outside_position := Vector3(0, 0.2, 4.7)
 var space_title: Label
@@ -29,6 +35,10 @@ func _ready() -> void:
 		return
 	_create_environment()
 	_create_market()
+	market_people = MarketActors.new()
+	market_people.name = "MarketPeople"
+	add_child(market_people)
+	market_people.refresh(life)
 	_create_explorer()
 	_create_camera()
 	_create_hud()
@@ -296,6 +306,12 @@ func _create_hud() -> void:
 	detail.add_theme_color_override("font_color", Color.WHITE)
 	detail.text = "WASD / stick: move   •   Shift / L3: run   •   Q/R / shoulders: orbit   •   Wheel: zoom   •   E / A: enter/interact"
 	canvas.add_child(detail)
+	resource_line = Label.new()
+	resource_line.position = Vector2(26, 87)
+	resource_line.add_theme_font_size_override("font_size", 16)
+	resource_line.add_theme_color_override("font_color", Color("#fff0d4"))
+	canvas.add_child(resource_line)
+	_refresh_resource_line()
 	var exit_button := Button.new()
 	exit_button.text = "Back to life dashboard  [Esc / B]"
 	exit_button.anchor_left = 1.0
@@ -306,6 +322,16 @@ func _create_hud() -> void:
 	exit_button.offset_bottom = 69
 	exit_button.pressed.connect(_leave_world)
 	canvas.add_child(exit_button)
+	var week_button := Button.new()
+	week_button.text = "Next week: household costs and NPC changes"
+	week_button.anchor_left = 1.0
+	week_button.anchor_right = 1.0
+	week_button.offset_left = -380
+	week_button.offset_right = -21
+	week_button.offset_top = 78
+	week_button.offset_bottom = 119
+	week_button.pressed.connect(_advance_week)
+	canvas.add_child(week_button)
 	var panel := PanelContainer.new()
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
@@ -328,9 +354,26 @@ func _create_hud() -> void:
 	interact_button.custom_minimum_size = Vector2(175, 52)
 	interact_button.pressed.connect(_activate_closest)
 	row.add_child(interact_button)
+	outcome_line = Label.new()
+	outcome_line.anchor_top = 1.0
+	outcome_line.anchor_bottom = 1.0
+	outcome_line.anchor_left = 0.09
+	outcome_line.anchor_right = 0.91
+	outcome_line.offset_top = -146
+	outcome_line.offset_bottom = -112
+	outcome_line.add_theme_color_override("font_color", Color("#fff0d4"))
+	outcome_line.add_theme_font_size_override("font_size", 17)
+	outcome_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outcome_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	canvas.add_child(outcome_line)
+	_create_actor_dialogue(canvas)
 
 func _physics_process(delta: float) -> void:
 	if explorer == null:
+		return
+	if dialogue != null and dialogue.visible:
+		if Input.is_action_just_pressed("tpt_exit"):
+			_close_actor_dialogue()
 		return
 	var axes := Input.get_vector("tpt_left", "tpt_right", "tpt_forward", "tpt_back")
 	var travel_direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, camera_pivot.rotation.y)
@@ -355,6 +398,8 @@ func _physics_process(delta: float) -> void:
 	_update_proximity()
 
 func _process(delta: float) -> void:
+	if market_people != null and explorer != null and life != null and life.is_alive():
+		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
 		camera_pivot.position = camera_pivot.position.lerp(
 				explorer.position + Vector3(0, 0.45, 0), minf(1.0, delta * 7.0))
@@ -374,7 +419,10 @@ func _update_proximity() -> void:
 	var previous_label: String = str(closest.get("label", ""))
 	closest = {}
 	var nearest := 2.6
-	for marker in hotspots:
+	var candidates: Array[Dictionary] = hotspots.duplicate()
+	if market_people != null:
+		candidates.append_array(market_people.visible_contacts(current_space))
+	for marker in candidates:
 		if str(marker.get("space", "outdoor")) != current_space:
 			continue
 		var p: Vector3 = marker["position"]
@@ -394,7 +442,9 @@ func _activate_closest() -> void:
 	if closest.is_empty():
 		return
 	var kind: String = str(closest.get("kind", "activity"))
-	if kind == "enter":
+	if kind == "actor":
+		_open_actor_dialogue(closest)
+	elif kind == "enter":
 		enter_room(str(closest["destination"]))
 	elif kind == "exit":
 		leave_room()
@@ -462,6 +512,7 @@ func _go_to_panel(tab: String) -> void:
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
+	_close_actor_dialogue()
 	_save_exploration(return_tab)
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
@@ -472,3 +523,179 @@ func interior_count() -> int:
 	if kit == null:
 		return 0
 	return kit.interiors.size()
+
+
+func _create_actor_dialogue(canvas: Control) -> void:
+	dialogue = PanelContainer.new()
+	dialogue.name = "WorldConversation"
+	dialogue.anchor_left = 0.22
+	dialogue.anchor_right = 0.78
+	dialogue.anchor_top = 0.17
+	dialogue.anchor_bottom = 0.78
+	dialogue.offset_left = 0
+	dialogue.offset_right = 0
+	dialogue.offset_top = 0
+	dialogue.offset_bottom = 0
+	dialogue.visible = false
+	canvas.add_child(dialogue)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dialogue.add_child(scroll)
+	dialogue_body = VBoxContainer.new()
+	dialogue_body.custom_minimum_size = Vector2(470,0)
+	dialogue_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dialogue_body.add_theme_constant_override("separation", 9)
+	scroll.add_child(dialogue_body)
+
+func _dialogue_label(body: String, heading: bool = false) -> void:
+	var label := Label.new()
+	label.text = body
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 22 if heading else 15)
+	label.add_theme_color_override("font_color", Color("#f2e4c6"))
+	dialogue_body.add_child(label)
+
+func _dialogue_button(body: String, action: String, disabled: bool = false) -> void:
+	var button := Button.new()
+	button.text = body
+	button.custom_minimum_size = Vector2(0, 43)
+	button.disabled = disabled
+	button.pressed.connect(_choose_actor_action.bind(action))
+	dialogue_body.add_child(button)
+
+func _open_actor_dialogue(actor: Dictionary) -> void:
+	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
+		return
+	selected_actor = actor.duplicate()
+	dialogue.visible = true
+	_render_actor_dialogue()
+
+func _close_actor_dialogue() -> void:
+	selected_actor = {}
+	if dialogue != null:
+		dialogue.visible = false
+
+func _render_actor_dialogue() -> void:
+	if dialogue == null or not dialogue.visible:
+		return
+	for control in dialogue_body.get_children():
+		dialogue_body.remove_child(control)
+		control.queue_free()
+	_dialogue_label(str(selected_actor.get("name","Market contact")), true)
+	_dialogue_label(str(selected_actor.get("role","")) + " — interaction occurs in this physical location.")
+	var kind: String = str(selected_actor.get("actor_kind",""))
+	var actions: Array[String] = []
+	if kind == "trade":
+		actions = ["buy_basic","sell"] if str(selected_actor.get("id","")) == "vendor" else ["buy_quality","sell","join_coop"]
+		_dialogue_label("Inventory: %d basic / %d quality. NC %d in cash. Your available time: %d." % [
+			int(life.s["street"]["inventory"]["basic"]),
+			int(life.s["street"]["inventory"]["quality"]),
+			int(life.s["stats"]["money"]), int(life.s["focus"])])
+	elif kind == "work":
+		actions = ["apply_market_job","take_market_shift"]
+		_dialogue_label("Current job: " + str(life.s["finance"].get("job_id","none")) +
+			". Employment and wages use the existing economy. An application may be rejected.")
+	elif kind == "person":
+		actions = ["listen","request","challenge"]
+		var id: String = str(selected_actor.get("npc_id",""))
+		_dialogue_label("Relationship: %d. Conversations cost one time unit and may change trust." %
+			int(life.s["relations"].get(id,0)))
+		_dialogue_label("People may refuse favors, remember conversations, or be elsewhere next week.")
+	else:
+		_dialogue_label("No service is available from this contact.")
+	for action in actions:
+		var label_text := _action_display(action)
+		var reason := ""
+		if ["buy_basic","buy_quality","sell","join_coop"].has(action):
+			reason = life.street_availability(action)
+		elif action == "take_market_shift":
+			if str(life.s["finance"].get("job_id","")) != "market_assistant":
+				reason = "Not employed as a market assistant."
+		elif kind == "person":
+			var npc_id := str(selected_actor.get("npc_id",""))
+			if int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
+				reason = "You already spoke this week."
+			elif int(life.s["focus"]) < 1:
+				reason = "No time remaining this week."
+		_dialogue_button(label_text + (" — " + reason if reason != "" else ""),action,reason != "")
+	var close := Button.new()
+	close.text = "Finish conversation / return to walking"
+	close.custom_minimum_size = Vector2(0, 42)
+	close.pressed.connect(_close_actor_dialogue)
+	dialogue_body.add_child(close)
+
+func _action_display(action: String) -> String:
+	var captions := {
+		"buy_basic":"Purchase 8 basic stock bundles (NC 180 base)",
+		"buy_quality":"Purchase 8 quality bundles (NC 270 base)",
+		"sell":"Offer inventory for sale (demand and price vary)",
+		"join_coop":"Join cooperative (NC 95 base, 2 time)",
+		"apply_market_job":"Apply for paid market assistant job (1 time)",
+		"take_market_shift":"Work a paid shift (2 time + energy)",
+		"listen":"Listen and learn (1 time)",
+		"request":"Request an introduction (1 time, network required)",
+		"challenge":"Challenge the person's account (1 time)"
+	}
+	return str(captions.get(action,action))
+
+func _choose_actor_action(action: String) -> void:
+	var message: String = perform_world_action(action)
+	if outcome_line != null:
+		outcome_line.text = message
+	_refresh_resource_line()
+	if dialogue != null and dialogue.visible:
+		_render_actor_dialogue()
+
+func perform_world_action(action: String) -> String:
+	# Must be in an opened *physical* dialogue near this particular actor.
+	if life == null or not life.is_alive() or selected_actor.is_empty() or 			dialogue == null or not dialogue.visible:
+		return "You must approach a real character before interacting."
+	if str(selected_actor.get("space","outdoor")) != current_space:
+		return "That person is not here."
+	var target: Vector3 = selected_actor.get("position", Vector3.ZERO)
+	if Vector2(explorer.position.x, explorer.position.z).distance_to(Vector2(target.x,target.z)) > 2.8:
+		return "Move closer to the person before interacting."
+	var kind: String = str(selected_actor.get("actor_kind",""))
+	var actor_id: String = str(selected_actor.get("id",""))
+	var response := "This option is not offered by this contact."
+	if kind == "trade" and ((actor_id == "vendor" and ["buy_basic","sell"].has(action)) or 			(actor_id == "cooperative_clerk" and ["buy_quality","sell","join_coop"].has(action))):
+		response = life.street_action(action)
+	elif kind == "work" and actor_id == "supervisor":
+		if action == "apply_market_job":
+			response = life.apply_job("market_assistant")
+		elif action == "take_market_shift":
+			if str(life.s["finance"].get("job_id","")) == "market_assistant":
+				response = life.work_shift()
+			else:
+				response = "You have not been hired as a market assistant."
+	elif kind == "person" and ["listen","request","challenge"].has(action):
+		var npc_id: String = str(selected_actor.get("npc_id",""))
+		if market_people != null and market_people.npc_visible(npc_id) and 				str(life.s["npcs"].get(npc_id,{}).get("district","")) == "market":
+			response = life.talk_to_npc(npc_id,action)
+		else:
+			response = "This person has left the market."
+	return response
+
+func _refresh_resource_line() -> void:
+	if resource_line == null or life == null:
+		return
+	resource_line.text = "Week %d  •  NC %d  •  Time %d  •  Energy %d  •  Debt NC %d" % [
+		int(life.s["week"]), int(life.s["stats"]["money"]), int(life.s["focus"]),
+		int(life.s["stats"]["energy"]), int(life.s["stats"]["debt"])]
+
+func _advance_week() -> void:
+	if life == null or not life.is_alive():
+		return
+	_close_actor_dialogue()
+	var message: String = life.end_week()
+	if outcome_line != null:
+		outcome_line.text = message
+	_refresh_resource_line()
+	if not life.is_alive():
+		_leave_world()
+		return
+	market_people.refresh(life)
+	_update_proximity()
+
+func actor_count() -> int:
+	return market_people.actors.size() if market_people != null else 0
