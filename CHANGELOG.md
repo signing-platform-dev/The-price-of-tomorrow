@@ -1,3 +1,11 @@
+# 3D Stage 3 — Living Market (October 26, 2026)
+
+- Low-poly canonical NPC roster tied to LifeState week-level agendas; trader, cooperative clerk and market shift supervisor service actors.
+- In-world spatial conversations (keyboard/controller and clickable UI) perform real stock buying/sales, job applications, paid shifts and weekly NPC relationship actions; transactional results persist in the original save.
+- Next-week control applies original household and business expenses, NPC travel and socioeconomic consequences, then refreshes the local character roster.
+- Native Godot e2e checks validate proximity gates, role restrictions, debited stock/cash/time, uncertain sales, wages, memories, weekly attendance, and restore after reload.
+- Intentional boundaries: character models and motion remain low-poly placeholders, no recorded voices or animated rig, no citywide pedestrian navigation or daily job AI; browser still 2D.
+
 # 3D Stage 2 — The Market Has Doors (2026-10-26)
 
 - Added reusable original `MarketKit` for four fully modeled street facades, three functional public doors and three detached isometric-friendly indoor scenes with walls, floors, furniture, lights, signs, shelves and counters.

@@ -111,7 +111,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 
 **3D Stage 2 (implemented source; native QA gate pending):** modular procedural market dressing, physical building collision and doors, three walkable interiors, proximity-driven scene transitions and persisted room state. See docs/3D_STAGE_2_HANDOFF.md. Professional exterior/interior art, navigation polish, lighting/occlusion and human visual playtesting remain open.
 
-**3D Stage 3:** physical world interactions with merchants, NPC schedules and action flows that mutate the real life-state simulation.
+**3D Stage 3 (implemented; native CI accepted):** physically approachable market sellers, clerk, employer and week-scheduled named NPCs; actual `LifeState` purchase/sale/stock, wage application/shifts, conversations, social memory, household cost and weekly routes; persistence and regression tests. See `docs/3D_STAGE_3_HANDOFF.md`. Local NPC pacing is cosmetic, not autonomous AI; next: real navigational schedules and richer world simulation.
 
 **3D Stages 4–5:** richer NPC movement and occupation, linked economic/social/political lives, multi-district exploration.
 
