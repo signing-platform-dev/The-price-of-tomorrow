@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LifeState
 
-# Native Godot Stage 3 living-society + Harbor File simulation. Shared JSON rules with browser.
+# Native Godot Stage 4 finite-life, Harbor File and living-society simulation. Shared JSON rules with browser.
 # Exact random streams differ where the interfaces trigger different actions;
 # seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
@@ -10,6 +10,7 @@ var events: Dictionary = {}
 var actions: Dictionary = {}
 var config: Dictionary = {}
 var harbor: Dictionary = {}
+var lifetime: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
@@ -18,6 +19,7 @@ func _init() -> void:
 	actions = _read("res://data/actions.json")
 	config = _read("res://data/simulation.json")
 	harbor = _read("res://data/harbor.json")
+	lifetime = _read("res://data/lifetime.json")
 	if not load_game():
 		new_game("Amani", "working")
 
@@ -50,7 +52,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
 			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50)}
 	s = {
-		"schema_version": 3, "seed": 239012,
+		"schema_version": 4, "seed": 239012,
 		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
 		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
 		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
@@ -60,9 +62,10 @@ func new_game(player_name: String, background_id: String) -> void:
 		"flags": {}, "relations": relations, "npcs": npcs,
 		"economy": {"price_index": 1.0, "annual_inflation": 0.10, "phase": "steady", "corridor_integrity": 50,
 			"public_confidence": 50, "civic_pressure": 35, "press_freedom": 65, "weekly_household_cost": 125},
-		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": []},
+		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": [], "defaults":0, "last_default_week":0},
 		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
 		"story": {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}},
+		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
 	}
@@ -79,12 +82,18 @@ func load_game() -> bool:
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
+	if int(value.get("schema_version", -1)) == 4 and value.has("life") and value.has("finance") and value.has("story"):
+		s = value
+		return true
 	if int(value.get("schema_version", -1)) == 3 and value.has("finance") and value.has("npcs") and value.has("story"):
 		s = value
+		_migrate_lifetime()
+		save_game()
 		return true
 	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
 		s = value
-		s["schema_version"] = 3
+		s["schema_version"] = 4
+		_migrate_lifetime()
 		s["story"] = {"outcome":"", "choices":[], "chapter_announcements":[], "last_resolution":{}}
 		save_game()
 		return true
@@ -107,6 +116,13 @@ func load_game() -> bool:
 	save_game()
 	return true
 
+func _migrate_lifetime() -> void:
+	s["schema_version"] = 4
+	s["life"] = {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}}
+
+func is_alive() -> bool:
+	return bool(s.get("life", {}).get("alive", true))
+
 func location() -> Dictionary:
 	for district in world.get("districts", []):
 		if district["id"] == s.get("district", "home"):
@@ -114,6 +130,8 @@ func location() -> Dictionary:
 	return {}
 
 func travel(district_id: String) -> void:
+	if not is_alive():
+		return
 	for district in world.get("districts", []):
 		if district["id"] == district_id:
 			s["district"] = district_id
@@ -121,6 +139,8 @@ func travel(district_id: String) -> void:
 			return
 
 func available_actions() -> Array:
+	if not is_alive():
+		return []
 	var found: Array = []
 	for action in actions.get("actions", []):
 		if action.get("place", "") == s.get("district", "home"):
@@ -128,6 +148,8 @@ func available_actions() -> Array:
 	return found
 
 func available_events() -> Array:
+	if not is_alive():
+		return []
 	var found: Array = []
 	for evt in events.get("events", []):
 		if evt.get("location", "") != s.get("district", ""):
@@ -313,7 +335,7 @@ func event_choice(choice_id: String) -> String:
 	return "The choice is unavailable."
 
 func _can_act(cost: int) -> bool:
-	return s.get("active_event", "") == "" and int(s["focus"]) >= cost
+	return is_alive() and s.get("active_event", "") == "" and int(s["focus"]) >= cost
 
 func _life_phase(age: int) -> String:
 	if age < 30:
@@ -373,6 +395,11 @@ func work_shift() -> String:
 	wage_effect[str(job["skill"])] = 1
 	_effects(wage_effect)
 	_ledger(str(job["name"]) + " wages", wage)
+	if int(s["finance"].get("defaults", 0)) > 0 and int(s["stats"]["debt"]) > 0:
+		var garnished: int = mini(int(s["stats"]["money"]),mini(int(s["stats"]["debt"]),ceili(float(wage)*0.15)))
+		s["stats"]["money"] -= garnished
+		s["stats"]["debt"] -= garnished
+		_ledger("Post-default wage garnishment", -garnished)
 	s["counters"]["weeks_worked"] += 1
 	_remember("A work shift paid NC %d. Time was consumed." % wage, "career")
 	save_game()
@@ -433,6 +460,8 @@ func close_business(id: String) -> String:
 	return "Business closed; received NC %d." % recovered
 
 func credit_limit() -> int:
+	if int(s["finance"].get("defaults", 0)) > 0 and int(s["week"]) - int(s["finance"].get("last_default_week", 0)) < 260:
+		return 0
 	var st: Dictionary = s["stats"]
 	return maxi(0, 750 + 90 * int(st["education"]) + 80 * int(st["career_experience"]) + 50 * int(st["network"]) - int(st["debt"]))
 
@@ -602,6 +631,8 @@ func _process_harbor() -> void:
 	_remember(str(result["aftermath"]), "consequence")
 
 func end_week() -> String:
+	if not is_alive():
+		return "This life has ended."
 	if s.get("active_event", "") != "":
 		return "Resolve the current conversation first."
 	s["week"] += 1
@@ -615,7 +646,7 @@ func end_week() -> String:
 		s["economy"]["annual_inflation"] = clampf(float(s["economy"]["annual_inflation"]) + (0.025 if r < 0.24 else (-0.012 if r > 0.76 else 0.003)), 0.035, 0.24)
 		_remember("The economic outlook shifts. Businesses and household prices will respond.", "news")
 	s["economy"]["price_index"] *= pow(1.0 + float(s["economy"]["annual_inflation"]), 1.0 / 52.0)
-	var expenses := roundi(float(economic_config.get("living_cost", 125)) * float(s["economy"]["price_index"]))
+	var expenses := roundi((float(economic_config.get("living_cost", 125)) + float(lifetime.get("dependent_cost",18)) * float(s["life"]["bonds"]["dependents"])) * float(s["economy"]["price_index"]))
 	s["economy"]["weekly_household_cost"] = expenses
 	_effects({"money":-expenses,"energy":3,"stress":-1})
 	_ledger("Household expenses", -expenses)
@@ -623,6 +654,13 @@ func end_week() -> String:
 		var interest := maxi(1, ceili(float(s["stats"]["debt"]) * float(economic_config.get("debt_weekly_interest", 0.011))))
 		s["stats"]["debt"] += interest
 		_ledger("Interest charged", -interest)
+		if int(s["stats"]["debt"]) > 18000 and int(s["stats"]["money"]) < 100:
+			var outstanding: int = int(s["stats"]["debt"])
+			s["stats"]["debt"] = 4000
+			s["finance"]["defaults"] = int(s["finance"].get("defaults", 0)) + 1
+			s["finance"]["last_default_week"] = s["week"]
+			_effects({"stress":7,"trust":-2,"network":-1})
+			_remember("Insolvency restructured NC %d in obligations. Credit and wages remain restricted." % outstanding, "finance")
 	_business_week()
 	_process_consequences()
 	_process_npcs()
@@ -659,5 +697,123 @@ func end_week() -> String:
 	if int(s["stats"]["debt"]) >= 1000:
 		s["counters"]["high_debt_weeks"] += 1
 	_remember("Week %d begins. Household expenses: NC %d." % [s["week"], expenses], "finance")
+	_process_lifetime()
 	save_game()
 	return "Week %d begins. Household expenses: NC %d." % [s["week"], expenses]
+
+# Week-by-week life system. Not an actuarial model; probabilities are game-balancing values.
+func _process_lifetime() -> void:
+	var age: int = int(s["player"]["age"])
+	if int(s["week"]) > 1 and (int(s["week"]) - 1) % 52 == 0 and lifetime.get("reflective_ages", []).has(age):
+		if not s["life"]["milestones"].has(age):
+			s["life"]["milestones"].append(age)
+			_remember("Years have passed. Opportunities not pursued may never return.", "milestone")
+	var base_risk := 0.000003 if age < 45 else (0.000012 if age < 60 else (0.00009 if age < 70 else (0.0006 if age < 80 else (0.0022 if age < 90 else (0.009 if age < 100 else 0.028)))))
+	var health_factor := 1.0 + float(100 - clampi(int(s["stats"]["health"]), 0, 100)) / 90.0
+	var stress_factor := 1.0 + float(clampi(int(s["stats"]["stress"]), 0, 100)) / 175.0
+	var roll := _roll()
+	if int(s["stats"]["health"]) <= 0:
+		_complete_life("a severe health crisis")
+	elif age >= int(lifetime.get("max_age", 110)):
+		_complete_life("advanced age")
+	elif roll < minf(0.85, base_risk * health_factor * stress_factor):
+		_complete_life("an unexpected event" if age < 65 else ("a sudden illness" if age < 82 else "the final years of an ordinary life"))
+
+func _complete_life(cause: String) -> void:
+	if not is_alive():
+		return
+	s["life"]["alive"] = false
+	s["life"]["death"] = {"week":s["week"], "age":s["player"]["age"], "cause":cause}
+	s["active_event"] = ""
+	_remember("Your life ended. Others will remember different things about it.", "death")
+	var bond: Dictionary = s["life"]["bonds"]
+	var voices: Array = []
+	if str(bond["partner"]) != "":
+		voices.append({"speaker":"Someone who shared your home", "text":"The years of closeness and distance left an imperfect recollection."})
+	else:
+		voices.append({"speaker":"A family recollection", "text":"Those closest to you remember a different person from the one public records describe."})
+	if int(bond["dependents"]) > 0:
+		voices.append({"speaker":"A younger generation", "text":"You assumed responsibility for another future. You did not control it."})
+	if str(s["story"].get("outcome", "")) != "":
+		voices.append({"speaker":"The city archive", "text":"The harbor became part of national history. Accounts of its consequences differ."})
+	if not s["finance"]["businesses"].is_empty():
+		voices.append({"speaker":"A business register", "text":"The business you left behind still has workers, customers, and creditors."})
+	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
+	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
+		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"]}
+
+func family_choice(kind: String) -> String:
+	if not is_alive() or str(s["district"]) != "home":
+		return "You must be alive and at home to make this decision."
+	var bonds: Dictionary = s["life"]["bonds"]
+	var cost := 220 if kind == "guardian" else (145 if kind == "school" else 45)
+	var time := 2 if kind == "guardian" else 1
+	if not _can_act(time) or int(s["stats"]["money"]) < cost:
+		return "You do not have enough money or time."
+	if kind == "guardian" and (int(s["player"]["age"]) < 25 or int(bonds["dependents"]) >= 3):
+		return "Guardianship is not available in these circumstances."
+	if kind == "school" and int(bonds["dependents"]) == 0:
+		return "No dependent needs schooling."
+	if kind == "care" and int(bonds["dependents"]) == 0 and str(bonds["partner"]) == "":
+		return "There is nobody in your care."
+	if not ["guardian", "school", "care"].has(kind):
+		return "Unknown family choice."
+	s["focus"] -= time
+	_effects({"money":-cost, "energy":-1})
+	_ledger("Family: " + kind, -cost)
+	if kind == "guardian":
+		bonds["dependents"] += 1
+		_effects({"family":2,"stress":4})
+		_remember("You accepted responsibility for a younger relative.", "relationship")
+	elif kind == "school":
+		bonds["education_weeks"] += 1
+		_effects({"family":1})
+		_remember("You invested in another person's education.", "relationship")
+	else:
+		bonds["care_weeks"] += 1
+		_effects({"family":2,"stress":-3})
+		_remember("You made room for family at the cost of other opportunities.", "relationship")
+	save_game()
+	return "Your choice is part of this household's history."
+
+func commit_partner(id: String) -> String:
+	if not is_alive() or not lifetime.get("partnerable_ids", []).has(id):
+		return "That commitment is unavailable."
+	if int(s["player"]["age"]) < 23 or str(s["life"]["bonds"]["partner"]) != "" or int(s["relations"].get(id,0)) < 4 or not _can_act(2):
+		return "More trust, maturity, or free time is required."
+	if not s["npcs"].has(id) or s["npcs"][id]["district"] != s["district"]:
+		return "Visit the person first."
+	s["focus"] -= 2
+	s["life"]["bonds"]["partner"] = id
+	_effects({"stress":-3,"family":2})
+	_remember("A partnership began. The obligations are shared, as are the years.", "relationship")
+	save_game()
+	return "The partnership began."
+
+func end_partnership() -> String:
+	var id: String = str(s.get("life", {}).get("bonds", {}).get("partner", ""))
+	if id == "" or not _can_act(1):
+		return "That choice is unavailable."
+	s["focus"] -= 1
+	s["life"]["bonds"]["partner"] = ""
+	s["relations"][id] = clampi(int(s["relations"].get(id,0))-5,-20,20)
+	_effects({"stress":9,"family":-3})
+	_remember("Your partnership ended. The shared history remains.", "relationship")
+	save_game()
+	return "The partnership ended."
+
+func advance_weeks(weeks: int, work_routine: bool) -> String:
+	if not is_alive() or s.get("active_event", "") != "" or weeks < 1 or weeks > 52:
+		return "Cannot advance at this time."
+	var count := 0
+	for i in range(weeks):
+		if work_routine and str(s["finance"].get("job_id", "")) != "":
+			var job := _find_option(job_options(), str(s["finance"]["job_id"]))
+			if not job.is_empty() and str(s["district"]) == str(job["place"]) and _can_act(int(job["time"])) and int(s["stats"]["energy"]) >= int(job["energy"]):
+				work_shift()
+		end_week()
+		count += 1
+		if not is_alive() or not available_events().is_empty() or s["life"]["milestones"].has(int(s["player"]["age"])) and (int(s["week"])-1) % 52 == 0:
+			break
+	save_game()
+	return "%d weeks passed. Some choices may no longer be available." % count

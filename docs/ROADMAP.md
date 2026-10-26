@@ -66,3 +66,9 @@ New districts, new career sectors, more language support and narrative depth. Mu
 - Harbor File vertical slice implemented with conditional story routes, political documents, choice-specific time costs, NPC reactions and autonomous institutional resolution.
 - Browser engine test suite 41 passing checks. Preview assembled from common canonical data.
 - Remaining acceptance **before V1**: real Godot editor/runtime parse and interaction; narrative playtime measurement; mortality/legacy; expanded lifetime, careers, relationships and authored content; professional art and device testing.
+
+## Milestone confirmation — Stage 4 / 0.4 (2026-10-26)
+- Implemented playable finite-life state, deterministic age-related mortality, age reflections, explicit guardianship and bonds, family recurring costs, save migration and conflicting posthumous legacy.
+- Fast-forward executes individual weeks and respects unresolved local story scenes; optional paid work routine keeps opportunity cost.
+- Native Godot adapter and UI created but still require actual engine/editor runtime verification.
+- Stage 5 starts expanded late-life narrative arcs and art-direction; Stage 4 remains a mechanics milestone, not the complete 8–12-hour V1.
