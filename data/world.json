@@ -6,24 +6,146 @@
   "currency": "NC",
   "world_premise": "An ambitious port city, an announced transport corridor, and a new generation deciding what they will sacrifice to build a future.",
   "districts": [
-    {"id":"home","label":"Family Home","type":"residential","flavor":"A rented apartment above a pharmacy. Your family knows everyone, and everyone knows your business.","icon":"⌂"},
-    {"id":"market","label":"Old Market","type":"commercial","flavor":"Cramped storefronts, inventive traders, promises of profit, and invoices that may not get paid.","icon":"▦"},
-    {"id":"campus","label":"Learning Centre","type":"education","flavor":"Evening classes compete with the income you could earn today.","icon":"▤"},
-    {"id":"harbor","label":"Harbor Works","type":"industry","flavor":"The proposed corridor could employ thousands, reshape land values, and displace a neighborhood.","icon":"▥"},
-    {"id":"civic","label":"Civic Square","type":"government","flavor":"Petitions, party organizers, municipal notices, and public meetings share the same square.","icon":"◇"},
-    {"id":"press","label":"Newsroom","type":"media","flavor":"A tiny independent newspaper survives on subscriptions, late nights, and disputed evidence.","icon":"▣"}
+    {
+      "id": "home",
+      "label": "Family Home",
+      "type": "residential",
+      "flavor": "A rented apartment above a pharmacy. Your family knows everyone, and everyone knows your business.",
+      "icon": "⌂"
+    },
+    {
+      "id": "market",
+      "label": "Old Market",
+      "type": "commercial",
+      "flavor": "Cramped storefronts, inventive traders, promises of profit, and invoices that may not get paid.",
+      "icon": "▦"
+    },
+    {
+      "id": "campus",
+      "label": "Learning Centre",
+      "type": "education",
+      "flavor": "Evening classes compete with the income you could earn today.",
+      "icon": "▤"
+    },
+    {
+      "id": "harbor",
+      "label": "Harbor Works",
+      "type": "industry",
+      "flavor": "The proposed corridor could employ thousands, reshape land values, and displace a neighborhood.",
+      "icon": "▥"
+    },
+    {
+      "id": "civic",
+      "label": "Civic Square",
+      "type": "government",
+      "flavor": "Petitions, party organizers, municipal notices, and public meetings share the same square.",
+      "icon": "◇"
+    },
+    {
+      "id": "press",
+      "label": "Newsroom",
+      "type": "media",
+      "flavor": "A tiny independent newspaper survives on subscriptions, late nights, and disputed evidence.",
+      "icon": "▣"
+    }
   ],
   "backgrounds": [
-    {"id":"working","label":"A Worker’s Household","description":"Your family has lived carefully, but never had much of a cushion. You know the price of missing one payment.","money":750,"education":0,"network":1,"trust":2,"family":3},
-    {"id":"trade","label":"A Trader’s Household","description":"You grew up around ledgers, bargaining, and the knowledge that today's good week may not repeat.","money":1300,"education":0,"network":2,"trust":1,"family":2},
-    {"id":"civil","label":"A Civil Servant’s Household","description":"You learned institutional language at the dinner table, but favors are never entirely free.","money":900,"education":1,"network":3,"trust":1,"family":2}
+    {
+      "id": "working",
+      "label": "A Worker’s Household",
+      "description": "Your family has lived carefully, but never had much of a cushion. You know the price of missing one payment.",
+      "money": 750,
+      "education": 0,
+      "network": 1,
+      "trust": 2,
+      "family": 3
+    },
+    {
+      "id": "trade",
+      "label": "A Trader’s Household",
+      "description": "You grew up around ledgers, bargaining, and the knowledge that today's good week may not repeat.",
+      "money": 1300,
+      "education": 0,
+      "network": 2,
+      "trust": 1,
+      "family": 2
+    },
+    {
+      "id": "civil",
+      "label": "A Civil Servant’s Household",
+      "description": "You learned institutional language at the dinner table, but favors are never entirely free.",
+      "money": 900,
+      "education": 1,
+      "network": 3,
+      "trust": 1,
+      "family": 2
+    }
   ],
   "cast": [
-    {"id":"ama","name":"Ama Belaro","role":"Reporter","stance":"A careful investigator who sometimes mistakes certainty for courage.","portrait":"AB","starting_relationship":0},
-    {"id":"daniel","name":"Daniel Orsu","role":"Deputy Minister","stance":"A gifted reformer who believes political survival is itself a public duty.","portrait":"DO","starting_relationship":0},
-    {"id":"nia","name":"Nia Kebre","role":"Contractor","stance":"An exacting employer who is generous to individuals and ruthless with competitors.","portrait":"NK","starting_relationship":0},
-    {"id":"samuel","name":"Samuel Dera","role":"Teacher","stance":"A principled man whose resentment threatens to consume the very ideals he prizes.","portrait":"SD","starting_relationship":0},
-    {"id":"mira","name":"Mira Tesso","role":"Family member","stance":"Practical, loving, and tired of being asked to believe that patience always pays.","portrait":"MT","starting_relationship":2}
+    {
+      "id": "ama",
+      "name": "Ama Belaro",
+      "role": "Reporter",
+      "stance": "A careful investigator who sometimes mistakes certainty for courage.",
+      "portrait": "AB",
+      "starting_relationship": 0
+    },
+    {
+      "id": "daniel",
+      "name": "Daniel Orsu",
+      "role": "Deputy Minister",
+      "stance": "A gifted reformer who believes political survival is itself a public duty.",
+      "portrait": "DO",
+      "starting_relationship": 0
+    },
+    {
+      "id": "nia",
+      "name": "Nia Kebre",
+      "role": "Contractor",
+      "stance": "An exacting employer who is generous to individuals and ruthless with competitors.",
+      "portrait": "NK",
+      "starting_relationship": 0
+    },
+    {
+      "id": "samuel",
+      "name": "Samuel Dera",
+      "role": "Teacher",
+      "stance": "A principled man whose resentment threatens to consume the very ideals he prizes.",
+      "portrait": "SD",
+      "starting_relationship": 0
+    },
+    {
+      "id": "mira",
+      "name": "Mira Tesso",
+      "role": "Family member",
+      "stance": "Practical, loving, and tired of being asked to believe that patience always pays.",
+      "portrait": "MT",
+      "starting_relationship": 2
+    },
+    {
+      "id": "elias",
+      "name": "Elias Kandri",
+      "role": "Municipal auditor",
+      "stance": "Skeptical of rhetoric, protective of institutions, and slow to admit institutional failure.",
+      "portrait": "EK",
+      "starting_relationship": 0
+    },
+    {
+      "id": "bako",
+      "name": "Bako Mori",
+      "role": "Transport organizer",
+      "stance": "A union negotiator who prizes solidarity but sometimes treats disagreement as betrayal.",
+      "portrait": "BM",
+      "starting_relationship": 0
+    },
+    {
+      "id": "zara",
+      "name": "Zara Oden",
+      "role": "Clinician",
+      "stance": "A patient physician who believes public health requires trade-offs that no spreadsheet can settle.",
+      "portrait": "ZO",
+      "starting_relationship": 0
+    }
   ],
   "opening_news": [
     "A development corridor is announced. Supporters predict thousands of jobs; residents near the harbor demand consultation.",

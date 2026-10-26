@@ -1,3 +1,5 @@
+> **NEW STAGE 5A (0.5):** 27 authored cross-decade personal scenes, 32 evolving NPC epochs, long-tail consequences, a Life Chronicle interface, and schema v5 migration. Not yet the finished version 1. See `docs/STAGE_5_HANDOFF.md`.
+
 # THE PRICE OF TOMORROW · The Harbor File / Stage 3 (0.3)
 
 An **offline-first, single-player political and economic life RPG** in a provisional fictional African republic. Players live one person's life without a preset career, a morality score, or guaranteed justice. Time, money, health, skills, reputation and relationships constrain their choices. NPCs have their own agendas.

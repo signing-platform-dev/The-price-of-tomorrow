@@ -244,6 +244,66 @@
           }
         }
       ]
+    },
+    "elias": {
+      "home": "civic",
+      "route": [
+        "civic",
+        "campus",
+        "civic",
+        "press"
+      ],
+      "ambition": 60,
+      "caution": 68,
+      "moves": [
+        {
+          "id": "elias_public",
+          "text": "The municipal auditor requests that delayed contract accounts be made publicly available.",
+          "world_effects": {
+            "corridor_integrity": 1
+          }
+        }
+      ]
+    },
+    "bako": {
+      "home": "harbor",
+      "route": [
+        "harbor",
+        "market",
+        "harbor",
+        "civic"
+      ],
+      "ambition": 60,
+      "caution": 68,
+      "moves": [
+        {
+          "id": "bako_public",
+          "text": "A drivers’ cooperative negotiates wages while struggling to keep its own cash flow stable.",
+          "world_effects": {
+            "civic_pressure": 1
+          }
+        }
+      ]
+    },
+    "zara": {
+      "home": "home",
+      "route": [
+        "home",
+        "campus",
+        "civic",
+        "home"
+      ],
+      "ambition": 60,
+      "caution": 68,
+      "moves": [
+        {
+          "id": "zara_public",
+          "text": "A district clinician reports that municipal health outcomes vary sharply between wards.",
+          "world_effects": {
+            "public_confidence": 1
+          }
+        }
+      ]
     }
   },
   "delayed_consequences": [
@@ -424,6 +484,131 @@
       "world_effects": {
         "civic_pressure": 1
       }
+    },
+    {
+      "id": "life_wages_echo",
+      "flag": "covered_wages",
+      "after": 260,
+      "text": "Years later a drivers’ cooperative remembers the pay advance. It is now solvent enough to bargain on its own terms.",
+      "effects": {
+        "network": 1
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_supplier_audit",
+      "flag": "supplier_used",
+      "after": 156,
+      "text": "An accountant asks about the inexpensive shipments. The audit remains inconclusive, but the missing documents cost you credibility.",
+      "effects": {
+        "trust": -2,
+        "stress": 3
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_independent_supplier",
+      "flag": "supplier_refused",
+      "after": 156,
+      "text": "A former supplier becomes a major importer. You still cannot establish whether refusing the introduction cost you a legitimate fortune.",
+      "effects": {
+        "stress": 2
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_board_conflict",
+      "flag": "joined_board",
+      "after": 156,
+      "text": "Years after joining the board, a procurement dispute forces you to hire professional advice. Your colleagues insist no law was broken.",
+      "effects": {
+        "money": -500,
+        "stress": 6
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_school_legacy",
+      "flag": "scholarship_unconditional",
+      "after": 416,
+      "text": "The student you helped fund now works abroad. She writes about a municipal research project, not about returning home.",
+      "effects": {},
+      "world_effects": {
+        "public_confidence": 1
+      }
+    },
+    {
+      "id": "life_cooperative_turn",
+      "flag": "driver_cooperative",
+      "after": 260,
+      "text": "A cooperative you supported wins a contract, then loses an old client. Its members vote to keep wages steady rather than pay dividends.",
+      "effects": {
+        "network": 1,
+        "money": -120
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_open_notebooks",
+      "flag": "ama_notebooks_public",
+      "after": 104,
+      "text": "An allegation from the published notebooks is disproved. The archive is public, but corrections no longer reach everyone who read it.",
+      "effects": {
+        "stress": 4,
+        "trust": -1
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_retraction_ledger",
+      "flag": "public_retraction",
+      "after": 312,
+      "text": "A young reporter cites your old correction as evidence that the newspaper could admit an error. Others still recall only the original article.",
+      "effects": {
+        "press_experience": 1
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_worker_transition_later",
+      "flag": "worker_transition",
+      "after": 104,
+      "text": "The new employee shareholders vote against your preferred manager. Their ownership means you cannot overrule them.",
+      "effects": {},
+      "world_effects": {}
+    },
+    {
+      "id": "life_budget_tradeoff",
+      "flag": "water_pipes_first",
+      "after": 104,
+      "text": "The city reports fewer waterborne infections in one ward, while school repairs remain behind schedule. Both reports cite your vote.",
+      "effects": {
+        "influence": 1,
+        "stress": 2
+      },
+      "world_effects": {
+        "public_confidence": 1
+      }
+    },
+    {
+      "id": "life_pupil_abroad",
+      "flag": "scholarship_conditional",
+      "after": 416,
+      "text": "A scholarship recipient challenges the service contract you drafted. Her degree is complete; neither of you agrees on what she owes.",
+      "effects": {
+        "network": -1
+      },
+      "world_effects": {}
+    },
+    {
+      "id": "life_household_history",
+      "flag": "admitted_absence",
+      "after": 364,
+      "text": "A relative recalls your admission of absence with surprising tenderness. Another insists that an apology did not change much.",
+      "effects": {
+        "family": 1
+      },
+      "world_effects": {}
     }
   ]
 }

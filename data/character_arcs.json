@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "production_note": "Visible milestones, not omniscient knowledge of private NPC motives. No random draws or player-targeting morality meter.",
+  "beats": [
+    {
+      "id": "ama_30",
+      "npc": "ama",
+      "at_age": 30,
+      "role": "investigative editor",
+      "public_text": "Ama takes charge of a newspaper desk. Her first budget meeting is about printing costs, not truth."
+    },
+    {
+      "id": "ama_43",
+      "npc": "ama",
+      "at_age": 43,
+      "role": "independent columnist",
+      "public_text": "Ama leaves the daily newsroom. Younger reporters disagree about whether she was forced out.",
+      "alternate": {
+        "when_flag": "editorial_charter",
+        "text": "Ama leaves the daily newsroom amid a dispute over financial independence. She declines to say if her charter made the departure inevitable."
+      }
+    },
+    {
+      "id": "ama_57",
+      "npc": "ama",
+      "at_age": 57,
+      "role": "archivist and critic",
+      "public_text": "Ama begins cataloguing documents gathered during the harbor inquiry."
+    },
+    {
+      "id": "ama_72",
+      "npc": "ama",
+      "at_age": 72,
+      "role": "retired journalist",
+      "public_text": "Ama stops publishing regularly. Her papers still provoke argument."
+    },
+    {
+      "id": "daniel_30",
+      "npc": "daniel",
+      "at_age": 30,
+      "role": "senior cabinet minister",
+      "public_text": "Daniel Orsu survives a difficult reshuffle. He calls the result a victory for continuity."
+    },
+    {
+      "id": "daniel_46",
+      "npc": "daniel",
+      "at_age": 46,
+      "role": "party elder",
+      "public_text": "Daniel now advises younger politicians who publicly promise to depart from his example.",
+      "alternate": {
+        "when_flag": "party_deal",
+        "text": "Daniel advises the coalition to which you once pledged your support. Younger party members claim he still decides who gets promoted."
+      }
+    },
+    {
+      "id": "daniel_62",
+      "npc": "daniel",
+      "at_age": 62,
+      "role": "retired public figure",
+      "public_text": "Daniel leaves cabinet. Several programs associated with his name continue without him."
+    },
+    {
+      "id": "daniel_77",
+      "npc": "daniel",
+      "at_age": 77,
+      "role": "historical figure",
+      "public_text": "Daniel has become a subject of biographies that cannot agree on his intentions."
+    },
+    {
+      "id": "nia_30",
+      "npc": "nia",
+      "at_age": 30,
+      "role": "regional contractor",
+      "public_text": "Nia Kebre expands into two districts while declining to name her financiers."
+    },
+    {
+      "id": "nia_44",
+      "npc": "nia",
+      "at_age": 44,
+      "role": "industrial investor",
+      "public_text": "Nia takes a stake in a struggling manufacturing cooperative.",
+      "alternate": {
+        "when_flag": "covered_wages",
+        "text": "Nia joins a workers’ transport cooperative whose organizers still speak of the missed Thursday wages."
+      }
+    },
+    {
+      "id": "nia_59",
+      "npc": "nia",
+      "at_age": 59,
+      "role": "board chair",
+      "public_text": "Nia delegates daily operations. Her successors call the change long overdue."
+    },
+    {
+      "id": "nia_75",
+      "npc": "nia",
+      "at_age": 75,
+      "role": "founder emerita",
+      "public_text": "Nia’s name remains on the warehouse; nobody asks for her signature now."
+    },
+    {
+      "id": "samuel_30",
+      "npc": "samuel",
+      "at_age": 30,
+      "role": "headteacher",
+      "public_text": "Samuel becomes headteacher and learns that timetables are also moral choices."
+    },
+    {
+      "id": "samuel_45",
+      "npc": "samuel",
+      "at_age": 45,
+      "role": "education advocate",
+      "public_text": "Samuel speaks at public forums. Several former pupils accuse him of never listening."
+    },
+    {
+      "id": "samuel_61",
+      "npc": "samuel",
+      "at_age": 61,
+      "role": "retired teacher",
+      "public_text": "Samuel retires. His most loyal pupils remember different lessons.",
+      "alternate": {
+        "when_flag": "scholarship_unconditional",
+        "text": "At Samuel’s retirement, former students argue over whether his generous scholarships were a gift or a hidden expectation."
+      }
+    },
+    {
+      "id": "samuel_79",
+      "npc": "samuel",
+      "at_age": 79,
+      "role": "remembered teacher",
+      "public_text": "The school adds Samuel’s photograph to its hall. His handwriting is still on an old chalkboard."
+    },
+    {
+      "id": "mira_30",
+      "npc": "mira",
+      "at_age": 30,
+      "role": "community organizer",
+      "public_text": "Mira is elected to a neighborhood cooperative. She laughs at the title."
+    },
+    {
+      "id": "mira_45",
+      "npc": "mira",
+      "at_age": 45,
+      "role": "family mediator",
+      "public_text": "Mira helps neighbors settle a property dispute that had divided them for years.",
+      "alternate": {
+        "when_flag": "mira_budgeted",
+        "text": "Mira teaches other households to document expenses. Her relatives disagree about who first suggested the idea."
+      }
+    },
+    {
+      "id": "mira_62",
+      "npc": "mira",
+      "at_age": 62,
+      "role": "elder relative",
+      "public_text": "Mira now asks others to carry heavy parcels, though she dislikes the change."
+    },
+    {
+      "id": "mira_77",
+      "npc": "mira",
+      "at_age": 77,
+      "role": "family memory",
+      "public_text": "Younger relatives increasingly speak about Mira in the past tense."
+    },
+    {
+      "id": "elias_30",
+      "npc": "elias",
+      "at_age": 30,
+      "role": "municipal auditor",
+      "public_text": "Elias Kandri is appointed to the municipal audit office after years of clerical work."
+    },
+    {
+      "id": "elias_46",
+      "npc": "elias",
+      "at_age": 46,
+      "role": "independent auditor",
+      "public_text": "Elias resigns a government post after a disagreement that neither side will explain fully."
+    },
+    {
+      "id": "elias_60",
+      "npc": "elias",
+      "at_age": 60,
+      "role": "civic examiner",
+      "public_text": "Elias teaches public procurement to younger accountants.",
+      "alternate": {
+        "when_flag": "scholarship_audit",
+        "text": "Elias teaches new accountants using anonymized records from a contentious scholarship audit."
+      }
+    },
+    {
+      "id": "elias_75",
+      "npc": "elias",
+      "at_age": 75,
+      "role": "retired examiner",
+      "public_text": "Elias’s audit notes are deposited in the municipal archive."
+    },
+    {
+      "id": "bako_30",
+      "npc": "bako",
+      "at_age": 30,
+      "role": "drivers representative",
+      "public_text": "Bako Mori becomes the transport union’s most persistent negotiator."
+    },
+    {
+      "id": "bako_45",
+      "npc": "bako",
+      "at_age": 45,
+      "role": "cooperative founder",
+      "public_text": "Bako forms a worker-owned delivery cooperative, whose accounts are not always healthy.",
+      "alternate": {
+        "when_flag": "driver_cooperative",
+        "text": "Bako expands a driver cooperative with several small investors, but wage payments remain difficult in a bad month."
+      }
+    },
+    {
+      "id": "bako_60",
+      "npc": "bako",
+      "at_age": 60,
+      "role": "union elder",
+      "public_text": "Bako argues with younger organizers who believe he compromised too often."
+    },
+    {
+      "id": "bako_76",
+      "npc": "bako",
+      "at_age": 76,
+      "role": "retired organizer",
+      "public_text": "Bako’s name appears on a transport depot noticeboard."
+    },
+    {
+      "id": "zara_30",
+      "npc": "zara",
+      "at_age": 30,
+      "role": "district clinician",
+      "public_text": "Zara Oden begins supervising a clinic with too few nurses."
+    },
+    {
+      "id": "zara_44",
+      "npc": "zara",
+      "at_age": 44,
+      "role": "public-health officer",
+      "public_text": "Zara helps coordinate a difficult waterborne-disease response.",
+      "alternate": {
+        "when_flag": "water_phased_plan",
+        "text": "Zara helps coordinate an uneven public-water rollout and refuses to call partial coverage a success."
+      }
+    },
+    {
+      "id": "zara_60",
+      "npc": "zara",
+      "at_age": 60,
+      "role": "senior medical educator",
+      "public_text": "Zara retires from ward work and trains new clinicians."
+    },
+    {
+      "id": "zara_77",
+      "npc": "zara",
+      "at_age": 77,
+      "role": "community elder",
+      "public_text": "Zara’s former students keep asking her to attend meetings she no longer enjoys."
+    }
+  ]
+}

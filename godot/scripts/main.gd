@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 4 · ONE COMPLETE LIFE",12,Gold))
+	header.add_child(_label("STAGE 5 · LIFE CHRONICLE",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"harbor","text":"Harbor File"},{"id":"chronicle","text":"Life Chronicle"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -122,6 +122,8 @@ func _render() -> void:
 		_show_economy()
 	elif current_tab=="harbor":
 		_show_harbor()
+	elif current_tab=="chronicle":
+		_show_chronicle()
 	elif current_tab=="people":
 		_show_people()
 	else:
@@ -148,6 +150,40 @@ func _show_harbor() -> void:
 		content.add_child(_label(str(document["title"]) + " · " + str(document["source"]), 16, Mint))
 		content.add_child(_label(str(document["body"]), 13, Muted))
 	content.add_child(_label("To investigate a live story, use Explore and travel to its district.", 13, Gold))
+
+func _show_chronicle() -> void:
+	content.add_child(_label("THE LIFE CHRONICLE · NOT A QUEST CHECKLIST",27,Gold))
+	content.add_child(_label("You can leave a moment unanswered. Another life may follow another path. These are public opportunities, not a moral score.",15,Muted))
+	var entries: Array = []
+	var coming: Array = []
+	for evt in life.events.get("events",[]):
+		if evt.get("arc","") != "life" or life.s["seen_events"].has(evt.get("id","")):
+			continue
+		var age: int = int(life.s["player"]["age"])
+		if age >= int(evt.get("age_min",0)) and age <= int(evt.get("age_max",120)):
+			# Some stories are conditional. Only advertise real available ones.
+			var old_district: Variant = life.s["district"]
+			life.s["district"] = evt["location"]
+			var eligible := false
+			for candidate in life.available_events():
+				if candidate["id"] == evt["id"]:
+					eligible = true
+			life.s["district"] = old_district
+			if eligible:
+				entries.append(evt)
+		elif age < int(evt.get("age_min",0)) and int(evt["age_min"]) - age <= 5:
+			coming.append(evt)
+	content.add_child(_label("OPEN CONVERSATIONS · " + str(entries.size()),19,Mint))
+	for evt in entries:
+		content.add_child(_label(str(evt["title"]) + " / " + str(evt["act"]) + " / " + str(evt["age_min"]) + "–" + str(evt["age_max"]),19,Gold))
+		content.add_child(_label(str(evt["body"]).substr(0,200) + "…",14,Muted))
+		content.add_child(_button("Travel to " + str(evt["location"]), _travel.bind(evt["location"])))
+	content.add_child(_label("LATER YEARS / PARTIAL RECORD",19,Mint))
+	for evt in coming.slice(0,5):
+		content.add_child(_label("Age " + str(evt["age_min"]) + "+ / " + str(evt["thread"]),13,Muted))
+	content.add_child(_label("PREVIOUS PERSONAL CHOICES",19,Mint))
+	for entry in life.s["life"].get("story_choices",[]):
+		content.add_child(_label("Age " + str(entry["age"]) + ": " + str(entry["title"]) + " — " + str(entry["action"]),14,Ink))
 
 func _show_city() -> void:
 	var row := HBoxContainer.new()
