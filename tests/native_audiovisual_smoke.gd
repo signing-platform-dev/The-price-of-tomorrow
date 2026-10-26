@@ -50,6 +50,26 @@ func _verify() -> void:
 	if absf(leg.rotation.x) > 0.0001:
 		_fail("Idle pose failed to reset a stationary character's stride.")
 		return
+	# Regression: Stage 3 service dialogs must really populate visible
+	# typed-safe option buttons, not silently log a runtime Array error.
+	var trader: Dictionary = {}
+	for actor in world.market_people.actors:
+		if str(actor.get("id","")) == "vendor":
+			trader = actor
+			break
+	if trader.is_empty():
+		_fail("Stage 3 market vendor is not present for conversation QA.")
+		return
+	hero.position = (trader["node"] as Node3D).position + Vector3(0,0.04,0)
+	world.call("_update_proximity")
+	if str(world.closest.get("id","")) != "vendor":
+		_fail("Real trader cannot be approached for dialogue QA.")
+		return
+	world.call("_activate_closest")
+	if world.dialogue == null or not world.dialogue.visible or 			world.dialogue_body.get_child_count() < 5:
+		_fail("Physical trader opened without functional visible options.")
+		return
+	world.call("_close_actor_dialogue")
 	if audio.enabled or audio.ambience == null or audio.effects == null:
 		_fail("Audio must default off and provide separate ambient/effects streams.")
 		return
