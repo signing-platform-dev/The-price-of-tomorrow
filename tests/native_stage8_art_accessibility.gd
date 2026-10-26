@@ -109,6 +109,22 @@ func _verify() -> void:
 		_fail("Stage 8 character changes broke the real market doorway.")
 		return
 	saved_scene.free()
+	var manifest_text := FileAccess.get_file_as_string("res://data/art_manifest.json")
+	var record: Variant = JSON.parse_string(manifest_text)
+	if not record is Dictionary or int(record.get("schema",0)) != 1 or 			not bool(record.get("no_final_art_claim",false)):
+		_fail("Stage 8 art ownership/approval manifest missing or malformed.")
+		return
+	var assets: Array = record.get("runtime_assets",[])
+	if assets.size() < 5:
+		_fail("Art provenance ledger does not enumerate original character/art/audio systems.")
+		return
+	for entry in assets:
+		if str(entry.get("kind","")) != "code_generated_original" or 				str(entry.get("rights_basis","")).length() < 10 or 				bool(entry.get("final_art_approved",true)):
+			_fail("Prototype assets falsely claim final commercial artwork clearance.")
+			return
+		if not FileAccess.file_exists("res://" + str(entry.get("path",""))):
+			_fail("Art manifest references a nonexistent source asset.")
+			return
 	print("3D Stage 8 PASS: articulated player + all NPCs, visible rig animation,")
 	print("graphics presets, reduced-motion persistence, local FPS report and economy.")
 	quit(0)
