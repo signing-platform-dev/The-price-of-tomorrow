@@ -50,6 +50,27 @@ func _verify() -> void:
 	if npc_count < 5 or tones.size() < 2:
 		_fail("Cast has no coherent differentiated original character styling.")
 		return
+	# Visual QA: waypoint billboards must not obscure the model at speaking
+	# distance, while remaining discoverable from a medium range.
+	var marker_label: Label3D
+	for item in world.waypoint_labels:
+		var coords: Vector3 = item.get("position",Vector3.ZERO)
+		if coords.distance_to(Vector3(0,0,-2)) < 0.2:
+			marker_label = item["node"]
+			break
+	if marker_label == null:
+		_fail("Market central waypoint lacks its associated world label.")
+		return
+	player.position = Vector3(0,0.2,-2.5)
+	world.call("_update_proximity")
+	if marker_label.visible:
+		_fail("3D waypoint text still obscures a nearby playable character.")
+		return
+	player.position = Vector3(0,0.2,3.0)
+	world.call("_update_proximity")
+	if not marker_label.visible:
+		_fail("Mid-distance spatial wayfinding text disappeared entirely.")
+		return
 	var money: int = int(world.life.s["stats"]["money"])
 	var week: int = int(world.life.s["week"])
 	var time: int = int(world.life.s["focus"])
