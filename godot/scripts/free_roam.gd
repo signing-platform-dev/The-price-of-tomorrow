@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 1: playable Old Market walking slice.
+## 3D Stage 2: traversable Old Market plus three walkable public interiors.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -8,6 +8,10 @@ const RUN_SPEED := 6.9
 const GRAVITY := 22.0
 
 var life: LifeState
+var kit: MarketKit
+var current_space := "outdoor"
+var outside_position := Vector3(0, 0.2, 4.7)
+var space_title: Label
 var explorer: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -114,22 +118,17 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
 
 func _create_market() -> void:
-	var wall := Color("#c9a67c")
+	# A reusable, art-directed kit constructs exteriors and physically walkable
+	# interiors. Existing original market stalls, trees and play hotspots remain.
+	kit = MarketKit.new()
+	kit.name = "MarketEnvironmentKit"
+	add_child(kit)
+	kit.construct()
+	for portal in kit.entrances:
+		hotspots.append(portal)
 	var teal := Color("#428376")
 	var clay := Color("#be825c")
 	var dark := Color("#4e6155")
-	for site in [
-		{"pos": Vector3(-14, 0, -14), "height": 5.5, "name":"Cooperative Warehouse", "color":wall},
-		{"pos": Vector3(14, 0, -14), "height": 6.6, "name":"Council Office", "color":teal},
-		{"pos": Vector3(-14, 0, 14), "height": 4.6, "name":"Neighborhood Homes", "color":clay},
-		{"pos": Vector3(14, 0, 14), "height": 5.2, "name":"Community Office", "color":wall}
-	]:
-		var p: Vector3 = site["pos"]
-		var h: float = site["height"]
-		_block(str(site["name"]), p + Vector3(0, h / 2.0, 0), Vector3(10, h, 9), site["color"], true)
-		_block("Roof", p + Vector3(0, h + 0.13, 0), Vector3(10.5, 0.26, 9.5), dark, true)
-		_block("Window", p + Vector3(-2.6, 2.2, -4.54), Vector3(1.6, 1.2, 0.07), Color("#37585d"))
-		_block("Window", p + Vector3(2.6, 2.2, -4.54), Vector3(1.6, 1.2, 0.07), Color("#37585d"))
 	for x in [-8.2, 8.2]:
 		for z in [-8.3, 8.3]:
 			_block("Market Stall", Vector3(x, 0.52, z), Vector3(2.5, 1.0, 1.8), Color("#9c7959"), true)
@@ -203,12 +202,27 @@ func _create_explorer() -> void:
 	explorer.name = "Explorer"
 	explorer.floor_snap_length = 0.3
 	var previous: Dictionary = life.s.get("exploration", {})
+	var saved_space: String = str(previous.get("space", "outdoor"))
+	var old_outside: Array = previous.get("outside_position", [0.0, 0.2, 4.7])
+	if old_outside.size() == 3:
+		outside_position = Vector3(clampf(float(old_outside[0]), -19.5, 19.5),0.2,
+			clampf(float(old_outside[2]), -19.5, 19.5))
 	var coordinates: Array = previous.get("position", [0.0, 0.2, 4.7])
-	if coordinates.size() == 3 and str(previous.get("district", "")) == "market":
-		explorer.position = Vector3(clampf(float(coordinates[0]), -19.5, 19.5), 0.2,
-				clampf(float(coordinates[2]), -19.5, 19.5))
+	if kit.has_room(saved_space):
+		current_space = saved_space
+		var safe_spawn: Vector3 = kit.room_spawn(saved_space)
+		if coordinates.size() == 3 and str(previous.get("district", "")) == "market":
+			safe_spawn.x = clampf(float(coordinates[0]), safe_spawn.x - 3.9, safe_spawn.x + 3.9)
+			safe_spawn.z = clampf(float(coordinates[2]), -3.6, 3.6)
+		explorer.position = safe_spawn
 	else:
-		explorer.position = Vector3(0, 0.2, 4.7)
+		current_space = "outdoor"
+		if coordinates.size() == 3 and str(previous.get("district", "")) == "market":
+			explorer.position = Vector3(clampf(float(coordinates[0]), -19.5, 19.5),0.2,
+				clampf(float(coordinates[2]), -19.5, 19.5))
+		else:
+			explorer.position = Vector3(0, 0.2, 4.7)
+		outside_position = explorer.position
 	var collider := CollisionShape3D.new()
 	collider.position = Vector3(0, 0.89, 0)
 	var shape := CapsuleShape3D.new()
@@ -273,12 +287,14 @@ func _create_hud() -> void:
 	title.add_theme_font_size_override("font_size", 25)
 	title.add_theme_color_override("font_color", Color("#fff0d4"))
 	title.text = "THE PRICE OF TOMORROW  /  OLD MARKET"
+	space_title = title
 	canvas.add_child(title)
+	_refresh_space_title()
 	var detail := Label.new()
 	detail.position = Vector2(26, 58)
 	detail.add_theme_font_size_override("font_size", 15)
 	detail.add_theme_color_override("font_color", Color.WHITE)
-	detail.text = "WASD / arrows or left stick: move     Shift / L3: run     Q/R or shoulders: rotate     Wheel: zoom"
+	detail.text = "WASD / stick: move   •   Shift / L3: run   •   Q/R / shoulders: orbit   •   Wheel: zoom   •   E / A: enter/interact"
 	canvas.add_child(detail)
 	var exit_button := Button.new()
 	exit_button.text = "Back to life dashboard  [Esc / B]"
@@ -355,10 +371,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_pivot.rotation.y -= event.relative.x * 0.008
 
 func _update_proximity() -> void:
-	var previous_tab: String = str(closest.get("tab", ""))
+	var previous_label: String = str(closest.get("label", ""))
 	closest = {}
-	var nearest := 2.8
+	var nearest := 2.6
 	for marker in hotspots:
+		if str(marker.get("space", "outdoor")) != current_space:
+			continue
 		var p: Vector3 = marker["position"]
 		var dist := Vector2(explorer.position.x, explorer.position.z).distance_to(Vector2(p.x, p.z))
 		if dist < nearest:
@@ -367,32 +385,90 @@ func _update_proximity() -> void:
 	if prompt != null and interact_button != null:
 		interact_button.disabled = closest.is_empty()
 		if closest.is_empty():
-			if previous_tab != "":
+			if previous_label != "":
 				prompt.text = "Explore the neighborhood. Approach a colored marker to interact."
 		else:
-			prompt.text = str(closest["label"]) + "   •   E / A to open the corresponding life activity"
+			prompt.text = str(closest["label"]) + "   •   E / A to interact"
 
 func _activate_closest() -> void:
-	if not closest.is_empty():
-		_go_to_panel(str(closest["tab"]))
+	if closest.is_empty():
+		return
+	var kind: String = str(closest.get("kind", "activity"))
+	if kind == "enter":
+		enter_room(str(closest["destination"]))
+	elif kind == "exit":
+		leave_room()
+	else:
+		_go_to_panel(str(closest.get("tab", "city")))
+
+func enter_room(room_id: String) -> bool:
+	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
+		return false
+	outside_position = explorer.position
+	current_space = room_id
+	explorer.position = kit.room_spawn(room_id)
+	explorer.velocity = Vector3.ZERO
+	_sync_camera()
+	_save_exploration()
+	_refresh_space_title()
+	_update_proximity()
+	return true
+
+func leave_room() -> bool:
+	if current_space == "outdoor":
+		return false
+	current_space = "outdoor"
+	explorer.position = outside_position
+	explorer.velocity = Vector3.ZERO
+	_sync_camera()
+	_save_exploration()
+	_refresh_space_title()
+	_update_proximity()
+	return true
+
+func _sync_camera() -> void:
+	if camera_pivot != null:
+		camera_pivot.position = explorer.position + Vector3(0, 0.45, 0)
+
+func _refresh_space_title() -> void:
+	if space_title == null:
+		return
+	if current_space == "outdoor":
+		space_title.text = "THE PRICE OF TOMORROW  /  OLD MARKET"
+	else:
+		space_title.text = "THE PRICE OF TOMORROW  /  " + kit.room_name(current_space).to_upper()
+
+func _save_exploration(requested_tab: String = "") -> void:
+	if life == null or explorer == null or camera == null:
+		return
+	var location: Vector3 = explorer.position
+	var view: Dictionary = {
+		"district": "market",
+		"space": current_space,
+		"position": [location.x, location.y, location.z],
+		"outside_position": [outside_position.x, outside_position.y, outside_position.z],
+		"yaw": camera_pivot.rotation.y,
+		"zoom": camera.size
+	}
+	if requested_tab != "":
+		view["requested_tab"] = requested_tab
+	life.s["exploration"] = view
+	life.save_game()
 
 func _go_to_panel(tab: String) -> void:
-	# Interactions open the original, persisted native gameplay instead of a fake UI.
+	# Portals and activity hotspots feed the same original economic/political life.
 	_leave_world(tab)
 
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
-	var position_saved: Vector3 = explorer.position
-	life.s["exploration"] = {
-		"district": "market",
-		"position": [position_saved.x, 0.2, position_saved.z],
-		"yaw": camera_pivot.rotation.y,
-		"zoom": camera.size,
-		"requested_tab": return_tab
-	}
-	life.save_game()
+	_save_exploration(return_tab)
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
 func hotspot_count() -> int:
 	return hotspots.size()
+
+func interior_count() -> int:
+	if kit == null:
+		return 0
+	return kit.interiors.size()
