@@ -104,8 +104,9 @@ func _add_actor(info: Dictionary) -> void:
 	var label := Label3D.new()
 	label.text = str(info["name"]) + "\n" + str(info["role"])
 	label.position = Vector3(0,2.32,0)
-	label.font_size = 28
-	label.pixel_size = 0.005
+	label.font_size = 38
+	label.pixel_size = 0.006
+	label.outline_size = 7
 	label.modulate = Color("#fff1d8")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
