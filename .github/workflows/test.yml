@@ -1,0 +1,16 @@
+name: Foundation checks
+on:
+  push:
+  pull_request:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run economic and narrative engine checks
+        run: node tests/test_engine.mjs
+      - name: Validate JSON documents
+        run: python3 -m json.tool data/world.json >/dev/null && python3 -m json.tool data/events.json >/dev/null && python3 -m json.tool data/actions.json >/dev/null
