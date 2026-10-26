@@ -105,7 +105,7 @@ test('Stage 2 saves migrate without losing finances, NPC histories, or legacy st
  let s=mk();s.schema_version=2;delete s.story;s.week=33;s.finance.businesses=['resale_kiosk'];s.flags.harbor_fast_story=true;
  s.npcs.ama.memories.push({week:30,approach:'listen',text:'Old memory'});
  const restored=E.safeLoad(JSON.stringify(s),WORLD);
- assert.equal(restored.schema_version,3);assert.equal(restored.week,33);assert.equal(restored.story.outcome,null);
+ assert.equal(restored.schema_version,4);assert.equal(restored.week,33);assert.equal(restored.story.outcome,null);
  assert.equal(restored.finance.businesses[0],'resale_kiosk');assert.equal(restored.npcs.ama.memories[0].text,'Old memory');
  assert.equal(restored.flags.harbor_fast_story,true);
 });

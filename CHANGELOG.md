@@ -1,3 +1,11 @@
+# Stage 4 / One Life 0.4 (2026-10-26)
+- Finite life with age, health, persistent mortality, bounded simulated time jumps, milestone reflections and permanent ending.
+- Posthumous legacy from conflicting viewpoints; no morality meter or fixed worth score.
+- Household relationships, guardianship, education support, recurring care costs, optional commitment and separation.
+- Debt distress / insolvency rules; save schema 4 migrations for Stages 1–3.
+- Browser preview, native Godot source adapter, Stage 4 test suite and source handoff documentation.
+- **Important:** prototype milestone, not finished V1. Godot runtime and real device playtesting remain to be verified.
+
 # Development changelog
 
 ## 0.3.0 — Stage 3 / The Harbor File (October 26, 2026)

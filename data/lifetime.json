@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "starting_age": 22,
+  "max_age": 110,
+  "reflective_ages": [
+    25,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100
+  ],
+  "dependent_cost": 18,
+  "partnerable_ids": [
+    "ama",
+    "nia",
+    "samuel",
+    "mira"
+  ],
+  "production_notes": "Fictional probability parameters; not actuarial data. Death is not a score or punishment. Partnership is not mandatory and no career path is permanently locked."
+}

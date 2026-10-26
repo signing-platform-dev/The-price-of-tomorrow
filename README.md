@@ -48,3 +48,12 @@ The native project starts at `project.godot` and has its main scene in `scenes/`
 ## Editorial boundaries
 
 The fictional country's name, political history and cast are **provisional pending coordination with the separate novelist**. No character, party or group is a simple avatar of virtue or vice. The story asks readers and players to examine justice and survival without making virtuous outcomes a guaranteed reward. This repo remains **private** while its original narrative and game assets are in production.
+
+## Stage 4 quick commands
+
+```bash
+npm test
+npm run build:preview
+```
+
+The Godot adapter is source-level only until an actual Godot runtime smoke test passes. The browser preview is a polished interaction shell, not a finished authored life narrative. Stage 5 will expand the content and visual direction.

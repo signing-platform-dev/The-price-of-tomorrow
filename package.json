@@ -1,11 +1,11 @@
 {
-  "name":"the-price-of-tomorrow",
-  "private":true,
-  "version":"0.3.0",
-  "description":"The Harbor File political narrative and economic life simulation",
-  "scripts":{
-    "test":"node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs",
-    "build:preview":"node tools/build_preview.mjs",
-    "serve":"python3 -m http.server 8765"
+  "name": "the-price-of-tomorrow",
+  "private": true,
+  "version": "0.4.0",
+  "description": "Finite-life legacy and long-term commitments integrated with political/economic simulation",
+  "scripts": {
+    "test": "node tests/test_engine.mjs && node tests/test_society.mjs && node tests/test_harbor.mjs && node tests/test_lifetime.mjs",
+    "build:preview": "node tools/build_preview.mjs",
+    "serve": "python3 -m http.server 8765"
   }
 }
