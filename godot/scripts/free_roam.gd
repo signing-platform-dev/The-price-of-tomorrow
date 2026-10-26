@@ -46,6 +46,7 @@ var prompt: Label
 var interact_button: Button
 var closest: Dictionary = {}
 var hotspots: Array[Dictionary] = []
+var waypoint_labels: Array[Dictionary] = []
 
 func _ready() -> void:
 	_register_controls()
@@ -258,9 +259,10 @@ func _create_transit_points() -> void:
 		sign.position = position_3d + Vector3(0,1.8,0)
 		sign.font_size = 38
 		sign.pixel_size = 0.0065
-		sign.no_depth_test = true
+		sign.no_depth_test = false
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(sign)
+		waypoint_labels.append({"node":sign,"position":position_3d,"space":"outdoor"})
 
 func district_label(id: String) -> String:
 	return {"market":"Old Market","civic":"Civic Square",
@@ -354,12 +356,14 @@ func _hotspot(label_text: String, location: Vector3, tab: String, tint: Color) -
 	_sphere("Interaction Marker", location + Vector3(0, 1.0, 0), 0.20, tint)
 	var sign := Label3D.new()
 	sign.text = label_text
-	sign.font_size = 42
-	sign.pixel_size = 0.0067
+	sign.name = "WaypointLabel"
+	sign.font_size = 26
+	sign.pixel_size = 0.004
 	sign.position = location + Vector3(0, 1.67, 0)
-	sign.no_depth_test = true
+	sign.no_depth_test = false
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(sign)
+	waypoint_labels.append({"node":sign,"position":location,"space":"outdoor"})
 
 func _create_explorer() -> void:
 	explorer = CharacterBody3D.new()
@@ -718,6 +722,7 @@ func _update_proximity() -> void:
 		if dist < nearest:
 			nearest = dist
 			closest = marker
+	_update_wayfinding_labels()
 	if prompt != null and interact_button != null:
 		interact_button.disabled = closest.is_empty()
 		if closest.is_empty():
@@ -1219,3 +1224,17 @@ func _update_options_caption() -> void:
 	if settings_toggle == null:
 		return
 	settings_toggle.text = ("Hide options" if settings_open else "Settings") + 			("  • REC" if metrics != null and metrics.active else "")
+
+func _update_wayfinding_labels() -> void:
+	if explorer == null:
+		return
+	for entry in waypoint_labels:
+		var sign: Label3D = entry.get("node")
+		if not is_instance_valid(sign):
+			continue
+		var point: Vector3 = entry.get("position",Vector3.ZERO)
+		var distance: float = Vector2(explorer.position.x,explorer.position.z).distance_to(
+			Vector2(point.x,point.z))
+		# Screenshot QA: oversized 3D waypoint labels covered the player's
+		# face. Close-range interactions have clear HUD prompts instead.
+		sign.visible = current_space == "outdoor" and distance >= 3.4 and distance <= 13.0
