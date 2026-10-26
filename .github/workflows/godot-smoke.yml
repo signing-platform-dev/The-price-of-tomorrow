@@ -32,3 +32,6 @@ jobs:
 
       - name: Native Stage 5D city travel and conversations
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_city_smoke.gd
+
+      - name: 3D Stage 1 native free-roam controls and camera
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_free_roam_smoke.gd

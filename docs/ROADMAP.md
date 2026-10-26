@@ -104,3 +104,15 @@ New districts, new career sectors, more language support and narrative depth. Mu
 
 ### Stage 5D (implemented as development milestone, pending native and Android review)
 Five district panoramas, connected time-priced journeys, optional synthesized audio and twelve micro-narratives with remembered choices and timed follow-ups. Next: qualitative author review, deeper RPG interactions and the complete lifetime route matrix; substantial V1 not yet achieved.
+
+## New 3D development track — Big Ambitions-inspired interaction
+
+**3D Stage 1 (implemented in source, subject to engine/real-device acceptance):** playable CharacterBody3D, elevated camera, keyboard/gamepad inputs, collisions, contextual hotspots linked to existing simulation, saved view/location, Old Market prototype. See docs/3D_STAGE_1_HANDOFF.md.
+
+**3D Stage 2:** art-directed market environment kit, working building entrance/interior transitions, reliable navigation, controlled asset sourcing.
+
+**3D Stage 3:** physical world interactions with merchants, NPC schedules and action flows that mutate the real life-state simulation.
+
+**3D Stages 4–5:** richer NPC movement and occupation, linked economic/social/political lives, multi-district exploration.
+
+**3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.
