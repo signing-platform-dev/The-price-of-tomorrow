@@ -54,3 +54,6 @@ jobs:
 
       - name: 3D Stage 7 original batch art, contextual camera and resource integrity
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_visual_quality_smoke.gd
+
+      - name: Stage 8 character rigs, accessibility and on-device diagnostics integrity
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage8_art_accessibility.gd
