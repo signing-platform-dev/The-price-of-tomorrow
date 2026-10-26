@@ -1,158 +1,109 @@
-/* The Price of Tomorrow – deterministic, offline-first simulation core.
- * No external dependencies; deliberately data-driven for future Godot parity.
+/* The Price of Tomorrow · Stage 2 Living Society core.
+ * Deterministic offline simulation with explicit opportunity costs, no moral score.
+ * Data and state are JSON; nothing here needs an external service.
  */
-(function (root) {
+(function(root){
 'use strict';
-const VERSION = 1;
-const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
-function newGame(world, name, backgroundId, seed=20261026) {
-  const background = world.backgrounds.find(b => b.id === backgroundId) || world.backgrounds[0];
-  return {
-    schema_version: VERSION, seed: Number(seed)>>>0 || 1,
-    player: {name: (name||'The Player').trim().slice(0,32), background_id:background.id, age:22},
-    week:1, district:'home', focus:5, max_focus:5,
-    stats: {money:background.money, education:background.education, network:background.network,
-      trust:background.trust, family:background.family, influence:0, energy:8,
-      debt:0, enterprise_experience:0, career_experience:0, press_experience:0, civic_experience:0},
-    flags:{}, relations:Object.fromEntries(world.cast.map(c=>[c.id,c.starting_relationship||0])),
-    seen_events:[], active_event:null, recent:[], log:[], news_index:0, life_phase:'Becoming',
-    counters:{weeks_worked:0, weeks_learned:0, weeks_with_family:0, high_debt_weeks:0}
-  };
+const VERSION=2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let CONFIG={economy:{living_cost:125,starting_annual_inflation:.10,debt_weekly_interest:.011,economic_cycle_weeks:13},jobs:[],businesses:[],npc_agendas:{},delayed_consequences:[]};
+function configure(data){if(!data || data.schema_version!==2)throw Error('Invalid society configuration');CONFIG=data;}
+function newGame(world,name,backgroundId,seed=20261026){
+ const b=world.backgrounds.find(x=>x.id===backgroundId)||world.backgrounds[0];
+ return {schema_version:VERSION,seed:(Number(seed)>>>0)||1,
+ player:{name:(name||'Amani').trim().slice(0,32),background_id:b.id,age:22},week:1,district:'home',focus:5,max_focus:5,
+ stats:{money:b.money,education:b.education,network:b.network,trust:b.trust,family:b.family,influence:0,energy:8,health:85,stress:8,debt:0,enterprise_experience:0,career_experience:0,press_experience:0,civic_experience:0},
+ flags:{},relations:Object.fromEntries(world.cast.map(c=>[c.id,c.starting_relationship||0])),
+ npcs:Object.fromEntries(world.cast.map(c=>[c.id,{district:CONFIG.npc_agendas[c.id]?.home||'home',last_move:0,contact_week:0,memories:[],ambition:CONFIG.npc_agendas[c.id]?.ambition||50,caution:CONFIG.npc_agendas[c.id]?.caution||50}])),
+ economy:{price_index:1,annual_inflation:CONFIG.economy.starting_annual_inflation,phase:'steady',corridor_integrity:50,public_confidence:50,civic_pressure:35,press_freedom:65,weekly_household_cost:CONFIG.economy.living_cost},
+ finance:{job_id:null,businesses:[],weekly_business_managed:[],job_applications:{},ledger:[]},pending:[],resolved_consequences:[],
+ seen_events:[],active_event:null,recent:[],log:[],news:[],life_phase:'Becoming',counters:{weeks_worked:0,weeks_learned:0,weeks_with_family:0,high_debt_weeks:0}};
 }
-function random(s) {
-  let x=s.seed>>>0; x^=x<<13; x^=x>>>17; x^=x<<5;
-  s.seed=x>>>0;
-  return (s.seed>>>0)/4294967296;
+function random(s){let x=s.seed>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return (s.seed>>>0)/4294967296;}
+function log(s,text,kind='ordinary'){
+ s.log.unshift({week:s.week,age:s.player.age,text,kind});if(s.log.length>350)s.log.length=350;
+ s.recent.unshift(text);if(s.recent.length>7)s.recent.length=7;
+ if(kind==='news'){s.news.unshift({week:s.week,text});s.news=s.news.slice(0,30);}
 }
-function log(s, text, kind='ordinary') {
-  s.log.unshift({week:s.week,age:s.player.age,text,kind});
-  if(s.log.length>240) s.log.length=240;
-  s.recent.unshift(text);
-  if(s.recent.length>6) s.recent.length=6;
+function adjust(s,fx){for(const [k,v] of Object.entries(fx||{})){
+ if(k==='flags')Object.assign(s.flags,v);
+ else if(k==='relationships')for(const [id,d] of Object.entries(v))s.relations[id]=clamp((s.relations[id]||0)+d,-20,20);
+ else if(typeof v==='number'&&Object.hasOwn(s.stats,k))s.stats[k]+=v;
+ }
+ for(const [k,lo,hi] of [['energy',0,10],['family',-10,20],['trust',-10,20],['influence',0,25],['network',0,25],['health',0,100],['stress',0,100]])s.stats[k]=clamp(s.stats[k],lo,hi);
+ if(s.stats.money<0){let missing=-s.stats.money;s.stats.debt+=missing;s.stats.money=0;log(s,`A NC ${missing} shortfall became debt.`,`finance`);}
 }
-function adjust(s, fx) {
-  Object.entries(fx||{}).forEach(([key,val])=>{
-    if(key==='flags') Object.assign(s.flags,val);
-    else if(key==='relationships') Object.entries(val).forEach(([id,d])=>{s.relations[id]=(s.relations[id]||0)+d;});
-    else if(typeof val==='number') s.stats[key]=(s.stats[key]||0)+val;
-  });
-  s.stats.energy=clamp(s.stats.energy,0,10);
-  s.stats.family=clamp(s.stats.family,-10,20);
-  s.stats.trust=clamp(s.stats.trust,-10,20);
-  s.stats.influence=clamp(s.stats.influence,0,25);
-  s.stats.network=clamp(s.stats.network,0,25);
-  if(s.stats.money<0){ const shortage=-s.stats.money; s.stats.debt+=shortage; s.stats.money=0; log(s,`Unable to cover NC ${shortage}; the shortfall becomes debt.`, 'finance'); }
-}
-function requirementMissing(s,req) { return Object.entries(req||{}).filter(([k,v]) => (s.stats[k]||0)<v).map(([k,v])=>`${k} ${v}`); }
-function travel(s, districtId, world) {
-  if(!world.districts.some(x=>x.id===districtId)) return {ok:false,error:'Unknown location.'};
-  s.district=districtId;
-  return {ok:true};
-}
-function availableActions(s,actions) {
-  return actions.actions.filter(a=>a.place===s.district).map(a=>({...a,
-    blocked: s.focus<a.cost ? 'Not enough time this week.' : (s.stats.energy<1 && a.id!=='rest') ? 'Too exhausted. Rest first.' :
-      requirementMissing(s,a.requirements).length?`Requires ${requirementMissing(s,a.requirements).join(', ')}.`:null}));
-}
-function perform(s, actionId, actions) {
-  if(s.active_event) return {ok:false,error:'Resolve the current conversation first.'};
-  const a=actions.actions.find(a=>a.id===actionId);
-  if(!a || a.place!==s.district) return {ok:false,error:'Action unavailable here.'};
-  const candidate=availableActions(s,actions).find(x=>x.id===actionId);
-  if(candidate.blocked) return {ok:false,error:candidate.blocked};
-  s.focus-=a.cost;
-  adjust(s,a.effects);
-  let outcome='';
-  if(a.random){ const won=random(s)<a.random.win_chance;
-    adjust(s,won?a.random.on_win:a.random.on_lose);
-    outcome=won?'The venture sold through. You made a profit.':'The venture went badly. Not all of your stock sold.';
-    log(s, outcome, 'finance');
-  }
-  if(actionId==='work') s.counters.weeks_worked++;
-  if(actionId==='learn') s.counters.weeks_learned++;
-  if(actionId==='family') s.counters.weeks_with_family++;
-  log(s, `You chose: ${a.label}. ${outcome}`.trim(), 'decision');
-  return {ok:true, action:a, outcome};
-}
-function availableEvents(s, data) {
-  return data.events.filter(e=>e.location===s.district && s.week>=e.min_week &&
-    s.week<=e.max_week && !s.seen_events.includes(e.id) &&
-    Object.entries(e.when||{}).every(([k,v])=>s.flags[k]===v));
-}
-function startEvent(s,eventId,data) {
-  if(s.active_event) return {ok:false,error:'Conversation already open.'};
-  const e=availableEvents(s,data).find(e=>e.id===eventId);
-  if(!e) return {ok:false,error:'That story is unavailable.'};
-  s.active_event=e.id; return {ok:true,event:e};
-}
-function choose(s,choiceId,data){
-  const e=data.events.find(e=>e.id===s.active_event);
-  if(!e) return {ok:false,error:'No active story.'};
-  const c=e.choices.find(c=>c.id===choiceId);
-  if(!c) return {ok:false,error:'Unknown choice.'};
-  const missing=requirementMissing(s,c.requirements);
-  if(missing.length) return {ok:false,error:`Requires ${missing.join(', ')}.`};
-  adjust(s,c.effects); s.seen_events.push(e.id); s.active_event=null;
-  log(s, `${e.title}: ${c.text} ${c.followup}`, 'story');
-  return {ok:true,choice:c,event:e};
-}
-function endWeek(s){
-  if(s.active_event) return {ok:false,error:'Finish the open story before ending your week.'};
-  s.week++; s.player.age=22+Math.floor((s.week-1)/52);
-  s.focus=s.max_focus;
-  const rising_cost=125+Math.floor((s.week-1)/7)*9;
-  adjust(s,{money:-rising_cost, energy:3});
-  if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*0.014));s.stats.debt+=interest;
-    log(s,`Interest added NC ${interest} to outstanding debt.`, 'finance');}
-  if(s.stats.debt>=1000) s.counters.high_debt_weeks++;
-  if(s.week%4===0 && s.counters.weeks_with_family===0) adjust(s,{family:-1});
-  if(s.week%4===0) s.counters.weeks_with_family=0;
-  // Uncertain effects, with fixed seed for reproducibility and save integrity.
-  if(s.week>3 && random(s)<0.105){
-    const events=[
-      {text:'A supplier strike lifts the cost of imported goods. Your household expenses rise.',fx:{money:-75}},
-      {text:'A neighbor recommends you for a short assignment. An unexpected payment arrives.',fx:{money:145}},
-      {text:'Someone you helped introduces you to a useful contact.',fx:{network:1}},
-      {text:'A relative needs urgent assistance. You contribute to the family expense.',fx:{money:-95,family:1}}
-    ];
-    const ev=events[Math.floor(random(s)*events.length)];adjust(s,ev.fx);log(s,ev.text, 'chance');
-  }
-  if(s.flags.invested_stock && !s.flags.stock_resolved && s.week>=17){
-    const good=random(s)<0.57;
-    adjust(s,{money:good?780:160});s.flags.stock_resolved=true;
-    log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost. The risk did not pay off.', 'finance');
-  }
-  if(s.flags.contract_applied && !s.flags.contract_resolved && s.week>=9){
-    const p=s.flags.paid_fee?0.65:0.37;const awarded=random(s)<p;
-    adjust(s,{money:awarded?580:0, network:awarded?1:0});s.flags.contract_resolved=true;
-    log(s,awarded?'A small corridor contract is awarded to you.':'Your contract application is declined without explanation.', 'story');
-  }
-  log(s,`Week ${s.week} begins. Household expenses: NC ${rising_cost}.`, 'finance');
-  return {ok:true,cost:rising_cost};
-}
-function scorecard(s) {
-  const st=s.stats;
-  return {financial_resilience:st.money-st.debt,public_voice:st.influence+st.trust,learning:st.education,
-    connections:st.network,relationships:st.family,entrepreneurship:st.enterprise_experience,
-    journalism:st.press_experience,politics:st.civic_experience};
-}
-function describe(s) {
-  const st=s.stats;
-  if(st.debt>1000) return 'You can feel debt narrowing the choices available to you.';
-  if(st.influence>=5) return 'People are beginning to ask you to speak on their behalf.';
-  if(st.education>=4) return 'Your growing competence opens doors, though not always the doors you expected.';
-  if(st.money>2500) return 'You have built a financial cushion. Now the question is what it is for.';
-  if(st.family<=0) return 'There is a silence at home that your work cannot explain away.';
-  return 'Nothing is settled. That is both your burden and your freedom.';
-}
-function summary(s){return {week:s.week,age:s.player.age,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s)};}
-function safeLoad(raw, world){
-  const parsed=JSON.parse(raw);
-  if(parsed.schema_version!==VERSION || !parsed.player || !parsed.stats || !Array.isArray(parsed.log))
-    throw new Error('Unsupported or invalid saved game.');
-  if(!world.backgrounds.some(b=>b.id===parsed.player.background_id)) throw new Error('Invalid player background.');
-  return parsed;
-}
-root.PriceOfTomorrowEngine={VERSION,newGame,random,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad};
+function worldEffect(s,fx){for(const [k,d] of Object.entries(fx||{}))if(Object.hasOwn(s.economy,k))s.economy[k]=clamp(s.economy[k]+d,0,100);}
+function ledger(s,text,amount){s.finance.ledger.unshift({week:s.week,text,amount});s.finance.ledger=s.finance.ledger.slice(0,80);}
+function requirementMissing(s,req){return Object.entries(req||{}).filter(([k,v])=>(s.stats[k]||0)<v).map(([k,v])=>`${k} ${v}`);}
+function travel(s,id,world){if(!world.districts.some(d=>d.id===id))return {ok:false,error:'Unknown district.'};s.district=id;return {ok:true};}
+function availableActions(s,data){return data.actions.filter(a=>a.place===s.district).map(a=>({...a,blocked:
+ s.focus<a.cost?'Not enough time this week.':s.stats.energy<1&&a.id!=='rest'?'Too exhausted. Rest first.':requirementMissing(s,a.requirements).length?`Requires ${requirementMissing(s,a.requirements).join(', ')}.`:null}));}
+function perform(s,id,data){if(s.active_event)return {ok:false,error:'Finish the open story first.'};const a=availableActions(s,data).find(a=>a.id===id);if(!a)return {ok:false,error:'Action unavailable here.'};if(a.blocked)return {ok:false,error:a.blocked};s.focus-=a.cost;adjust(s,a.effects);let outcome='';
+ if(a.random){let won=random(s)<a.random.win_chance;adjust(s,won?a.random.on_win:a.random.on_lose);outcome=won?'The goods sold. You made a profit.':'Sales fell short of your plan.';}
+ if(id==='work')s.counters.weeks_worked++;if(id==='learn')s.counters.weeks_learned++;if(id==='family')s.counters.weeks_with_family++;
+ log(s,`You chose: ${a.label}. ${outcome}`.trim(),'decision');return {ok:true,action:a,outcome};}
+function availableEvents(s,data){return data.events.filter(e=>e.location===s.district&&s.week>=e.min_week&&s.week<=e.max_week&&!s.seen_events.includes(e.id)&&Object.entries(e.when||{}).every(([k,v])=>s.flags[k]===v));}
+function startEvent(s,id,data){if(s.active_event)return {ok:false,error:'A conversation is already open.'};const e=availableEvents(s,data).find(x=>x.id===id);if(!e)return {ok:false,error:'Story unavailable.'};s.active_event=id;return {ok:true,event:e};}
+function queueConsequences(s){for(const c of CONFIG.delayed_consequences){if(s.flags[c.flag]&&!s.pending.some(x=>x.id===c.id)&&!s.resolved_consequences.includes(c.id))s.pending.push({id:c.id,due:s.week+c.after});}}
+function choose(s,id,data){const evt=data.events.find(e=>e.id===s.active_event);if(!evt)return {ok:false,error:'No active story.'};const c=evt.choices.find(x=>x.id===id);if(!c)return {ok:false,error:'Invalid choice.'};const miss=requirementMissing(s,c.requirements);if(miss.length)return {ok:false,error:`Requires ${miss.join(', ')}.`};
+ adjust(s,c.effects);s.seen_events.push(evt.id);s.active_event=null;queueConsequences(s);log(s,`${evt.title}: ${c.text} ${c.followup}`,'story');return {ok:true,choice:c,event:evt};}
+function blocked(s,cost,requirements={}){if(s.active_event)return 'Resolve the current conversation first.';if(s.focus<cost)return 'Not enough time this week.';const req=requirementMissing(s,requirements);if(req.length)return `Requires ${req.join(', ')}.`;return null;}
+function jobs(){return CONFIG.jobs;}
+function businesses(){return CONFIG.businesses;}
+function applyJob(s,id){const j=CONFIG.jobs.find(j=>j.id===id);if(!j)return {ok:false,error:'Unknown position.'};if(s.finance.job_id===id)return {ok:false,error:'You already hold this position.'};const b=blocked(s,1,j.requirements);if(b)return {ok:false,error:b};if((s.finance.job_applications[id]||0)>s.week)return {ok:false,error:'You must wait before applying again.'};
+ s.focus--;s.finance.job_applications[id]=s.week+4;
+ const skill=Object.keys(j.requirements).reduce((sum,k)=>sum+Math.max(0,(s.stats[k]||0)-j.requirements[k]),0);
+ const chance=clamp(.55+.04*skill+.015*s.stats.network-(s.economy.phase==='tight'?.18:0),.18,.92);
+ if(random(s)>=chance){log(s,`Your application for ${j.name} was rejected. You gained no explanation.`,'career');return {ok:true,hired:false};}
+ const prior=s.finance.job_id;s.finance.job_id=id;log(s,`You were hired as ${j.name}.${prior?' You left your previous position.':''}`,'career');return {ok:true,hired:true};}
+function workJob(s){const job=CONFIG.jobs.find(j=>j.id===s.finance.job_id);if(!job)return {ok:false,error:'You are not employed. Apply for a position first.'};if(s.district!==job.place)return {ok:false,error:`Report to ${job.place} for your shift.`};const b=blocked(s,job.time,{});if(b)return {ok:false,error:b};if(s.stats.energy<job.energy)return {ok:false,error:'You lack the energy for a full shift.'};
+ s.focus-=job.time;const salary=Math.round(job.wage*Math.pow(s.economy.price_index,.35));adjust(s,{money:salary,energy:-job.energy,stress:2,[job.skill]:1});ledger(s,`${job.name} wages`,salary);s.counters.weeks_worked++;log(s,`A ${job.name} shift paid NC ${salary}. You gave up ${job.time} units of time.`,'career');return {ok:true,earned:salary};}
+function resign(s){if(!s.finance.job_id)return {ok:false,error:'No job to leave.'};if(s.active_event)return {ok:false,error:'Resolve the current story.'};const current=CONFIG.jobs.find(j=>j.id===s.finance.job_id)?.name||'job';s.finance.job_id=null;log(s,`You resigned from ${current}. The income ends immediately.`,'career');return {ok:true};}
+function openBusiness(s,id){const b=CONFIG.businesses.find(b=>b.id===id);if(!b)return {ok:false,error:'Unknown enterprise.'};if(s.finance.businesses.includes(id))return {ok:false,error:'You already own this enterprise.'};if(s.district!==b.place)return {ok:false,error:'Visit the appropriate district to open the enterprise.'};const err=blocked(s,2,{...b.requirements,money:b.startup});if(err)return {ok:false,error:err};s.focus-=2;adjust(s,{money:-b.startup,stress:3,enterprise_experience:1});s.finance.businesses.push(id);ledger(s,`${b.name} startup`,-b.startup);log(s,`You opened ${b.name}. The purchase is irreversible; future costs are not.`,'finance');return {ok:true};}
+function manageBusiness(s,id){const b=CONFIG.businesses.find(b=>b.id===id);if(!b||!s.finance.businesses.includes(id))return {ok:false,error:'You do not own this business.'};if(s.finance.weekly_business_managed.includes(id))return {ok:false,error:'You already managed this business this week.'};const err=blocked(s,1);if(err)return {ok:false,error:err};if(s.stats.energy<1)return {ok:false,error:'You are too exhausted.'};
+ s.focus--;adjust(s,{energy:-1,stress:1,enterprise_experience:1});s.finance.weekly_business_managed.push(id);log(s,`You spent valuable time managing ${b.name}.`,'finance');return {ok:true};}
+function closeBusiness(s,id){const b=CONFIG.businesses.find(b=>b.id===id);if(!b||!s.finance.businesses.includes(id))return {ok:false,error:'Not owned.'};const err=blocked(s,1);if(err)return {ok:false,error:err};s.focus--;const recovered=Math.round(b.startup*(.25+.25*random(s)));adjust(s,{money:recovered});s.finance.businesses=s.finance.businesses.filter(x=>x!==id);s.finance.weekly_business_managed=s.finance.weekly_business_managed.filter(x=>x!==id);ledger(s,`${b.name} liquidation`,recovered);log(s,`You closed ${b.name}, recovering NC ${recovered} of your capital.`,'finance');return {ok:true,recovered};}
+function creditLimit(s){return Math.max(0,Math.round(750+90*s.stats.education+80*s.stats.career_experience+50*s.stats.network-s.stats.debt));}
+function borrow(s,amount){amount=Math.round(Number(amount));if(!Number.isFinite(amount)||amount<=0)return {ok:false,error:'Enter a positive loan amount.'};const err=blocked(s,1);if(err)return {ok:false,error:err};if(amount>creditLimit(s))return {ok:false,error:`Your current credit limit is NC ${creditLimit(s)}.`};s.focus--;s.stats.debt+=amount;s.stats.money+=amount;ledger(s,'New loan',amount);log(s,`You borrowed NC ${amount}. Repayment and interest will follow.`,'finance');return {ok:true};}
+function repay(s,amount){amount=Math.round(Number(amount));if(!Number.isFinite(amount)||amount<=0)return {ok:false,error:'Enter a positive repayment.'};const err=blocked(s,1,{money:amount});if(err)return {ok:false,error:err};if(amount>s.stats.debt)return {ok:false,error:'That exceeds the outstanding debt.'};s.focus--;s.stats.money-=amount;s.stats.debt-=amount;ledger(s,'Debt repayment',-amount);log(s,`You repaid NC ${amount}; cash is lower, but so is your debt.`,'finance');return {ok:true};}
+function npcAt(s,id){const n=s.npcs[id];return !!(n&&n.district===s.district);}
+function interactNPC(s,id,approach){const n=s.npcs[id];if(!n)return {ok:false,error:'Unknown person.'};if(!npcAt(s,id))return {ok:false,error:'They are elsewhere in the city.'};if(n.contact_week===s.week)return {ok:false,error:'You have already spoken with this person this week.'};const err=blocked(s,1);if(err)return {ok:false,error:err};
+ if(!['listen','request','challenge'].includes(approach))return {ok:false,error:'Unknown approach.'};if(approach==='request'&&s.stats.network<2)return {ok:false,error:'You lack the contacts to ask for this favor.'};
+ s.focus--;n.contact_week=s.week;let text='';
+ if(approach==='listen'){const sincere=random(s)<clamp(.55+s.relations[id]/45,.2,.8);s.relations[id]=clamp(s.relations[id]+(sincere?1:0),-20,20);adjust(s,{stress:-1});text=sincere?'They speak cautiously. You learn why they have been silent.':'They listen, but refuse to tell you what they really think.';}
+ if(approach==='request'){const chance=clamp(.27+.035*s.relations[id]+.015*s.stats.network,.05,.75);if(random(s)<chance){adjust(s,{network:1});s.relations[id]=clamp(s.relations[id]-1,-20,20);text='They make an introduction, then remind you that a favor is remembered.';}else{text='They decline. Access and friendship are not the same thing.';s.relations[id]=clamp(s.relations[id]-1,-20,20);}}
+ if(approach==='challenge'){const supported=!!(s.flags.verified_first||s.flags.backed_audit);const good=supported&&random(s)<.6;s.relations[id]=clamp(s.relations[id]+(good?1:-2),-20,20);if(good)worldEffect(s,{corridor_integrity:1});text=good?'Your documented objection makes them reconsider one detail.':'The confrontation changes little except the distance between you.';}
+ n.memories.unshift({week:s.week,approach,text});n.memories=n.memories.slice(0,12);log(s,`${id}: ${text}`,'relationship');return {ok:true,text};}
+function processConsequences(s){let arrived=s.pending.filter(p=>p.due<=s.week);s.pending=s.pending.filter(p=>p.due>s.week);for(const p of arrived){const c=CONFIG.delayed_consequences.find(x=>x.id===p.id);if(!c)continue;adjust(s,c.effects);worldEffect(s,c.world_effects);log(s,c.text,'consequence');s.resolved_consequences.push(c.id);}}
+function processNPCs(s){for(const [id,n] of Object.entries(s.npcs)){const agenda=CONFIG.npc_agendas[id];if(!agenda)continue;const route=agenda.route||[agenda.home];n.district=route[Math.floor((s.week-1)/2)%route.length];if(s.week%4!==0)continue;
+ const candidates=agenda.moves.filter(m=>(!m.when_flag||s.flags[m.when_flag])&&(!m.unless_flag||!s.flags[m.unless_flag]));if(!candidates.length)continue;
+ const choice=candidates[Math.floor(random(s)*candidates.length)];n.last_move=s.week;worldEffect(s,choice.world_effects);log(s,choice.text,'news');}}
+function weeklyBusiness(s){for(const id of s.finance.businesses){const b=CONFIG.businesses.find(x=>x.id===id);if(!b)continue;const managed=s.finance.weekly_business_managed.includes(id);const demand=(.64+random(s)*.75)*(s.economy.phase==='tight'?.80:s.economy.phase==='expanding'?1.12:1);
+ const gross=Math.round(b.weekly_revenue*demand*(managed?1:.54));const expense=Math.round(b.weekly_cost*s.economy.price_index);const net=gross-expense;adjust(s,{money:net});ledger(s,`${b.name} ${managed?'managed':'unmanaged'} operating result`,net);
+ log(s,`${b.name} received NC ${gross}, paid NC ${expense} and ${net>=0?'retained':'lost'} NC ${Math.abs(net)}.`, 'finance');}
+ s.finance.weekly_business_managed=[];}
+function phaseName(age){return age<30?'Becoming':age<45?'Building':age<62?'Consequences':'Reckoning';}
+function endWeek(s){if(s.active_event)return {ok:false,error:'Resolve your conversation before ending the week.'};
+ s.week++;s.player.age=22+Math.floor((s.week-1)/52);s.life_phase=phaseName(s.player.age);s.focus=s.max_focus;
+ if(s.week%CONFIG.economy.economic_cycle_weeks===0){const r=random(s);s.economy.phase=r<.24?'tight':r>.76?'expanding':'steady';s.economy.annual_inflation=clamp(s.economy.annual_inflation+(r<.24?.025:r>.76?-.012:.003),.035,.24);
+ log(s,`The economic outlook has shifted to ${s.economy.phase}; prices and business demand will respond.`,'news');}
+ s.economy.price_index*=Math.pow(1+s.economy.annual_inflation,1/52);
+ const cost=Math.round(CONFIG.economy.living_cost*s.economy.price_index);s.economy.weekly_household_cost=cost;
+ adjust(s,{money:-cost,energy:3,stress:-1});ledger(s,'Household expenses',-cost);
+ if(s.stats.debt>0){const interest=Math.max(1,Math.ceil(s.stats.debt*CONFIG.economy.debt_weekly_interest));s.stats.debt+=interest;ledger(s,'Interest charged',-interest);}
+ weeklyBusiness(s);processConsequences(s);processNPCs(s);
+ if(s.week%4===0&&s.counters.weeks_with_family===0)adjust(s,{family:-1});if(s.week%4===0)s.counters.weeks_with_family=0;
+ if(s.week>3&&random(s)<.105){const occurrences=[{text:'A supplier disruption increases your household expenses.',fx:{money:-75}}, {text:'A neighbor recommends you for a paid assignment.',fx:{money:145}}, {text:'Someone you assisted introduces you to a useful contact.',fx:{network:1}}, {text:'A relative faces an emergency. You help with the costs.',fx:{money:-95,family:1}}];const x=occurrences[Math.floor(random(s)*occurrences.length)];adjust(s,x.fx);log(s,x.text,'chance');}
+ if(s.flags.invested_stock&&!s.flags.stock_resolved&&s.week>=17){const good=random(s)<.57;adjust(s,{money:good?780:160});s.flags.stock_resolved=true;log(s,good?'Your delayed stock investment pays off.':'The stock clears below cost.','finance');}
+ if(s.flags.contract_applied&&!s.flags.contract_resolved&&s.week>=9){const good=random(s)<(s.flags.paid_fee?.65:.37);adjust(s,{money:good?580:0,network:good?1:0});s.flags.contract_resolved=true;log(s,good?'Your corridor contract is awarded.':'Your contract application is declined.','story');}
+ if(s.stats.stress>=70&&s.week%8===0)adjust(s,{health:-1});if(s.player.age>45&&s.week%52===0)adjust(s,{health:-1});
+ if(s.stats.debt>=1000)s.counters.high_debt_weeks++;
+ log(s,`Week ${s.week} begins. Household expenses: NC ${cost}.`,'finance');return {ok:true,cost};}
+function scorecard(s){const st=s.stats;return {financial_resilience:st.money-st.debt,public_voice:st.influence+st.trust,learning:st.education,connections:st.network,relationships:st.family,entrepreneurship:st.enterprise_experience,journalism:st.press_experience,politics:st.civic_experience};}
+function describe(s){const st=s.stats;if(st.debt>2000)return 'Debt has begun to make even ordinary decisions feel urgent.';if(st.stress>65)return 'You are achieving things, but your body is keeping a second ledger.';if(st.family<=0)return 'At home, the silence is not a problem that money can automatically fix.';if(st.influence>=5)return 'People are beginning to ask you to speak for them, whether you wish to or not.';if(st.education>=4)return 'Growing competence is opening doors, though not necessarily the ones you hoped for.';if(st.money>2500)return 'You have a financial cushion. The question now is what you are willing to spend it on.';return 'Nothing is settled. That is both your burden and your freedom.';}
+function summary(s){return {week:s.week,age:s.player.age,life_phase:s.life_phase,decisions:s.seen_events.length,options:scorecard(s),narrative:describe(s),economy:s.economy};}
+function safeLoad(raw,world){const p=JSON.parse(raw);if(!p||![1,2].includes(p.schema_version)||!p.player||!p.stats||!Array.isArray(p.log)||!world.backgrounds.some(b=>b.id===p.player.background_id))throw Error('Unsupported or corrupt saved life.');
+ if(p.schema_version===1){const n=newGame(world,p.player.name,p.player.background_id,p.seed);for(const k of ['player','week','district','focus','max_focus','stats','flags','relations','seen_events','active_event','recent','log','counters'])if(p[k]!==undefined){if(k==='stats'||k==='counters')Object.assign(n[k],p[k]);else n[k]=p[k];}n.schema_version=VERSION;n.player.age=22+Math.floor((n.week-1)/52);n.life_phase=phaseName(n.player.age);n.economy.price_index=Math.pow(1+.10,(n.week-1)/52);queueConsequences(n);log(n,'Your earlier life was migrated to the living-society simulation.','system');return n;}
+ if(!p.economy||!p.finance||!p.npcs||!Array.isArray(p.pending)||!p.relations||!Array.isArray(p.seen_events)||!Number.isInteger(p.week)||p.week<1)throw Error('Incomplete society save.');return p;}
+root.PriceOfTomorrowEngine={VERSION,configure,newGame,random,log,adjust,travel,availableActions,perform,availableEvents,startEvent,choose,endWeek,scorecard,summary,describe,requirementMissing,safeLoad,jobs,businesses,applyJob,workJob,resign,openBusiness,manageBusiness,closeBusiness,creditLimit,borrow,repay,npcAt,interactNPC};
 })(typeof window==='undefined'?globalThis:window);
-

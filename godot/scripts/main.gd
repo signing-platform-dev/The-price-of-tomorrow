@@ -78,7 +78,7 @@ func _build_root() -> void:
 	header.add_theme_constant_override("separation",24)
 	outer.add_child(header)
 	header.add_child(_label("THE PRICE OF TOMORROW",22,Mint))
-	header.add_child(_label("STAGE 1 · 3D ENGINE FOUNDATION",12,Gold))
+	header.add_child(_label("STAGE 2 · LIVING SOCIETY",12,Gold))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -86,7 +86,7 @@ func _build_root() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	outer.add_child(tabs)
-	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"record","text":"Life record"}]:
+	for item in [{"id":"city","text":"Explore"},{"id":"status","text":"Your life"},{"id":"economy","text":"Economy"},{"id":"people","text":"People"},{"id":"record","text":"Life record"}]:
 		tabs.add_child(_button(item["text"],_select_tab.bind(item["id"])))
 	stat_row=HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation",22)
@@ -109,12 +109,16 @@ func _render() -> void:
 	_clear(content)
 	var st: Dictionary=life.s["stats"]
 	for line in ["AGE %d" % life.s["player"]["age"],"WEEK %d" % life.s["week"],"NC %d CASH" % st["money"],
-		"NC %d DEBT" % st["debt"],"ENERGY %d/10" % st["energy"],"TIME %d/5" % life.s["focus"]]:
+		"NC %d DEBT" % st["debt"],"ENERGY %d/10" % st["energy"],"TIME %d/5" % life.s["focus"],"HEALTH %d" % st["health"]]:
 		stat_row.add_child(_label(line,13,Mint))
 	if current_tab=="city":
 		_show_city()
 	elif current_tab=="status":
 		_show_status()
+	elif current_tab=="economy":
+		_show_economy()
+	elif current_tab=="people":
+		_show_people()
 	else:
 		_show_record()
 
@@ -186,8 +190,91 @@ func _show_status() -> void:
 		"Education: "+str(st["education"]),"Trust: "+str(st["trust"]),"Family: "+str(st["family"]),
 		"Public influence: "+str(st["influence"]),"Connections: "+str(st["network"]),
 		"Enterprise experience: "+str(st["enterprise_experience"]),"Employment experience: "+str(st["career_experience"]),
-		"Journalism experience: "+str(st["press_experience"]),"Civic experience: "+str(st["civic_experience"])]:
+		"Journalism experience: "+str(st["press_experience"]),"Civic experience: "+str(st["civic_experience"]),"Health: "+str(st["health"]),"Stress: "+str(st["stress"]),"Life phase: "+str(life.s["life_phase"])]:
 		content.add_child(_label(item,15))
+
+func _show_economy() -> void:
+	content.add_child(_label("THE ECONOMY OF ONE LIFE", 24, Mint))
+	var eco: Dictionary = life.s["economy"]
+	var finance: Dictionary = life.s["finance"]
+	content.add_child(_label("Annual inflation: %.1f%% · Price index: %.3f · Climate: %s" % [100.0 * float(eco["annual_inflation"]), float(eco["price_index"]), str(eco["phase"])], 15))
+	content.add_child(_label("Household expenses this week: NC %d · Credit limit NC %d" % [int(eco["weekly_household_cost"]), life.credit_limit()], 14))
+	content.add_child(_label("Employment · Every shift consumes time and energy", 19, Gold))
+	var employed: String = str(finance.get("job_id", ""))
+	for job in life.job_options():
+		content.add_child(_label(str(job["name"]) + " · NC " + str(job["wage"]) + "/shift · " + str(job["place"]), 15, Ink))
+		content.add_child(_label(job["description"], 13, Muted))
+		if employed == job["id"]:
+			content.add_child(_button("Work shift (" + str(job["time"]) + " time)", _economy_action.bind("shift", str(job["id"])),
+				int(life.s["focus"]) < int(job["time"]) or int(life.s["stats"]["energy"]) < int(job["energy"]) or str(life.s["district"]) != str(job["place"])))
+		else:
+			content.add_child(_button("Apply for " + str(job["name"]), _economy_action.bind("apply", str(job["id"])),
+				int(life.s["focus"]) < 1 or not life.can_afford(job.get("requirements", {}))))
+	if employed != "":
+		content.add_child(_button("Resign from current position", _economy_action.bind("resign", "")))
+	content.add_child(_label("Businesses · Revenue is uncertain; expenses recur", 19, Gold))
+	for enterprise in life.business_options():
+		var id: String = str(enterprise["id"])
+		var owned: bool = finance["businesses"].has(id)
+		content.add_child(_label(str(enterprise["name"]) + " · Startup NC " + str(enterprise["startup"]), 15, Ink))
+		content.add_child(_label(enterprise["description"], 13, Muted))
+		if owned:
+			content.add_child(_button("Manage this week", _economy_action.bind("manage", id),
+				finance["weekly_business_managed"].has(id) or int(life.s["focus"]) < 1))
+			content.add_child(_button("Close enterprise", _economy_action.bind("close", id), int(life.s["focus"]) < 1))
+		else:
+			var requirements: Dictionary = enterprise.get("requirements", {}).duplicate()
+			requirements["money"] = enterprise["startup"]
+			content.add_child(_button("Open enterprise", _economy_action.bind("open", id),
+				str(life.s["district"]) != str(enterprise["place"]) or int(life.s["focus"]) < 2 or not life.can_afford(requirements)))
+	content.add_child(_label("Credit and repayment", 19, Gold))
+	var credit: int = life.credit_limit()
+	for amount in [250, 500]:
+		content.add_child(_button("Borrow NC %d" % amount, _economy_action.bind("borrow", str(amount)), credit < amount))
+	for amount in [100, 250]:
+		content.add_child(_button("Repay NC %d" % amount, _economy_action.bind("repay", str(amount)),
+			int(life.s["stats"]["money"]) < amount or int(life.s["stats"]["debt"]) < amount))
+	content.add_child(_label("Recent accounting", 19, Gold))
+	for line in finance["ledger"].slice(0, mini(14, finance["ledger"].size())):
+		content.add_child(_label("Week %s / %s / NC %s" % [str(line["week"]), str(line["text"]), str(line["amount"])], 13))
+
+func _show_people() -> void:
+	content.add_child(_label("OTHERS HAVE THEIR OWN LIVES", 24, Mint))
+	content.add_child(_label("Find characters at their current districts. They move and make institutional decisions every few weeks.", 14, Muted))
+	for character in life.world.get("cast", []):
+		var id: String = str(character["id"])
+		var npc: Dictionary = life.s["npcs"].get(id, {})
+		content.add_child(_label(str(character["name"]) + " / " + str(character["role"]) + " / relationship " + str(life.s["relations"].get(id, 0)), 18, Gold))
+		content.add_child(_label(character["stance"], 13))
+		content.add_child(_label("Located at " + str(npc.get("district", "unknown")), 13, Muted))
+		if str(npc.get("district", "")) == str(life.s["district"]):
+			var spoken: bool = int(npc.get("contact_week", 0)) == int(life.s["week"])
+			for choice in [{"id":"listen","text":"Listen"}, {"id":"request","text":"Request a favor"}, {"id":"challenge","text":"Challenge their position"}]:
+				content.add_child(_button(choice["text"], _talk.bind(id, choice["id"]), spoken or int(life.s["focus"]) < 1))
+		else:
+			content.add_child(_button("Travel to their district", _travel.bind(str(npc.get("district", "home")))))
+	content.add_child(_label("What the city is reporting", 19, Gold))
+	for message in life.s.get("news", []).slice(0, mini(10, life.s.get("news", []).size())):
+		content.add_child(_label("WEEK %s — %s" % [str(message["week"]), str(message["text"])], 13))
+
+func _economy_action(command: String, id: String) -> void:
+	var result := ""
+	match command:
+		"apply": result = life.apply_job(id)
+		"shift": result = life.work_shift()
+		"resign": result = life.resign_job()
+		"open": result = life.start_business(id)
+		"manage": result = life.manage_business(id)
+		"close": result = life.close_business(id)
+		"borrow": result = life.borrow(int(id))
+		"repay": result = life.repay(int(id))
+	_render()
+	notice.text = result
+
+func _talk(id: String, approach: String) -> void:
+	var response := life.talk_to_npc(id, approach)
+	_render()
+	notice.text = response
 
 func _show_record() -> void:
 	content.add_child(_label("WHAT YOUR LIFE REMEMBERS",24,Mint))

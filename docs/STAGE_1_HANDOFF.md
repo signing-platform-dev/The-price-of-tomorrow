@@ -1,13 +1,12 @@
-# Stage-1 handoff — project status
+# Stage-1 handoff — decisions needed from the project owner
 
-## Repository
-GitHub repository is private and connected: matetcho-steven/The-price-of-tomorrow. The Stage-1 code and design documents have been committed.
+## Essential next step
+Create a **new private empty GitHub repository** named `the-price-of-tomorrow` and send its URL. The repository should not be public while the story and the country's details are provisional. Do **not** upload private identity documents or financial data.
 
-## Remaining Stage-1 acceptance checks
-- Open the native Godot project in an installed Godot editor and confirm it loads without errors.
-- Execute gameplay actions and an irreversible story choice, then save and reload.
-- Review the final country and prequel canon with the novelist.
-- Confirm first commercial platform priority: affordable Android devices, PC, or both. This does not block implementation.
+## Helpful but not blocking
+- A shared one-page decision from the novelist when available: fictional country name, government structure, key historical events, and prequel time horizon.
+- Confirm whether our first **commercial** platform priority will be low-end Android, desktop, or both. Prototype currently designed PC+Android, mobile-first browser for reviews.
+- If you have a real Android phone available for testing, provide model name and Android version (not serial number).
 
 ## Already decided; do not re-ask
 Godot engine; single player; one finite lifetime; no career lock; opportunity costs; African context in full; morally complex NPCs; no alignment meter; mature political/literary writing; no multiplayer in V1; version 1.0 must be complete.

@@ -3,24 +3,32 @@
 ## Our rules
 Stage gates measure **working deliverables**, not enthusiasm. Never claim the commercial game is complete merely because a browser slice works. No major content production until an engine-level save/load/choice test succeeds.
 
-### Stage 1 — Foundation (NOW, 0.1)
+### Stage 1 — Foundation (0.1, delivered source)
 - [x] Formalize creative constraints and shared story contract.
 - [x] Make canonical JSON schemas for background, districts, cast, actions and narrative encounters.
 - [x] Create a functioning browser mechanics lab, mobile-friendly UI, decisions, escalating living costs, persistent local saves, seeded luck and journal.
 - [x] Automated browser-engine logic tests.
-- [x] Create Godot project scaffold, 3D city blockout, locations, choices, weekly actions and saves.
-- [x] Create private GitHub repository and commit Stage-1 sources.
-- [ ] Open and manually run Godot project in a Godot editor; current environment has no Godot binary.
+- [x] Create Godot 4.7.2 project scaffold, 3D city blockout, locations, choices, weekly actions and saves.
+- [ ] Open and manually run Godot project in Godot 4.7.2; current environment has no Godot binary.
 - [ ] Agree on final country, city, socioeconomic and prequel canon with the novelist.
+- [ ] Create private GitHub repository and push foundation sources (completed).
 
 **Stage-1 acceptance:** browser loop can be played on Android, tests pass, Godot project opens and performs at least one irreversible story choice, saves and reloads.
 
-### Stage 2 — Systems spine (0.2)
-- Economy with wages, loans, businesses, price shocks, taxes, housing, skills and eligibility; unit tests of conservation and debt.
-- NPC state machine: traits, needs, private facts, power, memory and relationship changes; no costly open-ended LLM dependency.
-- Event scheduler that reacts to world state and past choices rather than fixed week only.
-- One robust save schema, migration, replay logs and corruption recovery.
-- Responsive Godot UI parity with browser mechanics lab.
+### Stage 2 — Living Society (0.2, systems implemented)
+- [x] Four salaried positions with shift time, application eligibility and cooldowns, and independent starting-background progression.
+- [x] Three owned enterprises with uncertain recurring returns, operating costs, liquidation and active management time.
+- [x] Credit ceilings, repayments, loan interest, household inflation, modeled economic phases and transaction ledgers.
+- [x] NPC schedules, institutional agenda moves, relationships, conversations, and public news.
+- [x] One-time delayed consequences triggered by player flags, without a moral alignment score.
+- [x] Web save schema v2, migration from Stage 1, and seeded deterministic JS tests.
+- [x] Godot 4 code and UI for the Stage 2 systems, sharing the simulation JSON.
+- [ ] **Native Godot runtime smoke test** and repair, on actual Godot 4.7.2 installation.
+- [ ] Realistic tax/housing/dependents detail, corruption pressure based on active simulation, and richer NPC private motivations.
+- [ ] Integrity check for every Godot/JS mechanics pair using identical scenario fixtures (random streams may differ).
+- [ ] Browser save corruption backup/recovery beyond JSON schema validation.
+
+**Stage-2 status:** The browser loop and 24 tests pass. See `docs/STAGE_2_HANDOFF.md` for candid limits. Native acceptance remains pending.
 
 ### Stage 3 — Scripted vertical slice (0.3)
 - One compelling 45–90 minute complete dramatic story with at least 3 valid approaches to the central conflict and 2 materially different resolutions.

@@ -1,57 +1,56 @@
-# THE PRICE OF TOMORROW · Stage 1 / Foundation 0.1
+# THE PRICE OF TOMORROW · Living Society 0.2
 
-A playable early mechanics foundation for the long-term **single-player African life, economic and political RPG**.
+A **single-player, offline-first political and economic life RPG** in a fictional African republic. The player controls one person across a changing society, without a locked career class or a morality meter.
 
-> **This is NOT the complete Version 1 game.** It is a first development milestone with working mechanics, six narrative encounters, six locations, a native Godot 3D blockout, and a browser lab for easier mobile reviews. See `docs/ROADMAP.md` for the remaining work.
+**Development status:** Stage 2 simulation systems implemented; **not Version 1.0**. The intended full game has a complete lifetime, mature storyline, irreversible opportunity costs, mortality and legacy. Those final systems and the substantial narrative content remain in development.
 
-## First experience — on your phone or computer
-Open the accompanying standalone file **`Playable_Preview.html`** in a modern browser. You can create a character, travel, work, study, encounter political dilemmas, spend weekly time, lose or earn money, and save a life to local browser storage. The preview is a *mechanics lab*, not a 3D mobile build.
+## Try the gameplay on your phone
 
-To run from source instead, in this project directory:
+Open [`Playable_Preview.html`](Playable_Preview.html) in a modern browser. It is a fully self-contained HTML file; save state remains in that browser. No server or API keys required. Use **New life**, move between districts, work, learn, handle local story decisions, apply for jobs, open a small business, borrow/repay money, interact with NPCs, and advance weeks to see independent societal changes.
 
-```sh
-python3 -m http.server 8765
-# Open http://localhost:8765/web/ in your browser
+Current preview includes:
+
+- 3 unequal starting households and unrestricted career development.
+- 6 districts and 6 written opening story dilemmas.
+- 4 job roles, 3 businesses, applied loans, weekly interest, inflation and finances.
+- 5 independent named NPCs who follow schedules and change civic indicators.
+- Weekly management and opportunity costs, delayed choices and a historical journal.
+- 1-year and longer calendar simulations, relationship contact, health/stress and changing life phases.
+- v1 browser-save migration and exported JSON backups.
+
+## Develop locally
+
+Use **Node.js 22+** for test/build workflows:
+
+```bash
+npm test                # 24 deterministic test scenarios
+npm run build:preview   # Rebuild the standalone offline preview
+npm run serve           # View source web/ using localhost:8765/web/
 ```
 
-Source files live in `web/` and share the JSON under `data/`.
+The Godot 4 project is rooted at `project.godot`. Load the folder in **Godot 4.7.2** and run the default scene. The 3D city blockout and native city/economy/people UI read the JSON in `data/`.
 
-## Native Godot 3D project
-1. Install **Godot 4.7.2 stable (standard edition)** from the official Godot site.
-2. Open Godot and **Import** this folder's `project.godot`.
-3. Click **Run Project (F6/F5)**; the main scene is configured.
-4. Explore the procedural 3D city, visit districts, select actions, progress weeks, save and resume. Godot saves data in its `user://` data folder.
+**Godot verification warning:** We have not executed Godot 4 in the available environment, so native UI, scene and GDScript parsing need a real Godot editor/headless smoke test. The 24 passing tests cover the browser JavaScript simulation, not the Godot runtime. Engine implementations share rules and content, but do not promise perfect random-sequence parity for every possible interaction.
 
-**Verification caveat:** the Godot executable is not installed in the current creation environment, so the native project has been built from its documented file format but **not runtime-tested yet**. Check Godot's Output and Debugger panels when importing; report any errors verbatim so we can correct them before expanding the engine work. Browser logic is tested separately.
+## Repository layout
 
-## Test the browser core
-
-```sh
-node tests/test_engine.mjs
-# Tests cover starting circumstances, flexible career actions, time costs,
-# affordability, one-time story choices, saving, debt, seeded luck and data integrity.
+```text
+project.godot                    Godot native project
+/data/world.json                Provisional world/backgrounds and cast
+/data/actions.json              Time-consuming actions
+/data/events.json               Moral-political story dilemmas
+/data/simulation.json           Jobs, enterprises, NPC agendas, delayed effects
+/web/engine.js                  Deterministic browser economy/society engine
+/web/app.js                     Interactive standalone/browser game UI
+/godot/scripts/                 Godot city view, life state, menus
+/tests/                         Automated scenarios
+/tools/build_preview.mjs        Single-file offline preview builder
+/docs/STAGE_2_HANDOFF.md        Explicit functionality and limitations
+/docs/ROADMAP.md                Remaining development gates
 ```
 
-## File map
+## Creative identity
 
-```
-project.godot                       Native Godot project root
-/godot/scenes/main.tscn             Native entry scene
-/godot/scripts/life_state.gd        Godot game state, save and events
-/godot/scripts/city_view.gd         Procedural 3D blockout
-/godot/scripts/main.gd              Godot exploration/choice UI
-/data/                               Shared world, actions and literary event JSON
-/web/                                Browser mechanics lab source
-/tests/                              Automated JS core tests
-/docs/                               Creative contract, design Bible, roadmap, licenses, novelist handoff
-```
+The Price of Tomorrow is not an educational quiz. It explores financial independence, political judgment, institutional pressures and morally difficult lives through rules and story. Good people can fail; powerful unjust people may prosper. NPCs have independent interests. Principles matter without being represented as a score or mechanically rewarded.
 
-## GitHub workflow
-Private GitHub repository: `matetcho-steven/The-price-of-tomorrow`. The Stage-1 source is committed on `main`; avoid using GitHub Pages for unfinished private story material. Do **not** commit private literary spoilers to a public repository. Keep `main` stable and use branches like `feature/economy`.
-
-## Stage 1 boundaries
-- No final artwork, paid asset dependency, multiplayer, narrator audio or real-name political associations.
-- Fictional country/city/character names are **provisional** pending writer/game canon signoff.
-- The economic simulation is intentionally small; its numbers are fictitious and not financial advice.
-- The game currently models an opening period only. Full lifespan, death and legacy belong to later stages before Version 1.0.
-- Godot and browser currently share content files but do not yet provide perfect mechanical parity; consolidate rules in a future Stage-2 port and compare deterministic saved scenarios.
+All country, business and character names are currently provisional until the shared novel/game canon is approved. Do not publish private story spoilers from this repository without author approval. Record licenses and attribution for later third-party assets in `docs/ASSET_LEDGER.md`.

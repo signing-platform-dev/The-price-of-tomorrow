@@ -1,325 +1,63 @@
 {
-  "schema_version": 1,
-  "events": [
+  "schema_version":1,
+  "events":[
     {
-      "id": "invitation",
-      "title": "An Invitation After Work",
-      "location": "home",
-      "min_week": 2,
-      "max_week": 8,
-      "once": true,
-      "when": {},
-      "body": "Mira leaves an envelope beside your dinner. A community committee wants volunteers to review the proposed harbor corridor. There is no wage. The meetings are held during the same hours as your most profitable shifts. ‘You complain that nobody asks us,’ Mira says. ‘Now they are asking.’",
-      "choices": [
-        {
-          "id": "volunteer",
-          "text": "Join the committee.",
-          "hint": "Lose an afternoon; gain access to unfamiliar voices.",
-          "effects": {
-            "money": -80,
-            "trust": 2,
-            "influence": 1,
-            "energy": -1,
-            "flags": {
-              "joined_committee": true
-            }
-          },
-          "followup": "You take a seat at the back of the hall. No one asks whether you can afford to be there."
-        },
-        {
-          "id": "work",
-          "text": "Work instead. You need the income.",
-          "hint": "Earn money; the public meeting goes on without you.",
-          "effects": {
-            "money": 210,
-            "family": -1,
-            "flags": {
-              "skipped_committee": true
-            }
-          },
-          "followup": "The payment arrives that night. Mira folds the meeting invitation into a drawer without speaking."
-        },
-        {
-          "id": "send_note",
-          "text": "Send a written question, then return to work.",
-          "hint": "A compromise that carries its own cost.",
-          "effects": {
-            "money": 65,
-            "trust": 1,
-            "energy": -1,
-            "flags": {
-              "wrote_to_committee": true
-            }
-          },
-          "followup": "Your question is read aloud, but you are not there when the chair asks who wrote it."
-        }
+      "id":"invitation","title":"An Invitation After Work","location":"home","min_week":2,"max_week":8,"once":true,
+      "when":{},
+      "body":"Mira leaves an envelope beside your dinner. A community committee wants volunteers to review the proposed harbor corridor. There is no wage. The meetings are held during the same hours as your most profitable shifts. ‘You complain that nobody asks us,’ Mira says. ‘Now they are asking.’",
+      "choices":[
+        {"id":"volunteer","text":"Join the committee.","hint":"Lose an afternoon; gain access to unfamiliar voices.","effects":{"money":-80,"trust":2,"influence":1,"energy":-1,"flags":{"joined_committee":true}},"followup":"You take a seat at the back of the hall. No one asks whether you can afford to be there."},
+        {"id":"work","text":"Work instead. You need the income.","hint":"Earn money; the public meeting goes on without you.","effects":{"money":210,"family":-1,"flags":{"skipped_committee":true}},"followup":"The payment arrives that night. Mira folds the meeting invitation into a drawer without speaking."},
+        {"id":"send_note","text":"Send a written question, then return to work.","hint":"A compromise that carries its own cost.","effects":{"money":65,"trust":1,"energy":-1,"flags":{"wrote_to_committee":true}},"followup":"Your question is read aloud, but you are not there when the chair asks who wrote it."}
       ]
     },
     {
-      "id": "contract",
-      "title": "The Unusual Contract",
-      "location": "market",
-      "min_week": 4,
-      "max_week": 14,
-      "once": true,
-      "when": {},
-      "body": "Nia's firm needs temporary suppliers for the corridor. A clerk offers to put your application at the top of the pile—for a ‘processing courtesy’ that will never appear on paper. Your stock could finally turn over. You have no assurance the contract will be awarded.",
-      "choices": [
-        {
-          "id": "courtesy",
-          "text": "Pay the unofficial fee.",
-          "hint": "Greater chance of access; a concealed obligation.",
-          "effects": {
-            "money": -320,
-            "network": 2,
-            "trust": -1,
-            "flags": {
-              "paid_fee": true,
-              "contract_applied": true
-            }
-          },
-          "followup": "The clerk remembers your name. You wish he did not smile quite so warmly."
-        },
-        {
-          "id": "formal",
-          "text": "Apply through the published process.",
-          "hint": "Keep your independence; risk being ignored.",
-          "effects": {
-            "money": -80,
-            "education": 1,
-            "flags": {
-              "formal_application": true,
-              "contract_applied": true
-            }
-          },
-          "followup": "A receipt prints out. The clerk tells you it means only that the application was received."
-        },
-        {
-          "id": "decline",
-          "text": "Walk away and protect your savings.",
-          "hint": "Avoid exposure; leave an opening for someone else.",
-          "effects": {
-            "money": 0,
-            "family": 1,
-            "flags": {
-              "refused_contract": true
-            }
-          },
-          "followup": "You leave the office with the same money you came with. Another applicant steps forward."
-        }
+      "id":"contract","title":"The Unusual Contract","location":"market","min_week":4,"max_week":14,"once":true,
+      "when":{},
+      "body":"Nia's firm needs temporary suppliers for the corridor. A clerk offers to put your application at the top of the pile—for a ‘processing courtesy’ that will never appear on paper. Your stock could finally turn over. You have no assurance the contract will be awarded.",
+      "choices":[
+        {"id":"courtesy","text":"Pay the unofficial fee.","hint":"Greater chance of access; a concealed obligation.","effects":{"money":-320,"network":2,"trust":-1,"flags":{"paid_fee":true,"contract_applied":true}},"followup":"The clerk remembers your name. You wish he did not smile quite so warmly."},
+        {"id":"formal","text":"Apply through the published process.","hint":"Keep your independence; risk being ignored.","effects":{"money":-80,"education":1,"flags":{"formal_application":true,"contract_applied":true}},"followup":"A receipt prints out. The clerk tells you it means only that the application was received."},
+        {"id":"decline","text":"Walk away and protect your savings.","hint":"Avoid exposure; leave an opening for someone else.","effects":{"money":0,"family":1,"flags":{"refused_contract":true}},"followup":"You leave the office with the same money you came with. Another applicant steps forward."}
       ]
     },
     {
-      "id": "letter",
-      "title": "The Letter That Names Names",
-      "location": "press",
-      "min_week": 7,
-      "max_week": 20,
-      "once": true,
-      "when": {},
-      "body": "Ama Belaro shows you an unsigned letter alleging that officials diverted funds from the corridor consultation budget. The figures look credible, but the sender omitted an entire page. Ama asks whether the public should hear about it before the next hearing.",
-      "choices": [
-        {
-          "id": "verify",
-          "text": "Help verify the evidence first.",
-          "hint": "Spend time and money; delay possible accountability.",
-          "effects": {
-            "money": -140,
-            "education": 1,
-            "trust": 2,
-            "energy": -1,
-            "relationships": {
-              "ama": 2
-            },
-            "flags": {
-              "verified_first": true
-            }
-          },
-          "followup": "A week passes. Two figures are confirmed. A third proves misleading. Ama says little, but keeps your notes."
-        },
-        {
-          "id": "release",
-          "text": "Support immediate publication.",
-          "hint": "Public pressure rises; inaccuracies may travel farther.",
-          "effects": {
-            "influence": 2,
-            "trust": -1,
-            "relationships": {
-              "ama": 1
-            },
-            "flags": {
-              "released_early": true
-            }
-          },
-          "followup": "The article travels faster than its corrections ever will. For one evening you feel the exhilaration of having done something."
-        },
-        {
-          "id": "abstain",
-          "text": "Refuse involvement.",
-          "hint": "Keep your attention on your own life.",
-          "effects": {
-            "money": 80,
-            "family": 1,
-            "relationships": {
-              "ama": -1
-            },
-            "flags": {
-              "declined_letter": true
-            }
-          },
-          "followup": "Ama folds the letter. ‘I didn't ask you to be brave,’ she says. ‘I asked what you thought.’"
-        }
+      "id":"letter","title":"The Letter That Names Names","location":"press","min_week":7,"max_week":20,"once":true,
+      "when":{},
+      "body":"Ama Belaro shows you an unsigned letter alleging that officials diverted funds from the corridor consultation budget. The figures look credible, but the sender omitted an entire page. Ama asks whether the public should hear about it before the next hearing.",
+      "choices":[
+        {"id":"verify","text":"Help verify the evidence first.","hint":"Spend time and money; delay possible accountability.","effects":{"money":-140,"education":1,"trust":2,"energy":-1,"relationships":{"ama":2},"flags":{"verified_first":true}},"followup":"A week passes. Two figures are confirmed. A third proves misleading. Ama says little, but keeps your notes."},
+        {"id":"release","text":"Support immediate publication.","hint":"Public pressure rises; inaccuracies may travel farther.","effects":{"influence":2,"trust":-1,"relationships":{"ama":1},"flags":{"released_early":true}},"followup":"The article travels faster than its corrections ever will. For one evening you feel the exhilaration of having done something."},
+        {"id":"abstain","text":"Refuse involvement.","hint":"Keep your attention on your own life.","effects":{"money":80,"family":1,"relationships":{"ama":-1},"flags":{"declined_letter":true}},"followup":"Ama folds the letter. ‘I didn't ask you to be brave,’ she says. ‘I asked what you thought.’"}
       ]
     },
     {
-      "id": "eviction",
-      "title": "A Notice at the Door",
-      "location": "home",
-      "min_week": 10,
-      "max_week": 25,
-      "once": true,
-      "when": {},
-      "body": "Your landlord has been approached by a buyer betting on corridor prices. Rent will rise next month. Mira wants you to help a neighbor contest an eviction. Your own emergency fund is smaller than you'd like to admit.",
-      "choices": [
-        {
-          "id": "help_neighbor",
-          "text": "Fund the neighbor's legal advice.",
-          "hint": "Support someone else; weaken your financial buffer.",
-          "effects": {
-            "money": -290,
-            "trust": 2,
-            "family": 1,
-            "flags": {
-              "helped_neighbor": true
-            }
-          },
-          "followup": "The lawyer cannot promise a victory. The neighbor cries anyway when you hand over the receipt."
-        },
-        {
-          "id": "protect_self",
-          "text": "Save the money for your household.",
-          "hint": "Protect your family; leave the dispute to others.",
-          "effects": {
-            "money": 0,
-            "family": 1,
-            "flags": {
-              "protected_household": true
-            }
-          },
-          "followup": "You calculate the next three months' rent twice. Both calculations are correct."
-        },
-        {
-          "id": "organize",
-          "text": "Organize a tenants' meeting.",
-          "hint": "Risk time and social capital; seek a collective response.",
-          "effects": {
-            "money": -100,
-            "influence": 2,
-            "trust": 1,
-            "energy": -1,
-            "flags": {
-              "organized_tenants": true
-            }
-          },
-          "followup": "Eleven people attend. Six disagree about what they should demand. It is nevertheless the first meeting."
-        }
+      "id":"eviction","title":"A Notice at the Door","location":"home","min_week":10,"max_week":25,"once":true,
+      "when":{},
+      "body":"Your landlord has been approached by a buyer betting on corridor prices. Rent will rise next month. Mira wants you to help a neighbor contest an eviction. Your own emergency fund is smaller than you'd like to admit.",
+      "choices":[
+        {"id":"help_neighbor","text":"Fund the neighbor's legal advice.","hint":"Support someone else; weaken your financial buffer.","effects":{"money":-290,"trust":2,"family":1,"flags":{"helped_neighbor":true}},"followup":"The lawyer cannot promise a victory. The neighbor cries anyway when you hand over the receipt."},
+        {"id":"protect_self","text":"Save the money for your household.","hint":"Protect your family; leave the dispute to others.","effects":{"money":0,"family":1,"flags":{"protected_household":true}},"followup":"You calculate the next three months' rent twice. Both calculations are correct."},
+        {"id":"organize","text":"Organize a tenants' meeting.","hint":"Risk time and social capital; seek a collective response.","effects":{"money":-100,"influence":2,"trust":1,"energy":-1,"flags":{"organized_tenants":true}},"followup":"Eleven people attend. Six disagree about what they should demand. It is nevertheless the first meeting."}
       ]
     },
     {
-      "id": "windfall",
-      "title": "Money Without a Lesson",
-      "location": "market",
-      "min_week": 13,
-      "max_week": 28,
-      "once": true,
-      "when": {},
-      "body": "A distribution company misjudges demand and offers a steep discount to anyone who can pay this afternoon. A week later the route might be blocked; next month a rival might enter. Good decisions and good outcomes are different things.",
-      "choices": [
-        {
-          "id": "buy",
-          "text": "Risk savings on discounted stock.",
-          "hint": "Lose 450 now; uncertain future resale.",
-          "requirements": {
-            "money": 450
-          },
-          "effects": {
-            "money": -450,
-            "flags": {
-              "invested_stock": true
-            }
-          },
-          "followup": "The boxes are stacked in your room. For the first time in weeks you own something that might be worth more—or less—than what you paid."
-        },
-        {
-          "id": "skip",
-          "text": "Keep your liquidity.",
-          "hint": "Preserve resilience; forgo a possible windfall.",
-          "effects": {
-            "family": 1,
-            "flags": {
-              "skipped_stock": true
-            }
-          },
-          "followup": "The offer expires. You sleep well, though you wonder whether you should have stayed awake."
-        }
+      "id":"windfall","title":"Money Without a Lesson","location":"market","min_week":13,"max_week":28,"once":true,
+      "when":{},
+      "body":"A distribution company misjudges demand and offers a steep discount to anyone who can pay this afternoon. A week later the route might be blocked; next month a rival might enter. Good decisions and good outcomes are different things.",
+      "choices":[
+        {"id":"buy","text":"Risk savings on discounted stock.","hint":"Lose 450 now; uncertain future resale.","requirements":{"money":450},"effects":{"money":-450,"flags":{"invested_stock":true}},"followup":"The boxes are stacked in your room. For the first time in weeks you own something that might be worth more—or less—than what you paid."},
+        {"id":"skip","text":"Keep your liquidity.","hint":"Preserve resilience; forgo a possible windfall.","effects":{"family":1,"flags":{"skipped_stock":true}},"followup":"The offer expires. You sleep well, though you wonder whether you should have stayed awake."}
       ]
     },
     {
-      "id": "fallout",
-      "title": "The Contract List",
-      "location": "civic",
-      "min_week": 16,
-      "max_week": 35,
-      "once": true,
-      "when": {},
-      "body": "A partial list of corridor subcontractors circulates. Several names belong to relatives of officials. Daniel Orsu insists the work must continue while an inquiry is held. Ama demands a halt. The workers want their wages. The city cannot agree on what justice requires today.",
-      "choices": [
-        {
-          "id": "halt",
-          "text": "Support an immediate pause.",
-          "hint": "Prioritize scrutiny; risk delaying wages and work.",
-          "effects": {
-            "influence": 2,
-            "trust": 1,
-            "money": -90,
-            "flags": {
-              "supported_halt": true
-            }
-          },
-          "followup": "The vote is narrow. A worker outside the hall asks when your own salary was last delayed."
-        },
-        {
-          "id": "proceed",
-          "text": "Argue for work to continue under oversight.",
-          "hint": "Prioritize continuity; oversight may fail.",
-          "effects": {
-            "network": 1,
-            "money": 110,
-            "trust": -1,
-            "flags": {
-              "supported_continue": true
-            }
-          },
-          "followup": "Daniel thanks you. Whether his gratitude is sincere or politically useful remains unclear."
-        },
-        {
-          "id": "reform",
-          "text": "Demand independent audits and wage guarantees.",
-          "hint": "A harder compromise requiring coalition-building.",
-          "requirements": {
-            "education": 1,
-            "influence": 1
-          },
-          "effects": {
-            "influence": 2,
-            "money": -120,
-            "energy": -1,
-            "flags": {
-              "backed_audit": true
-            }
-          },
-          "followup": "You spend the evening calling people who distrust one another. A meeting is arranged; an agreement is not."
-        }
+      "id":"fallout","title":"The Contract List","location":"civic","min_week":16,"max_week":35,"once":true,
+      "when":{},
+      "body":"A partial list of corridor subcontractors circulates. Several names belong to relatives of officials. Daniel Orsu insists the work must continue while an inquiry is held. Ama demands a halt. The workers want their wages. The city cannot agree on what justice requires today.",
+      "choices":[
+        {"id":"halt","text":"Support an immediate pause.","hint":"Prioritize scrutiny; risk delaying wages and work.","effects":{"influence":2,"trust":1,"money":-90,"flags":{"supported_halt":true}},"followup":"The vote is narrow. A worker outside the hall asks when your own salary was last delayed."},
+        {"id":"proceed","text":"Argue for work to continue under oversight.","hint":"Prioritize continuity; oversight may fail.","effects":{"network":1,"money":110,"trust":-1,"flags":{"supported_continue":true}},"followup":"Daniel thanks you. Whether his gratitude is sincere or politically useful remains unclear."},
+        {"id":"reform","text":"Demand independent audits and wage guarantees.","hint":"A harder compromise requiring coalition-building.","requirements":{"education":1,"influence":1},"effects":{"influence":2,"money":-120,"energy":-1,"flags":{"backed_audit":true}},"followup":"You spend the evening calling people who distrust one another. A meeting is arranged; an agreement is not."}
       ]
     }
   ]

@@ -1,78 +1,112 @@
 extends RefCounted
 class_name LifeState
 
-# The 3D Godot shell reads the same canonical JSON as the standalone browser lab.
-# Godot implementation intentionally covers the Stage-1 core, not all browser economics yet.
+# Native Godot Stage 2 living-society simulation. Shared JSON rules with browser.
+# Exact random streams differ where the interfaces trigger different actions;
+# seed persistence, economy, careers and story consequences are implemented in both.
 const SAVE_PATH := "user://life_foundation.json"
 var world: Dictionary = {}
 var events: Dictionary = {}
 var actions: Dictionary = {}
+var config: Dictionary = {}
 var s: Dictionary = {}
 
 func _init() -> void:
 	world = _read("res://data/world.json")
 	events = _read("res://data/events.json")
 	actions = _read("res://data/actions.json")
+	config = _read("res://data/simulation.json")
 	if not load_game():
 		new_game("Amani", "working")
 
 func _read(path: String) -> Dictionary:
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		push_error("Cannot load game data: " + path)
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Could not open data file: " + path)
 		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("Invalid JSON: " + path)
+	var result: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(result) != TYPE_DICTIONARY:
+		push_error("Expected dictionary in: " + path)
 		return {}
-	return parsed
+	return result
+
+func _agendas() -> Dictionary:
+	return config.get("npc_agendas", {})
 
 func new_game(player_name: String, background_id: String) -> void:
 	var origin: Dictionary = world.get("backgrounds", [{}])[0]
-	for option in world.get("backgrounds", []):
-		if option.get("id", "") == background_id:
-			origin = option
+	for item in world.get("backgrounds", []):
+		if item.get("id", "") == background_id:
+			origin = item
 			break
-	var rel: Dictionary = {}
-	for npc in world.get("cast", []):
-		rel[npc["id"]] = npc.get("starting_relationship", 0)
+	var relations: Dictionary = {}
+	var npcs: Dictionary = {}
+	for character in world.get("cast", []):
+		var id: String = str(character.get("id", ""))
+		var agenda: Dictionary = _agendas().get(id, {})
+		relations[id] = character.get("starting_relationship", 0)
+		npcs[id] = {"district": agenda.get("home", "home"), "last_move": 0, "contact_week": 0,
+			"memories": [], "ambition": agenda.get("ambition", 50), "caution": agenda.get("caution", 50)}
 	s = {
-		"schema_version": 1,
-		"seed": 239012,
-		"player": {"name":player_name.strip_edges().substr(0, 32),"background_id":origin.get("id","working"),"age":22},
-		"week": 1, "district":"home", "focus":5, "max_focus":5,
-		"stats": {"money":origin.get("money",750),"education":origin.get("education",0),"network":origin.get("network",1),
-			"trust":origin.get("trust",1),"family":origin.get("family",2),"influence":0,"energy":8,"debt":0,
-			"career_experience":0,"enterprise_experience":0,"press_experience":0,"civic_experience":0},
-		"flags":{},"relations":rel,"seen_events":[],"active_event":"","log":[],
+		"schema_version": 2, "seed": 239012,
+		"player": {"name": player_name.strip_edges().substr(0, 32), "background_id": origin.get("id", "working"), "age": 22},
+		"week": 1, "district": "home", "focus": 5, "max_focus": 5,
+		"stats": {"money": origin.get("money", 750), "education": origin.get("education", 0),
+			"network": origin.get("network", 1), "trust": origin.get("trust", 1),
+			"family": origin.get("family", 2), "influence": 0, "energy": 8, "health": 85, "stress": 8,
+			"debt": 0, "career_experience": 0, "enterprise_experience": 0, "press_experience": 0, "civic_experience": 0},
+		"flags": {}, "relations": relations, "npcs": npcs,
+		"economy": {"price_index": 1.0, "annual_inflation": 0.10, "phase": "steady", "corridor_integrity": 50,
+			"public_confidence": 50, "civic_pressure": 35, "press_freedom": 65, "weekly_household_cost": 125},
+		"finance": {"job_id": "", "businesses": [], "weekly_business_managed": [], "job_applications": {}, "ledger": []},
+		"pending": [], "resolved_consequences": [], "seen_events": [], "active_event": "", "recent": [],
+		"log": [], "news": [], "life_phase": "Becoming",
+		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
 	}
 	save_game()
 
 func save_game() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(s, "  "))
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(s, "  "))
 
 func load_game() -> bool:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return false
 	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if typeof(value) != TYPE_DICTIONARY:
+	if typeof(value) != TYPE_DICTIONARY or not value.has("player") or not value.has("stats"):
 		return false
-	if value.get("schema_version", -1) != 1 or not value.has("player") or not value.has("stats"):
+	if int(value.get("schema_version", -1)) == 2 and value.has("finance") and value.has("npcs"):
+		s = value
+		return true
+	if int(value.get("schema_version", -1)) != 1:
 		return false
-	s = value
+	# Migrate Stage-1 saves; preserve decisions, flags, relationships and time.
+	var original: Dictionary = value
+	new_game(str(original["player"].get("name", "Amani")), str(original["player"].get("background_id", "working")))
+	for key in ["player", "week", "district", "focus", "max_focus", "flags", "relations", "seen_events", "active_event", "recent", "log", "counters"]:
+		if original.has(key):
+			s[key] = original[key]
+	for key in original.get("stats", {}):
+		if s["stats"].has(key):
+			s["stats"][key] = original["stats"][key]
+	s["player"]["age"] = 22 + int((int(s["week"]) - 1) / 52)
+	s["life_phase"] = _life_phase(int(s["player"]["age"]))
+	s["economy"]["price_index"] = pow(1.1, float(int(s["week"]) - 1) / 52.0)
+	_queue_consequences()
+	_remember("Your previous life was migrated into the living-society simulation.", "system")
+	save_game()
 	return true
 
 func location() -> Dictionary:
-	for d in world.get("districts", []):
-		if d["id"] == s.get("district", "home"):
-			return d
+	for district in world.get("districts", []):
+		if district["id"] == s.get("district", "home"):
+			return district
 	return {}
 
 func travel(district_id: String) -> void:
-	for d in world.get("districts", []):
-		if d["id"] == district_id:
+	for district in world.get("districts", []):
+		if district["id"] == district_id:
 			s["district"] = district_id
 			save_game()
 			return
@@ -89,16 +123,22 @@ func available_events() -> Array:
 	for evt in events.get("events", []):
 		if evt.get("location", "") != s.get("district", ""):
 			continue
-		if s["week"] < evt.get("min_week", 0) or s["week"] > evt.get("max_week", 99999):
+		if int(s["week"]) < int(evt.get("min_week", 0)) or int(s["week"]) > int(evt.get("max_week", 99999)):
 			continue
 		if s["seen_events"].has(evt.get("id", "")):
 			continue
-		found.append(evt)
+		var conditions: Dictionary = evt.get("when", {})
+		var eligible := true
+		for condition in conditions:
+			if s["flags"].get(condition, null) != conditions[condition]:
+				eligible = false
+		if eligible:
+			found.append(evt)
 	return found
 
 func can_afford(requirements: Dictionary) -> bool:
 	for key in requirements:
-		if int(s["stats"].get(key, 0)) < int(requirements[key]):
+		if float(s["stats"].get(key, 0)) < float(requirements[key]):
 			return false
 	return true
 
@@ -110,43 +150,82 @@ func _effects(effect: Dictionary) -> void:
 				s["flags"][flag] = value[flag]
 		elif key == "relationships":
 			for person in value:
-				s["relations"][person] = int(s["relations"].get(person, 0)) + int(value[person])
-		else:
+				s["relations"][person] = clampi(int(s["relations"].get(person, 0)) + int(value[person]), -20, 20)
+		elif s["stats"].has(key):
 			s["stats"][key] = int(s["stats"].get(key, 0)) + int(value)
-	s["stats"]["energy"] = clampi(int(s["stats"]["energy"]), 0, 10)
+	for item in [{"key":"energy","lo":0,"hi":10}, {"key":"family","lo":-10,"hi":20},
+		{"key":"trust","lo":-10,"hi":20}, {"key":"influence","lo":0,"hi":25},
+		{"key":"network","lo":0,"hi":25}, {"key":"health","lo":0,"hi":100},
+		{"key":"stress","lo":0,"hi":100}]:
+		var k: String = item["key"]
+		s["stats"][k] = clampi(int(s["stats"][k]), int(item["lo"]), int(item["hi"]))
 	if int(s["stats"]["money"]) < 0:
-		s["stats"]["debt"] -= int(s["stats"]["money"])
+		var shortfall := -int(s["stats"]["money"])
+		s["stats"]["debt"] += shortfall
 		s["stats"]["money"] = 0
+		_remember("A NC %d shortfall became debt." % shortfall, "finance")
 
-func _remember(message: String) -> void:
-	s["log"].push_front({"week":s["week"],"age":s["player"]["age"],"text":message})
-	if s["log"].size() > 240:
-		s["log"].resize(240)
+func _world_effect(effect: Dictionary) -> void:
+	for key in effect:
+		if s["economy"].has(key):
+			s["economy"][key] = clampi(int(s["economy"][key]) + int(effect[key]), 0, 100)
+
+func _remember(message: String, kind: String = "ordinary") -> void:
+	s["log"].push_front({"week":s["week"], "age":s["player"]["age"], "text":message, "kind":kind})
+	if s["log"].size() > 350:
+		s["log"].resize(350)
+	if kind == "news":
+		s["news"].push_front({"week":s["week"], "text":message})
+		if s["news"].size() > 30:
+			s["news"].resize(30)
+
+func _ledger(description: String, amount: int) -> void:
+	s["finance"]["ledger"].push_front({"week":s["week"], "text":description, "amount":amount})
+	if s["finance"]["ledger"].size() > 80:
+		s["finance"]["ledger"].resize(80)
+
+func _roll() -> float:
+	var x: int = int(s["seed"]) & 0xffffffff
+	x = (x ^ ((x << 13) & 0xffffffff)) & 0xffffffff
+	x = (x ^ (x >> 17)) & 0xffffffff
+	x = (x ^ ((x << 5) & 0xffffffff)) & 0xffffffff
+	s["seed"] = x
+	return float(x) / 4294967296.0
 
 func take_action(action_id: String) -> String:
+	if s.get("active_event", "") != "":
+		return "Resolve the current conversation first."
 	for action in available_actions():
 		if action["id"] != action_id:
 			continue
-		if s["focus"] < action["cost"]:
+		if int(s["focus"]) < int(action["cost"]):
 			return "Not enough time this week."
-		if s["stats"]["energy"] <= 0 and action_id != "rest":
-			return "You need to rest."
+		if int(s["stats"]["energy"]) <= 0 and action_id != "rest":
+			return "You are exhausted."
 		if not can_afford(action.get("requirements", {})):
-			return "You do not currently meet the requirements."
-		s["focus"] -= action["cost"]
+			return "You do not meet the requirements."
+		s["focus"] -= int(action["cost"])
 		_effects(action.get("effects", {}))
-		var outcome := "You chose: " + action["label"] + "."
+		var result: String = "You chose: " + str(action["label"]) + "."
 		if action.has("random"):
 			var rolls: Dictionary = action["random"]
-			var won := _roll() < float(rolls["win_chance"])
-			_effects(rolls["on_win"] if won else rolls["on_lose"])
-			outcome += " The venture sold through." if won else " The stock sold poorly."
-		_remember(outcome)
+			var success: bool = _roll() < float(rolls["win_chance"])
+			_effects(rolls["on_win"] if success else rolls["on_lose"])
+			result += " The stock sold well." if success else " The venture struggled."
+		if action_id == "family":
+			s["counters"]["weeks_with_family"] += 1
+		elif action_id == "learn":
+			s["counters"]["weeks_learned"] += 1
+		elif action_id == "work":
+			s["counters"]["weeks_worked"] += 1
+		_remember(result, "decision")
 		save_game()
-		return outcome
+		return result
 	return "That action is not available here."
 
 func open_event(event_id: String) -> bool:
+	if s.get("active_event", "") != "":
+		return false
 	for evt in available_events():
 		if evt["id"] == event_id:
 			s["active_event"] = event_id
@@ -160,56 +239,331 @@ func active_event() -> Dictionary:
 			return evt
 	return {}
 
+func _queue_consequences() -> void:
+	for consequence in config.get("delayed_consequences", []):
+		if not s["flags"].get(consequence.get("flag", ""), false):
+			continue
+		if s["resolved_consequences"].has(consequence["id"]):
+			continue
+		var already_queued := false
+		for item in s["pending"]:
+			if item["id"] == consequence["id"]:
+				already_queued = true
+		if not already_queued:
+			s["pending"].append({"id":consequence["id"], "due":int(s["week"]) + int(consequence["after"])})
+
 func event_choice(choice_id: String) -> String:
 	var evt := active_event()
+	if evt.is_empty():
+		return "There is no open story."
 	for choice in evt.get("choices", []):
 		if choice["id"] != choice_id:
 			continue
 		if not can_afford(choice.get("requirements", {})):
-			return "You do not currently meet the requirements."
+			return "You do not meet the requirements."
 		_effects(choice.get("effects", {}))
 		s["seen_events"].append(evt["id"])
 		s["active_event"] = ""
-		_remember(evt["title"] + ": " + choice["text"] + " " + choice["followup"])
+		_queue_consequences()
+		_remember(str(evt["title"]) + ": " + str(choice["text"]) + " " + str(choice["followup"]), "story")
 		save_game()
 		return choice["followup"]
-	return "This choice is unavailable."
+	return "The choice is unavailable."
 
-func _roll() -> float:
-	# Deterministic, platform-independent linear congruential generator.
-	s["seed"] = (int(s["seed"]) * 48271) % 2147483647
-	return float(s["seed"]) / 2147483647.0
+func _can_act(cost: int) -> bool:
+	return s.get("active_event", "") == "" and int(s["focus"]) >= cost
+
+func _life_phase(age: int) -> String:
+	if age < 30:
+		return "Becoming"
+	if age < 45:
+		return "Building"
+	if age < 62:
+		return "Consequences"
+	return "Reckoning"
+
+func job_options() -> Array:
+	return config.get("jobs", [])
+
+func business_options() -> Array:
+	return config.get("businesses", [])
+
+func _find_option(options: Array, target_id: String) -> Dictionary:
+	for item in options:
+		if item["id"] == target_id:
+			return item
+	return {}
+
+func apply_job(id: String) -> String:
+	var job := _find_option(job_options(), id)
+	if job.is_empty() or not _can_act(1) or not can_afford(job.get("requirements", {})):
+		return "Application unavailable. Check qualifications, time and active conversations."
+	if s["finance"].get("job_id", "") == id:
+		return "You already hold this position."
+	if int(s["finance"]["job_applications"].get(id, 0)) > int(s["week"]):
+		return "You must wait before applying again."
+	s["focus"] -= 1
+	s["finance"]["job_applications"][id] = int(s["week"]) + 4
+	var excess := 0
+	for skill in job.get("requirements", {}):
+		excess += maxi(0, int(s["stats"].get(skill, 0)) - int(job["requirements"][skill]))
+	var chance: float = clampf(0.55 + 0.04 * excess + 0.015 * int(s["stats"]["network"]) - (0.18 if s["economy"]["phase"] == "tight" else 0.0), 0.18, 0.92)
+	if _roll() >= chance:
+		_remember("Your application for " + str(job["name"]) + " was declined.", "career")
+		save_game()
+		return "Application declined. You lost time, not your freedom to apply elsewhere."
+	s["finance"]["job_id"] = id
+	_remember("You were hired as " + str(job["name"]) + ".", "career")
+	save_game()
+	return "Hired as " + str(job["name"]) + ". Work shifts to earn wages."
+
+func work_shift() -> String:
+	var job := _find_option(job_options(), str(s["finance"].get("job_id", "")))
+	if job.is_empty():
+		return "Apply for a job first."
+	if s["district"] != job["place"]:
+		return "Go to the job's district to work."
+	if not _can_act(int(job["time"])) or int(s["stats"]["energy"]) < int(job["energy"]):
+		return "Not enough time or energy."
+	s["focus"] -= int(job["time"])
+	var wage := roundi(float(job["wage"]) * pow(float(s["economy"]["price_index"]), 0.35))
+	var wage_effect: Dictionary = {"money": wage, "energy": -int(job["energy"]), "stress":2}
+	wage_effect[str(job["skill"])] = 1
+	_effects(wage_effect)
+	_ledger(str(job["name"]) + " wages", wage)
+	s["counters"]["weeks_worked"] += 1
+	_remember("A work shift paid NC %d. Time was consumed." % wage, "career")
+	save_game()
+	return "Shift completed. Earned NC %d." % wage
+
+func resign_job() -> String:
+	if str(s["finance"].get("job_id", "")) == "":
+		return "You do not hold a salaried position."
+	if s.get("active_event", "") != "":
+		return "Resolve the story first."
+	s["finance"]["job_id"] = ""
+	_remember("You resigned. The wages will not continue without you.", "career")
+	save_game()
+	return "You resigned."
+
+func start_business(id: String) -> String:
+	var business := _find_option(business_options(), id)
+	if business.is_empty() or s["finance"]["businesses"].has(id):
+		return "This business is unavailable."
+	if s["district"] != business["place"] or not _can_act(2):
+		return "Visit the business location and reserve two time units."
+	var requirements: Dictionary = business.get("requirements", {}).duplicate()
+	requirements["money"] = business["startup"]
+	if not can_afford(requirements):
+		return "Insufficient savings or experience."
+	s["focus"] -= 2
+	_effects({"money": -int(business["startup"]), "stress":3, "enterprise_experience":1})
+	s["finance"]["businesses"].append(id)
+	_ledger(str(business["name"]) + " startup", -int(business["startup"]))
+	_remember("You opened " + str(business["name"]) + ". Running costs will recur.", "finance")
+	save_game()
+	return "Enterprise opened. It will face weekly operating costs."
+
+func manage_business(id: String) -> String:
+	if not s["finance"]["businesses"].has(id) or s["finance"]["weekly_business_managed"].has(id):
+		return "Cannot manage this business again this week."
+	if not _can_act(1) or int(s["stats"]["energy"]) < 1:
+		return "No time or energy available."
+	s["focus"] -= 1
+	_effects({"energy":-1,"stress":1,"enterprise_experience":1})
+	s["finance"]["weekly_business_managed"].append(id)
+	_remember("You devoted time to business operations.", "finance")
+	save_game()
+	return "Business managed for this week."
+
+func close_business(id: String) -> String:
+	var business := _find_option(business_options(), id)
+	if business.is_empty() or not s["finance"]["businesses"].has(id) or not _can_act(1):
+		return "Closing the business is unavailable."
+	s["focus"] -= 1
+	var recovered := roundi(float(business["startup"]) * (0.25 + 0.25 * _roll()))
+	_effects({"money": recovered})
+	s["finance"]["businesses"].erase(id)
+	s["finance"]["weekly_business_managed"].erase(id)
+	_ledger(str(business["name"]) + " liquidation", recovered)
+	_remember("Business closed. Recovered NC %d of the capital." % recovered, "finance")
+	save_game()
+	return "Business closed; received NC %d." % recovered
+
+func credit_limit() -> int:
+	var st: Dictionary = s["stats"]
+	return maxi(0, 750 + 90 * int(st["education"]) + 80 * int(st["career_experience"]) + 50 * int(st["network"]) - int(st["debt"]))
+
+func borrow(amount: int) -> String:
+	if amount <= 0 or amount > credit_limit() or not _can_act(1):
+		return "Loan refused; your credit limit or available time is insufficient."
+	s["focus"] -= 1
+	s["stats"]["money"] += amount
+	s["stats"]["debt"] += amount
+	_ledger("New loan", amount)
+	_remember("Borrowed NC %d. The repayment obligation remains." % amount, "finance")
+	save_game()
+	return "Received loan of NC %d." % amount
+
+func repay(amount: int) -> String:
+	if amount <= 0 or not _can_act(1) or int(s["stats"]["money"]) < amount or int(s["stats"]["debt"]) < amount:
+		return "Cannot make that repayment."
+	s["focus"] -= 1
+	s["stats"]["money"] -= amount
+	s["stats"]["debt"] -= amount
+	_ledger("Debt repayment", -amount)
+	_remember("Repaid NC %d of outstanding debt." % amount, "finance")
+	save_game()
+	return "Repaid NC %d." % amount
+
+func talk_to_npc(id: String, approach: String) -> String:
+	if not s["npcs"].has(id):
+		return "Unknown contact."
+	var npc: Dictionary = s["npcs"][id]
+	if npc["district"] != s["district"] or npc["contact_week"] == s["week"] or not _can_act(1):
+		return "The person is not available to speak right now."
+	if not ["listen", "request", "challenge"].has(approach):
+		return "Unknown approach."
+	if approach == "request" and int(s["stats"]["network"]) < 2:
+		return "You do not yet have the contacts to ask this favor."
+	s["focus"] -= 1
+	npc["contact_week"] = s["week"]
+	var response := ""
+	if approach == "listen":
+		var receptive := _roll() < clampf(0.55 + float(s["relations"].get(id, 0)) / 45.0, 0.2, 0.8)
+		s["relations"][id] = clampi(int(s["relations"].get(id, 0)) + (1 if receptive else 0), -20, 20)
+		_effects({"stress":-1})
+		response = "They share part of what troubles them." if receptive else "They remain guarded."
+	elif approach == "request":
+		var willing := _roll() < clampf(0.27 + 0.035 * float(s["relations"].get(id, 0)) + 0.015 * float(s["stats"]["network"]), 0.05, 0.75)
+		if willing:
+			_effects({"network":1})
+		response = "A favor is granted, and a debt of gratitude remains." if willing else "They refuse to provide an introduction."
+		s["relations"][id] = clampi(int(s["relations"].get(id, 0)) - 1, -20, 20)
+	else:
+		var documented: bool = bool(s["flags"].get("verified_first", false)) or bool(s["flags"].get("backed_audit", false))
+		var persuasive := documented and _roll() < 0.6
+		s["relations"][id] = clampi(int(s["relations"].get(id, 0)) + (1 if persuasive else -2), -20, 20)
+		if persuasive:
+			_world_effect({"corridor_integrity":1})
+		response = "Your evidence gives them pause." if persuasive else "The confrontation creates distance."
+	npc["memories"].push_front({"week":s["week"], "approach":approach, "text":response})
+	if npc["memories"].size() > 12:
+		npc["memories"].resize(12)
+	_remember(id + ": " + response, "relationship")
+	save_game()
+	return response
+
+func _process_consequences() -> void:
+	var outstanding: Array = []
+	for p in s["pending"]:
+		if int(p["due"]) > int(s["week"]):
+			outstanding.append(p)
+			continue
+		for consequence in config.get("delayed_consequences", []):
+			if consequence["id"] == p["id"]:
+				_effects(consequence.get("effects", {}))
+				_world_effect(consequence.get("world_effects", {}))
+				_remember(str(consequence["text"]), "consequence")
+				s["resolved_consequences"].append(consequence["id"])
+	s["pending"] = outstanding
+
+func _process_npcs() -> void:
+	for id in s["npcs"]:
+		var npc: Dictionary = s["npcs"][id]
+		var agenda: Dictionary = _agendas().get(id, {})
+		if agenda.is_empty():
+			continue
+		var route: Array = agenda.get("route", [agenda.get("home", "home")])
+		npc["district"] = route[int((int(s["week"]) - 1) / 2) % route.size()]
+		if int(s["week"]) % 4 != 0:
+			continue
+		var moves: Array = []
+		for move in agenda.get("moves", []):
+			if move.has("when_flag") and not bool(s["flags"].get(move["when_flag"], false)):
+				continue
+			if move.has("unless_flag") and bool(s["flags"].get(move["unless_flag"], false)):
+				continue
+			moves.append(move)
+		if moves.is_empty():
+			continue
+		var selected: Dictionary = moves[mini(int(_roll() * moves.size()), moves.size() - 1)]
+		npc["last_move"] = s["week"]
+		_world_effect(selected.get("world_effects", {}))
+		_remember(selected["text"], "news")
+
+func _business_week() -> void:
+	for id in s["finance"]["businesses"]:
+		var b := _find_option(business_options(), str(id))
+		if b.is_empty():
+			continue
+		var managed: bool = s["finance"]["weekly_business_managed"].has(id)
+		var climate: float = 0.8 if s["economy"]["phase"] == "tight" else (1.12 if s["economy"]["phase"] == "expanding" else 1.0)
+		var demand: float = (0.64 + _roll() * 0.75) * climate
+		var gross := roundi(float(b["weekly_revenue"]) * demand * (1.0 if managed else 0.54))
+		var cost := roundi(float(b["weekly_cost"]) * float(s["economy"]["price_index"]))
+		var net := gross - cost
+		_effects({"money":net})
+		_ledger(str(b["name"]) + " operating result", net)
+		_remember("%s: NC %d income, NC %d expenses; net NC %d." % [b["name"], gross, cost, net], "finance")
+	s["finance"]["weekly_business_managed"] = []
 
 func end_week() -> String:
 	if s.get("active_event", "") != "":
-		return "Resolve your conversation first."
+		return "Resolve the current conversation first."
 	s["week"] += 1
-	s["player"]["age"] = 22 + floori(float(s["week"]-1)/52.0)
-	s["focus"] = 5
-	var expenses := 125 + floori(float(s["week"]-1)/7.0)*9
-	_effects({"money": -expenses, "energy":3})
-	if s["stats"]["debt"] > 0:
-		var interest := maxi(1, ceili(float(s["stats"]["debt"])*0.014))
+	s["player"]["age"] = 22 + int((int(s["week"]) - 1) / 52)
+	s["life_phase"] = _life_phase(int(s["player"]["age"]))
+	s["focus"] = s["max_focus"]
+	var economic_config: Dictionary = config.get("economy", {})
+	if int(s["week"]) % int(economic_config.get("economic_cycle_weeks", 13)) == 0:
+		var r: float = _roll()
+		s["economy"]["phase"] = "tight" if r < 0.24 else ("expanding" if r > 0.76 else "steady")
+		s["economy"]["annual_inflation"] = clampf(float(s["economy"]["annual_inflation"]) + (0.025 if r < 0.24 else (-0.012 if r > 0.76 else 0.003)), 0.035, 0.24)
+		_remember("The economic outlook shifts. Businesses and household prices will respond.", "news")
+	s["economy"]["price_index"] *= pow(1.0 + float(s["economy"]["annual_inflation"]), 1.0 / 52.0)
+	var expenses := roundi(float(economic_config.get("living_cost", 125)) * float(s["economy"]["price_index"]))
+	s["economy"]["weekly_household_cost"] = expenses
+	_effects({"money":-expenses,"energy":3,"stress":-1})
+	_ledger("Household expenses", -expenses)
+	if int(s["stats"]["debt"]) > 0:
+		var interest := maxi(1, ceili(float(s["stats"]["debt"]) * float(economic_config.get("debt_weekly_interest", 0.011))))
 		s["stats"]["debt"] += interest
-	if s["week"] > 3 and _roll() < 0.105:
-		if _roll() < 0.5:
-			_effects({"money":145})
-			_remember("An unexpected paid assignment appears.")
-		else:
-			_effects({"money":-75})
-			_remember("Unanticipated living costs arrive.")
-	if s["flags"].get("invested_stock", false) and not s["flags"].get("stock_resolved", false) and s["week"] >= 17:
-		var profit := _roll() < 0.57
-		_effects({"money":780 if profit else 160})
+		_ledger("Interest charged", -interest)
+	_business_week()
+	_process_consequences()
+	_process_npcs()
+	if int(s["week"]) % 4 == 0:
+		if int(s["counters"]["weeks_with_family"]) == 0:
+			_effects({"family":-1})
+		s["counters"]["weeks_with_family"] = 0
+	if int(s["week"]) > 3 and _roll() < 0.105:
+		var possibilities: Array = [
+			{"text":"Unexpected import costs arrive.","fx":{"money":-75}},
+			{"text":"A neighbor recommends you for a paid assignment.","fx":{"money":145}},
+			{"text":"An old acquaintance introduces you to someone useful.","fx":{"network":1}},
+			{"text":"A relative needs emergency help.","fx":{"money":-95,"family":1}}
+		]
+		var surprise: Dictionary = possibilities[mini(int(_roll() * possibilities.size()), possibilities.size() - 1)]
+		_effects(surprise["fx"])
+		_remember(surprise["text"], "chance")
+	if s["flags"].get("invested_stock", false) and not s["flags"].get("stock_resolved", false) and int(s["week"]) >= 17:
+		var favorable := _roll() < 0.57
+		_effects({"money":780 if favorable else 160})
 		s["flags"]["stock_resolved"] = true
-		_remember("The investment paid off." if profit else "The stock cleared below cost.")
-	if s["flags"].get("contract_applied", false) and not s["flags"].get("contract_resolved", false) and s["week"] >= 9:
-		var odds := 0.65 if s["flags"].get("paid_fee", false) else 0.37
-		var awarded := _roll() < odds
+		_remember("The delayed investment paid off." if favorable else "Your investment lost value.", "finance")
+	if s["flags"].get("contract_applied", false) and not s["flags"].get("contract_resolved", false) and int(s["week"]) >= 9:
+		var awarded := _roll() < (0.65 if s["flags"].get("paid_fee", false) else 0.37)
 		if awarded:
 			_effects({"money":580,"network":1})
 		s["flags"]["contract_resolved"] = true
-		_remember("Your small corridor contract was awarded." if awarded else "Your application was declined.")
-	_remember("Week %d begins. Household costs: NC %d." % [s["week"], expenses])
+		_remember("Your corridor contract was awarded." if awarded else "Your contract application was declined.", "story")
+	if int(s["stats"]["stress"]) >= 70 and int(s["week"]) % 8 == 0:
+		_effects({"health":-1})
+	if int(s["player"]["age"]) > 45 and int(s["week"]) % 52 == 0:
+		_effects({"health":-1})
+	if int(s["stats"]["debt"]) >= 1000:
+		s["counters"]["high_debt_weeks"] += 1
+	_remember("Week %d begins. Household expenses: NC %d." % [s["week"], expenses], "finance")
 	save_game()
-	return "Week %d begins. Household costs: NC %d." % [s["week"], expenses]
+	return "Week %d begins. Household expenses: NC %d." % [s["week"], expenses]

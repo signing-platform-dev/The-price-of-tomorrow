@@ -1,120 +1,13 @@
 {
-  "schema_version": 1,
-  "actions": [
-    {
-      "id": "work",
-      "label": "Take a paid shift",
-      "place": "market",
-      "description": "Trade your hours and energy for reliable wages.",
-      "cost": 2,
-      "requirements": {},
-      "effects": {
-        "money": 270,
-        "energy": -2,
-        "career_experience": 1
-      }
-    },
-    {
-      "id": "learn",
-      "label": "Attend evening classes",
-      "place": "campus",
-      "description": "Build skills. The fees are immediate; the returns are uncertain.",
-      "cost": 2,
-      "requirements": {
-        "money": 100
-      },
-      "effects": {
-        "money": -100,
-        "education": 1,
-        "energy": -1
-      }
-    },
-    {
-      "id": "trade",
-      "label": "Run a small resale venture",
-      "place": "market",
-      "description": "Buy and sell inventory. Profit depends on skill and conditions.",
-      "cost": 2,
-      "requirements": {
-        "money": 200
-      },
-      "effects": {
-        "money": -200,
-        "enterprise_experience": 1,
-        "energy": -2
-      },
-      "random": {
-        "win_chance": 0.66,
-        "on_win": {
-          "money": 375
-        },
-        "on_lose": {
-          "money": 40
-        }
-      }
-    },
-    {
-      "id": "report",
-      "label": "Investigate a local lead",
-      "place": "press",
-      "description": "Help gather evidence; strengthen your reporting skills.",
-      "cost": 2,
-      "requirements": {},
-      "effects": {
-        "education": 1,
-        "trust": 1,
-        "energy": -2,
-        "press_experience": 1
-      }
-    },
-    {
-      "id": "organize",
-      "label": "Attend civic organizing",
-      "place": "civic",
-      "description": "Build relationships and public influence; forgo paid work.",
-      "cost": 2,
-      "requirements": {},
-      "effects": {
-        "influence": 1,
-        "network": 1,
-        "energy": -2,
-        "civic_experience": 1
-      }
-    },
-    {
-      "id": "family",
-      "label": "Spend time with family",
-      "place": "home",
-      "description": "Relationships have their own maintenance costs.",
-      "cost": 1,
-      "requirements": {},
-      "effects": {
-        "family": 2,
-        "energy": 1
-      }
-    },
-    {
-      "id": "rest",
-      "label": "Rest and recover",
-      "place": "home",
-      "description": "Energy is finite. Work is not the only worthwhile use of time.",
-      "cost": 1,
-      "requirements": {},
-      "effects": {
-        "energy": 3
-      }
-    },
-    {
-      "id": "inspect",
-      "label": "Visit the corridor office",
-      "place": "harbor",
-      "description": "Observe the project and learn who controls access.",
-      "cost": 1,
-      "requirements": {},
-      "effects": {
-        "network": 1,
-        "energy": -1
-      }
-    }
+  "schema_version":1,
+  "actions":[
+    {"id":"work","label":"Take a paid shift","place":"market","description":"Trade your hours and energy for reliable wages.","cost":2,"requirements":{},"effects":{"money":270,"energy":-2,"career_experience":1}},
+    {"id":"learn","label":"Attend evening classes","place":"campus","description":"Build skills. The fees are immediate; the returns are uncertain.","cost":2,"requirements":{"money":100},"effects":{"money":-100,"education":1,"energy":-1}},
+    {"id":"trade","label":"Run a small resale venture","place":"market","description":"Buy and sell inventory. Profit depends on skill and conditions.","cost":2,"requirements":{"money":200},"effects":{"money":-200,"enterprise_experience":1,"energy":-2},"random":{"win_chance":0.66,"on_win":{"money":375},"on_lose":{"money":40}}},
+    {"id":"report","label":"Investigate a local lead","place":"press","description":"Help gather evidence; strengthen your reporting skills.","cost":2,"requirements":{},"effects":{"education":1,"trust":1,"energy":-2,"press_experience":1}},
+    {"id":"organize","label":"Attend civic organizing","place":"civic","description":"Build relationships and public influence; forgo paid work.","cost":2,"requirements":{},"effects":{"influence":1,"network":1,"energy":-2,"civic_experience":1}},
+    {"id":"family","label":"Spend time with family","place":"home","description":"Relationships have their own maintenance costs.","cost":1,"requirements":{},"effects":{"family":2,"energy":1}},
+    {"id":"rest","label":"Rest and recover","place":"home","description":"Energy is finite. Work is not the only worthwhile use of time.","cost":1,"requirements":{},"effects":{"energy":3}},
+    {"id":"inspect","label":"Visit the corridor office","place":"harbor","description":"Observe the project and learn who controls access.","cost":1,"requirements":{},"effects":{"network":1,"energy":-1}}
   ]
 }

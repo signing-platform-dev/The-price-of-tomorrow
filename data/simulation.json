@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "money_note": "NC is fictional. Prices, interest rates, and returns are game-balance parameters, not financial predictions.",
+  "economy": {"living_cost": 125, "starting_annual_inflation": 0.10, "debt_weekly_interest": 0.011, "economic_cycle_weeks": 13},
+  "jobs": [
+    {"id":"market_assistant","name":"Market assistant","place":"market","wage":245,"time":2,"energy":2,"skill":"career_experience","requirements":{},"description":"Regular shifts, irregular customers and a supervisor who counts every absence."},
+    {"id":"accounts_clerk","name":"Accounts clerk","place":"campus","wage":410,"time":2,"energy":2,"skill":"career_experience","requirements":{"education":2,"career_experience":2},"description":"A small firm's books. Precision is valuable; rent still comes every week."},
+    {"id":"junior_reporter","name":"Junior reporter","place":"press","wage":360,"time":2,"energy":3,"skill":"press_experience","requirements":{"press_experience":2,"education":1},"description":"A salary in exchange for reporting what powerful people may prefer unpublished."},
+    {"id":"civic_officer","name":"Municipal liaison","place":"civic","wage":460,"time":2,"energy":2,"skill":"civic_experience","requirements":{"civic_experience":3,"network":3},"description":"Access to institutions, under constant pressure to return political favors."}
+  ],
+  "businesses": [
+    {"id":"resale_kiosk","name":"Market resale kiosk","place":"market","startup":650,"weekly_revenue":350,"weekly_cost":245,"requirements":{"enterprise_experience":1},"description":"A stall of your own. Rent and suppliers are owed even when sales disappoint."},
+    {"id":"document_studio","name":"Document services studio","place":"campus","startup":1150,"weekly_revenue":485,"weekly_cost":315,"requirements":{"education":2,"enterprise_experience":1},"description":"Printing, application forms and small business records. Trust and reliability matter."},
+    {"id":"logistics_partnership","name":"Delivery partnership","place":"harbor","startup":1850,"weekly_revenue":880,"weekly_cost":665,"requirements":{"network":3,"enterprise_experience":3},"description":"Coordinate short-haul deliveries. Disruptions can wipe out narrow margins."}
+  ],
+  "npc_agendas": {
+    "ama":{"home":"press","route":["press","civic","press","market"],"ambition":80,"caution":62,"moves":[
+      {"id":"audit_lead","text":"Ama Belaro publishes a documented question about the consultation budget.","world_effects":{"corridor_integrity":3,"public_confidence":-1},"when_flag":"verified_first"},
+      {"id":"sources","text":"Ama Belaro meets neighborhood sources. Her newsroom is still waiting for independent confirmation.","world_effects":{"press_freedom":1,"civic_pressure":1}}]},
+    "daniel":{"home":"civic","route":["civic","harbor","civic","civic"],"ambition":92,"caution":72,"moves":[
+      {"id":"tighten","text":"Daniel Orsu pushes the corridor tender forward despite procedural objections.","world_effects":{"corridor_integrity":-3,"public_confidence":1},"unless_flag":"backed_audit"},
+      {"id":"oversight","text":"Daniel Orsu offers restricted access to auditors, hoping to protect the project and his coalition.","world_effects":{"corridor_integrity":2,"public_confidence":1}}]},
+    "nia":{"home":"market","route":["market","harbor","market","campus"],"ambition":88,"caution":55,"moves":[
+      {"id":"contracts","text":"Nia Kebre's company wins a logistics package; smaller suppliers worry about being excluded.","world_effects":{"civic_pressure":2,"public_confidence":-1}},
+      {"id":"wages","text":"Nia Kebre pays subcontractors early. For a few households this changes everything.","world_effects":{"public_confidence":2}}]},
+    "samuel":{"home":"campus","route":["campus","home","civic","campus"],"ambition":35,"caution":78,"moves":[
+      {"id":"classes","text":"Samuel Dera opens an evening class without charging the unemployed attendees.","world_effects":{"public_confidence":1}},
+      {"id":"petition","text":"Samuel Dera circulates a petition against an opaque education levy.","world_effects":{"civic_pressure":2}}]},
+    "mira":{"home":"home","route":["home","market","home","home"],"ambition":46,"caution":85,"moves":[
+      {"id":"neighbors","text":"Mira Tesso helps neighbors exchange childcare during extended work shifts.","world_effects":{"public_confidence":1}},
+      {"id":"organize","text":"Mira Tesso asks why compensation figures differ across homes on the same street.","world_effects":{"civic_pressure":1}}]}
+  },
+  "delayed_consequences": [
+    {"id":"courtesy_receipt","flag":"paid_fee","after":7,"text":"A former clerk contacts you. The favor that opened the contract queue is now being described as a debt you owe.","effects":{"stress":9,"network":-1},"world_effects":{"corridor_integrity":-2}},
+    {"id":"audited_numbers","flag":"verified_first","after":8,"text":"The verified ledger exposes one diversion and clears an innocent officer. Ama insists both findings go to print.","effects":{"trust":2},"world_effects":{"corridor_integrity":4}},
+    {"id":"correction","flag":"released_early","after":5,"text":"A missing page surfaces. A central accusation was overstated, but the correction has only a fraction of the audience.","effects":{"trust":-2,"stress":4},"world_effects":{"public_confidence":-2}},
+    {"id":"tenants_reply","flag":"organized_tenants","after":10,"text":"The tenants win a hearing, not an injunction. Several families have already moved away.","effects":{"influence":1,"family":-1},"world_effects":{"civic_pressure":3}},
+    {"id":"neighbors_appeal","flag":"helped_neighbor","after":12,"text":"Your neighbor's legal case is still pending. They bring you a small gift you cannot afford to refuse.","effects":{"family":1},"world_effects":{"public_confidence":1}},
+    {"id":"oversight_delay","flag":"backed_audit","after":9,"text":"Independent auditors discover inflated invoices. Their intervention improves oversight but delays payment to workers.","effects":{"trust":1,"money":-95},"world_effects":{"corridor_integrity":6,"public_confidence":-2}},
+    {"id":"no_committee","flag":"skipped_committee","after":12,"text":"The committee's first report mentions a street you know well. You were earning wages when its boundaries were drawn.","effects":{},"world_effects":{"civic_pressure":1}}
+  ]
+}

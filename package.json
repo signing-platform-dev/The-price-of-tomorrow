@@ -1,1 +1,11 @@
-{"name":"the-price-of-tomorrow","private":true,"version":"0.1.0","description":"Narrative economics/life simulation foundation","scripts":{"test":"node tests/test_engine.mjs","serve":"python3 -m http.server 8765"}}
+{
+  "name":"the-price-of-tomorrow",
+  "private":true,
+  "version":"0.2.0",
+  "description":"Offline-first society, narrative and economic life simulation foundation",
+  "scripts":{
+    "test":"node tests/test_engine.mjs && node tests/test_society.mjs",
+    "build:preview":"node tools/build_preview.mjs",
+    "serve":"python3 -m http.server 8765"
+  }
+}

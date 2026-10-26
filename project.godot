@@ -3,9 +3,9 @@
 config_version=5
 
 [application]
-config/name="The Price of Tomorrow — Foundation"
+config/name="The Price of Tomorrow — Living Society"
 run/main_scene="res://godot/scenes/main.tscn"
-config/description="A narrative life and society RPG. Stage 1 playable foundation."
+config/description="A narrative life and society RPG. Stage 2 living society systems prototype."
 
 [display]
 window/size/viewport_width=1280

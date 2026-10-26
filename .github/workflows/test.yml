@@ -1,4 +1,4 @@
-name: Foundation checks
+name: Living Society checks
 on:
   push:
   pull_request:
@@ -10,7 +10,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run economic and narrative engine checks
-        run: node tests/test_engine.mjs
-      - name: Validate JSON documents
-        run: python3 -m json.tool data/world.json >/dev/null && python3 -m json.tool data/events.json >/dev/null && python3 -m json.tool data/actions.json >/dev/null
+      - name: Run the Stage 1 and Stage 2 economic/narrative simulations
+        run: npm test
+      - name: Validate canonical JSON
+        run: |
+          python3 -m json.tool data/world.json >/dev/null
+          python3 -m json.tool data/events.json >/dev/null
+          python3 -m json.tool data/actions.json >/dev/null
+          python3 -m json.tool data/simulation.json >/dev/null
+      - name: Rebuild offline HTML for consistency
+        run: npm run build:preview
