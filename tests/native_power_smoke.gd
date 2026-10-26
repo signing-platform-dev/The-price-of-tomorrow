@@ -4,7 +4,7 @@ func _initialize() -> void:
 	var LifeScript = load("res://godot/scripts/life_state.gd")
 	var life = LifeScript.new()
 	life.new_game("Stage 5C Native", "working")
-	assert(int(life.s["schema_version"]) == 7)
+	assert(int(life.s["schema_version"]) == 8)
 	assert(life.power_rules.get("people",[]).size() == 9)
 	assert(life.power_availability("ama","pledge") != "", "Promising should require physical access")
 	life.travel(str(life.s["npcs"]["ama"]["district"]))
