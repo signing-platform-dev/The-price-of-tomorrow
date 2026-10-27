@@ -1430,12 +1430,17 @@ func _complete_life(cause: String) -> void:
 		if int(wage_claim["wages_unpaid"]) > 0:
 			worker_voice = "NC %d in promised wages remained unpaid. The worker is not a line item that vanishes with the shopkeeper's death." % int(wage_claim["wages_unpaid"])
 		voices.append({"speaker":"The market assistant's account","text":worker_voice})
+	var customer_case: Dictionary = MarketCustomerReceipts.snapshot(self).get("oldest_unresolved",{})
+	if not customer_case.is_empty():
+		voices.append({"speaker":"An Old Market buyer","text":
+			"A sale was paid for, then a question about one parcel remained unanswered. The market records a concern, not a judicial finding of fault."})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
 		"outstanding_supplier_claim":supplier_claim,
 		"disputed_supplier_record":disputed_supplier,
-		"outstanding_worker_wages":wage_claim}
+		"outstanding_worker_wages":wage_claim,
+		"unresolved_customer_question":customer_case.duplicate(true)}
 
 func family_choice(kind: String) -> String:
 	if not is_alive() or str(s["district"]) != "home":
