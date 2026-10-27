@@ -81,6 +81,7 @@ func new_game(player_name: String, background_id: String) -> void:
 			"stock_cost_basis":MarketStockCost.initial(),
 			"stall_workforce":StallWorkforce.initial(),
 			"customer_receipts":MarketCustomerReceipts.initial()},
+		"household_housing":HouseholdHousing.initial(),
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -184,6 +185,7 @@ func _migrate_street() -> void:
 	MarketStockCost.migrate(s["street"])
 	StallWorkforce.migrate(s["street"])
 	MarketCustomerReceipts.migrate(s["street"])
+	HouseholdHousing.migrate(s)
 	s["schema_version"] = 6
 
 func forward_order_quote(operation: String) -> Dictionary:
@@ -203,6 +205,12 @@ func stall_quote(operation: String) -> Dictionary:
 
 func stall_action(operation: String) -> String:
 	return StallEconomy.execute(self,operation)
+
+func housing_quote(operation: String) -> Dictionary:
+	return HouseholdHousing.quote(self,operation)
+
+func housing_action(operation: String) -> String:
+	return HouseholdHousing.execute(self,operation)
 
 func _initial_power() -> Dictionary:
 	var links: Dictionary = {}
@@ -1274,6 +1282,7 @@ func end_week() -> String:
 		_remember("The economic outlook shifts. Businesses and household prices will respond.", "news")
 	s["economy"]["price_index"] *= pow(1.0 + float(s["economy"]["annual_inflation"]), 1.0 / 52.0)
 	var expenses := roundi((float(economic_config.get("living_cost", 125)) + float(lifetime.get("dependent_cost",18)) * float(s["life"]["bonds"]["dependents"])) * float(s["economy"]["price_index"]))
+	expenses = HouseholdHousing.household_cost(self,expenses)
 	s["economy"]["weekly_household_cost"] = expenses
 	_effects({"money":-expenses,"energy":3,"stress":-1})
 	_ledger("Household expenses", -expenses)
@@ -1289,6 +1298,9 @@ func end_week() -> String:
 			_effects({"stress":7,"trust":-2,"network":-1})
 			_remember("Insolvency restructured NC %d in obligations. Credit and wages remain restricted." % outstanding, "finance")
 	_business_week()
+	# Housing costs are assessed after ordinary household costs and earnings,
+	# but BEFORE optional market stall rent, worker wages and supplier stock.
+	HouseholdHousing.charge_week(self)
 	# Physical stall occupancy bills even outside Old Market and preserves
 	# arrears/eviction in the canonical finite-life save.
 	StallEconomy.charge_week(self)
