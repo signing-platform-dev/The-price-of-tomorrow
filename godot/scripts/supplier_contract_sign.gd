@@ -57,6 +57,7 @@ func sync_state(life: LifeState) -> void:
 		"delivery_count":int(book.get("delivered",0)),
 		"defaults":int(book.get("defaulted",0)),
 		"blocked_until":int(book.get("blocked_until_week",0)),
+		"quarantined":not book.get("quarantined_pending",{}).is_empty(),
 		"balance":int(pending.get("balance",0)),
 		"due_week":int(pending.get("due_week",0)),
 		"order_id":int(pending.get("id",0)),
@@ -64,7 +65,10 @@ func sync_state(life: LifeState) -> void:
 		"quality":str(pending.get("quality","")),
 		"extension_count":int(pending.get("extension_count",0)),
 		"extension_fee_paid":int(pending.get("extension_fee_paid",0))}
-	if not pending.is_empty():
+	if not book.get("quarantined_pending",{}).is_empty():
+		status_label.text = "COOPERATIVE · ACCOUNT REVIEW\nHistoric contract terms incomplete\nNo delivery, payment or refund issued\nSee the clerk for recorded concerns"
+		face_material.albedo_color = Color("#673e43")
+	elif not pending.is_empty():
 		if int(pending.get("balance",0)) == 0:
 			status_label.text = "COOPERATIVE · PREPAID ORDER\n#%d · %d %s bundles\nPAID IN FULL · WEEK %d DELIVERY\nBinding purchase; no refund" % [
 				int(pending.get("id",0)),int(pending.get("units",0)),
