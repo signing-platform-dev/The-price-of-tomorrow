@@ -82,12 +82,14 @@ static func availability(state: LifeState, action: String) -> String:
 		var candidate_id: String = action.trim_prefix("hire_")
 		if not CANDIDATES.has(candidate_id):
 			return "This applicant has not been interviewed."
-		if not bool(stall.get("active",false)):
-			return "A real leased stall is needed before hiring staff."
 		if bool(work["active"]):
 			return "Your stall already employs one assistant."
+		# Labor debts take precedence even after a separate rent eviction.
+		# Workers' unpaid claims cannot be hidden behind a lost lease.
 		if int(work["arrears"]) > 0:
 			return "Settle the prior worker's outstanding wages before hiring anyone."
+		if not bool(stall.get("active",false)):
+			return "A real leased stall is needed before hiring staff."
 		if int(work["last_hired_week"]) == int(state.s["week"]):
 			return "You have already hired somebody this week."
 	elif action == "end_contract":
