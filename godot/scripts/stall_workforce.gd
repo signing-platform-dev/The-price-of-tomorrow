@@ -79,15 +79,15 @@ static func customer_service_bonus(state: LifeState) -> int:
 	var worker: Dictionary = record(state)
 	if not can_work(state) or str(worker.get("work_mode","counter")) != "counter":
 		return 0
-	return int(CANDIDATES.get(str(worker.get("id","")),{})
-		.get("service_bonus",0))
+	var skills: Dictionary = CANDIDATES.get(str(worker.get("id","")),{})
+	return int(skills.get("service_bonus",0))
 
 static func spoilage_multiplier(state: LifeState) -> float:
 	var worker: Dictionary = record(state)
 	if not can_work(state) or str(worker.get("work_mode","counter")) != "stockcare":
 		return 1.0
-	return float(CANDIDATES.get(str(worker.get("id","")),{})
-		.get("spoilage_multiplier",1.0))
+	var skills: Dictionary = CANDIDATES.get(str(worker.get("id","")),{})
+	return float(skills.get("spoilage_multiplier",1.0))
 
 static func note_actual_counter_sale(state: LifeState, sold_units: int) -> void:
 	if sold_units > 0 and customer_service_bonus(state) > 0:
