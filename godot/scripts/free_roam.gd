@@ -350,6 +350,9 @@ func _scene_for_district(id: String) -> String:
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
+	if trade_panel != null and trade_panel.visible:
+		trade_panel.dismiss()
+		trade_contact_id = ""
 	if citizen_approach != null:
 		citizen_approach.clear("transport")
 	if player_walk != null:
@@ -1032,6 +1035,7 @@ func _activate_closest() -> void:
 func enter_room(room_id: String) -> bool:
 	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
 		return false
+	_close_actor_dialogue()
 	if citizen_approach != null:
 		citizen_approach.clear("enter_room")
 	if player_walk != null:
@@ -1055,6 +1059,7 @@ func enter_room(room_id: String) -> bool:
 func leave_room() -> bool:
 	if current_space == "outdoor":
 		return false
+	_close_actor_dialogue()
 	if citizen_approach != null:
 		citizen_approach.clear("leave_room")
 	if player_walk != null:
