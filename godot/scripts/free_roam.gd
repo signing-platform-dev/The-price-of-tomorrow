@@ -27,6 +27,8 @@ var kenney_models: KenneyMarketSet
 var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
 var market_stock_display: MarketStockDisplay
+var stall_sign: StallOccupancySign
+var stall_panel: StallLedgerPanel
 var visibility_controller: MarketCameraVisibility
 var visibility_elapsed := 0.0
 var graphics_profile := "Balanced"
@@ -113,6 +115,10 @@ func _ready() -> void:
 		add_child(market_stock_display)
 		market_stock_display.construct()
 		market_stock_display.sync_state(life)
+		stall_sign = StallOccupancySign.new()
+		add_child(stall_sign)
+		stall_sign.construct()
+		stall_sign.sync_state(life)
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -285,6 +291,10 @@ func _create_market() -> void:
 	hotspots.append({"kind":"stock_inspect","space":"outdoor",
 		"label":"Inspect owned stock and spoilage exposure",
 		"position":Vector3(-5.85,0.0,-6.35)})
+	# Stage 25: a distinct physical marker at the actual goods display.
+	hotspots.append({"kind":"stall_desk","space":"outdoor",
+		"label":"Manage public market stall lease and weekly rent",
+		"position":Vector3(-6.3,0.0,-7.25)})
 	_hotspot("Jobs and enterprises", Vector3(5.2, 0, -9.0), "economy", Color("#d8d1a5"))
 	_hotspot("Council hearing", Vector3(7.3, 0, -4.0), "harbor", Color("#b9d9c3"))
 	_hotspot("Talk to residents", Vector3(7.7, 0, 7.5), "people", Color("#9fd0b8"))
@@ -774,6 +784,11 @@ func _create_hud() -> void:
 	canvas.add_child(week_reckoning_panel)
 	week_reckoning_panel.construct()
 	week_reckoning_panel.confirmed.connect(_confirm_week_advance)
+	stall_panel = StallLedgerPanel.new()
+	canvas.add_child(stall_panel)
+	stall_panel.construct()
+	stall_panel.set_meta("canonical_life",life)
+	stall_panel.committed.connect(_confirm_stall_action)
 	trade_panel = TradeDecisionPanel.new()
 	canvas.add_child(trade_panel)
 	trade_panel.construct()
@@ -781,6 +796,11 @@ func _create_hud() -> void:
 
 func _physics_process(delta: float) -> void:
 	if explorer == null:
+		return
+	if stall_panel != null and stall_panel.visible:
+		pending_walk_screen = Vector2(-1,-1)
+		if Input.is_action_just_pressed("tpt_exit"):
+			stall_panel.dismiss()
 		return
 	if trade_panel != null and trade_panel.visible:
 		pending_walk_screen = Vector2(-1,-1)
@@ -869,12 +889,14 @@ func _process(delta: float) -> void:
 			(player_walk != null and player_walk.active)) and \
 			(dialogue == null or not dialogue.visible) and \
 			(week_reckoning_panel == null or not week_reckoning_panel.visible) and \
-			(trade_panel == null or not trade_panel.visible)
+			(trade_panel == null or not trade_panel.visible) and \
+			(stall_panel == null or not stall_panel.visible)
 		FigureMotion.animate(explorer,stride_clock,moving and not reduced_motion,
 			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
 	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible) and \
 			(week_reckoning_panel == null or not week_reckoning_panel.visible) and \
-			(trade_panel == null or not trade_panel.visible):
+			(trade_panel == null or not trade_panel.visible) and \
+			(stall_panel == null or not stall_panel.visible):
 		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
@@ -888,6 +910,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if trade_panel != null and trade_panel.visible:
+		return
+	if stall_panel != null and stall_panel.visible:
 		return
 	if week_reckoning_panel != null and week_reckoning_panel.visible:
 		return
@@ -1016,6 +1040,8 @@ func _activate_closest() -> void:
 		if soundtrack != null:
 			soundtrack.cue("confirm")
 		_open_actor_dialogue(closest)
+	elif kind == "stall_desk" and hub_id == "market":
+		_open_stall_desk()
 	elif kind == "stock_inspect" and market_stock_display != null:
 		market_stock_display.sync_state(life)
 		if outcome_line != null:
@@ -1035,6 +1061,8 @@ func _activate_closest() -> void:
 func enter_room(room_id: String) -> bool:
 	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
 		return false
+	if stall_panel != null and stall_panel.visible:
+		stall_panel.dismiss()
 	_close_actor_dialogue()
 	if citizen_approach != null:
 		citizen_approach.clear("enter_room")
@@ -1059,6 +1087,8 @@ func enter_room(room_id: String) -> bool:
 func leave_room() -> bool:
 	if current_space == "outdoor":
 		return false
+	if stall_panel != null and stall_panel.visible:
+		stall_panel.dismiss()
 	_close_actor_dialogue()
 	if citizen_approach != null:
 		citizen_approach.clear("leave_room")
@@ -1122,6 +1152,8 @@ func _go_to_panel(tab: String) -> void:
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
+	if stall_panel != null and stall_panel.visible:
+		stall_panel.dismiss()
 	if citizen_approach != null:
 		citizen_approach.clear("leaving_hub")
 	if player_walk != null:
@@ -1192,6 +1224,69 @@ func _dialogue_button(body: String, action: String, disabled: bool = false) -> v
 	else:
 		button.pressed.connect(_choose_actor_action.bind(action))
 	dialogue_body.add_child(button)
+
+func _at_stall_desk() -> bool:
+	if life == null or not life.is_alive() or hub_id != "market" or \
+			current_space != "outdoor" or explorer == null:
+		return false
+	for point in hotspots:
+		if str(point.get("kind","")) == "stall_desk":
+			var where: Vector3 = point["position"]
+			return Vector2(explorer.position.x,explorer.position.z).distance_to(
+				Vector2(where.x,where.z)) < 2.60
+	return false
+
+
+func _open_stall_desk() -> void:
+	if not _at_stall_desk() or stall_panel == null or \
+			(trade_panel != null and trade_panel.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible):
+		return
+	_close_actor_dialogue()
+	if citizen_approach != null:
+		citizen_approach.clear("stall_desk")
+	if player_walk != null:
+		player_walk.stop("stall_desk")
+	stall_panel.show_dashboard(life)
+
+
+func _confirm_stall_action() -> void:
+	if stall_panel == null or not stall_panel.visible or stall_panel.mode != "preview":
+		return
+	var proposal: Dictionary = stall_panel.pending.duplicate(true)
+	var op: String = str(proposal.get("action",""))
+	var fresh: Dictionary = StallEconomy.quote(life,op)
+	if not _at_stall_desk() or \
+			str(fresh.get("signature","")) != str(proposal.get("signature","")) or \
+			not bool(fresh.get("allowed",false)) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible):
+		stall_panel.dismiss()
+		if outcome_line != null:
+			outcome_line.text = "The lease, price or location changed; return to the physical stall desk for new terms."
+		return
+	# Exactly one real LifeState action, and exactly one financial receipt.
+	stall_panel.dismiss()
+	var outcome: String = life.stall_action(op)
+	if stall_sign != null:
+		stall_sign.sync_state(life)
+	if market_stock_display != null:
+		market_stock_display.sync_state(life)
+	if market_bulletin != null:
+		market_bulletin.sync_state(life)
+	if outcome_line != null:
+		outcome_line.text = outcome
+	_refresh_resource_line()
+	_update_life_thread_hud()
+	stall_panel.show_receipt(life,proposal,outcome)
+
+
+func stage25_diagnostics() -> Dictionary:
+	return {"sign":stall_sign.diagnostics() if stall_sign != null else {},
+		"stall":StallEconomy.record(life).duplicate(true) if life != null else {},
+		"panel_visible":stall_panel != null and stall_panel.visible,
+		"panel_mode":stall_panel.mode if stall_panel != null else ""}
+
 
 func _request_trade_action(action: String) -> void:
 	# Only the *current* physical vendor/cooperative clerk may quote.
@@ -1427,6 +1522,8 @@ func _choose_actor_action(action: String) -> void:
 		market_bulletin.sync_state(life)
 	if market_stock_display != null:
 		market_stock_display.sync_state(life)
+	if stall_sign != null:
+		stall_sign.sync_state(life)
 	_refresh_resource_line()
 	if dialogue != null and dialogue.visible:
 		_render_actor_dialogue()
@@ -1490,6 +1587,8 @@ func _refresh_resource_line() -> void:
 			int(life.s["stats"]["civic_experience"])]
 
 func _request_week_advance() -> void:
+	if stall_panel != null and stall_panel.visible:
+		stall_panel.dismiss()
 	if trade_panel != null and trade_panel.visible:
 		trade_panel.dismiss()
 	trade_contact_id = ""
@@ -1576,6 +1675,8 @@ func _advance_week() -> void:
 		market_bulletin.sync_state(life)
 	if market_stock_display != null:
 		market_stock_display.sync_state(life)
+	if stall_sign != null:
+		stall_sign.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
@@ -1594,6 +1695,8 @@ func actor_count() -> int:
 func _change_market_shift() -> void:
 	if market_people == null or not life.is_alive():
 		return
+	if stall_panel != null and stall_panel.visible:
+		stall_panel.dismiss()
 	if trade_panel != null and trade_panel.visible:
 		trade_panel.dismiss()
 	trade_contact_id = ""
