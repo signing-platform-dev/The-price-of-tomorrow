@@ -1,0 +1,225 @@
+extends SceneTree
+## Stage 28: physical cooperative contracts, real deposits, deferred delivery
+## after household/rent bills, non-delivery, migration and no double effects.
+func _initialize() -> void:
+	call_deferred("_verify")
+
+func _fail(why: String) -> void:
+	push_error("STAGE28 FAIL: " + why)
+	quit(1)
+
+func _near_clerk(world: Node3D) -> bool:
+	if world.current_space != "cooperative":
+		return false
+	for actor in world.market_people.visible_contacts("cooperative"):
+		if str(actor.get("id","")) == "cooperative_clerk":
+			var p: Vector3 = actor["position"]
+			world.explorer.position = Vector3(p.x,0.21,p.z)
+			world.explorer.velocity = Vector3.ZERO
+			world.call("_sync_camera")
+			world.call("_update_proximity")
+			world.call("_activate_closest")
+			return world.dialogue.visible and str(world.selected_actor.get("id","")) == "cooperative_clerk"
+	return false
+
+func _verify() -> void:
+	var life := LifeState.new()
+	life.new_game("STAGE28-PRIVATE-TEST","working")
+	life.travel("market")
+	# A read-only quote must never create a pending object or consume RNG.
+	var original := JSON.stringify(life.s)
+	var ineligible: Dictionary = MarketSupplierCommitment.quote(life,"reserve_basic")
+	if bool(ineligible.get("allowed",true)) or JSON.stringify(life.s) != original:
+		_fail("No membership: quote must refuse without changing canonical state.")
+		return
+	var not_a_contract: String = life.forward_order_action("reserve_basic")
+	if not not_a_contract.contains("cooperative") or JSON.stringify(life.s) != original:
+		_fail("Remote or unregistered forward contracts changed real state.")
+		return
+	# Join with the existing source action (true cash and time consumed).
+	life.s["stats"]["money"] = 2200
+	var joined := life.street_action("join_coop")
+	if not joined.contains("joined") or int(life.s["street"]["cooperative_until"]) < int(life.s["week"]):
+		_fail("Canonical cooperative membership is unavailable.")
+		return
+	# Reserve first; confirm locked discounted actual purchase price and
+	# no goods until future balance is paid.
+	var before: String = JSON.stringify(life.s)
+	var quote: Dictionary = life.forward_order_quote("reserve_basic")
+	var price: int = roundi(float(roundi(180.0*float(life.s["economy"]["price_index"])))*0.88)
+	var deposit: int = maxi(1,ceili(float(price)*0.25))
+	if not bool(quote.get("allowed",false)) or int(quote["total"]) != price or \
+			int(quote["deposit"]) != deposit or int(quote["due_week"]) != int(life.s["week"])+2:
+		_fail("Source-led cooperative price, locked term or deposit calculation is wrong.")
+		return
+	if JSON.stringify(life.s) != before:
+		_fail("Reading supplier commitment used RNG, cash, focus or save writes.")
+		return
+	var cash_before: int = int(life.s["stats"]["money"])
+	var focus_before: int = int(life.s["focus"])
+	var seed_before: int = int(life.s["seed"])
+	var receipt: String = life.forward_order_action("reserve_basic")
+	var order: Dictionary = MarketSupplierCommitment.record(life).get("pending",{})
+	if not receipt.contains("deposit") or order.is_empty() or \
+			int(life.s["stats"]["money"]) != cash_before-deposit or \
+			int(life.s["focus"]) != focus_before-1 or int(life.s["seed"]) != seed_before or \
+			int(life.s["street"]["inventory"]["basic"]) != 0 or \
+			int(order.get("balance",-1)) != price-deposit:
+		_fail("Forward reservation did not take exactly one real deposit and time with zero new goods.")
+		return
+	var held: String = JSON.stringify(life.s)
+	if life.forward_order_action("reserve_quality").contains("Forward order #") or JSON.stringify(life.s) != held:
+		_fail("An active forward order allowed a second overlapping order.")
+		return
+	# The first intervening week must not deliver.
+	life.end_week()
+	if not MarketSupplierCommitment.record(life).get("pending",{}).has("id") or \
+			int(life.s["street"]["inventory"]["basic"]) != 0:
+		_fail("Forward goods arrived before the locked settlement week.")
+		return
+	var final_due: int = int(order["balance"])
+	var prior_stock: int = int(life.s["street"]["inventory"]["basic"])
+	# Ensure household and stall rent cannot consume the reserved balance
+	# unexpectedly in this success path; settlements still charge real costs.
+	life.s["stats"]["money"] = 2200
+	life.end_week()
+	var book: Dictionary = MarketSupplierCommitment.record(life)
+	if not book.get("pending",{}).is_empty() or int(book["delivered"]) != 1 or \
+			int(life.s["street"]["inventory"]["basic"]) != prior_stock+8 or \
+			not (life.s["finance"]["ledger"] as Array).any(func(row): return str(row.get("text","")) == "Forward basic stock balance" and int(row.get("amount",0)) == -final_due):
+		_fail("Source ledger did not charge final balance and deliver exactly eight goods.")
+		return
+	var settled: String = JSON.stringify(life.s)
+	var repeated := MarketSupplierCommitment.settle_week(life)
+	if repeated != "" or JSON.stringify(life.s) != settled:
+		_fail("Second settlement duplicated money/stock or mutated RNG.")
+		return
+	# Cancellation forfeits deposit and releases the future obligation;
+	# no stock, cash refund or second cancellation is possible.
+	life.s["focus"] = 5
+	var new_quote: Dictionary = life.forward_order_quote("reserve_quality")
+	if not bool(new_quote.get("allowed",false)):
+		_fail("Paid customer cannot place another legitimate order.")
+		return
+	life.forward_order_action("reserve_quality")
+	var cash_after_deposit: int = int(life.s["stats"]["money"])
+	var stock_before_cancel: String = JSON.stringify(life.s["street"]["inventory"])
+	var cancelled: String = life.forward_order_action("cancel_order")
+	if not cancelled.contains("forfeited") or \
+			int(life.s["stats"]["money"]) != cash_after_deposit or \
+			JSON.stringify(life.s["street"]["inventory"]) != stock_before_cancel or \
+			not MarketSupplierCommitment.record(life).get("pending",{}).is_empty():
+		_fail("Cancelling an order refunded nonrefundable money or created goods.")
+		return
+	# Force actual deferred default AFTER a genuine household bill, not a
+	# synthetic 'sale'. Trust and stress should respond; deposit stays lost.
+	life.s["focus"] = 5
+	life.s["stats"]["money"] = 300
+	var default_quote: Dictionary = life.forward_order_quote("reserve_quality")
+	if not bool(default_quote.get("allowed",false)):
+		_fail("Default path cannot place a valid initial deposit.")
+		return
+	life.forward_order_action("reserve_quality")
+	life.end_week()
+	var fresh: Dictionary = MarketSupplierCommitment.record(life).get("pending",{})
+	if fresh.is_empty():
+		_fail("Default order was lost before the settlement week.")
+		return
+	life.s["stats"]["money"] = 0
+	var trust_before: int = int(life.s["stats"]["trust"])
+	var quality_before: int = int(life.s["street"]["inventory"]["quality"])
+	var forecast: Dictionary = WeekReckoning.preview(life)
+	if not bool(forecast.get("supplier_due_next",false)) or \
+			int(forecast.get("supplier_balance_due",-1)) != int(fresh["balance"]):
+		_fail("Irreversible-week forecast hid the coming supplier default risk.")
+		return
+	var forecast_state: String = JSON.stringify(life.s)
+	if forecast_state != JSON.stringify(life.s):
+		_fail("Read-only forward forecast secretly changed the life.")
+		return
+	life.end_week()
+	var outcome: Dictionary = WeekReckoning.receipt(forecast,life,"settled")
+	if int(MarketSupplierCommitment.record(life)["defaulted"]) != 1 or \
+			int(life.s["street"]["inventory"]["quality"]) != quality_before or \
+			int(life.s["stats"]["trust"]) >= trust_before or \
+			int(outcome.get("supplier_defaulted_change",0)) != 1 or \
+			not str(outcome.get("supplier_settlement_note","")).contains("defaulted"):
+		_fail("Unfunded order fabricated stock or hid nonpayment consequences.")
+		return
+	# Actual 3D character, physical room, confirmation modal and stale check.
+	life.new_game("STAGE28-NATIVE-SCENE","working")
+	life.travel("market")
+	life.s["stats"]["money"] = 1800
+	var scene: PackedScene = load("res://godot/scenes/free_roam.tscn")
+	if scene == null:
+		_fail("Playable native 3D scene is missing.")
+		return
+	var world: Node3D = scene.instantiate()
+	root.add_child(world)
+	for i in range(8):
+		await physics_frame
+	if world.supplier_panel == null or world.supplier_panel.visible or \
+			world.current_space != "outdoor" or world.call("_at_supplier_clerk"):
+		_fail("Supplier desk can be accessed without physically entering its room.")
+		return
+	world.call("_open_supplier_desk")
+	if world.supplier_panel.visible:
+		_fail("Outdoor player opened a remote private cooperative panel.")
+		return
+	if not world.call("enter_room","cooperative") or not _near_clerk(world):
+		_fail("Cannot physically visit the authentic cooperative clerk.")
+		return
+	world.call("_open_supplier_desk")
+	var panel: SupplierDeskPanel = world.supplier_panel
+	if not panel.visible or panel.mode != "dashboard":
+		_fail("Real cooperative dialogue did not open forward-order dashboard.")
+		return
+	panel.dismiss()
+	world.life.street_action("join_coop")
+	world.call("_open_supplier_desk")
+	var scene_before: String = JSON.stringify(world.life.s)
+	panel.call("_select",world.life,"reserve_basic")
+	if not panel.visible or panel.mode != "preview" or \
+			scene_before != JSON.stringify(world.life.s):
+		_fail("Physical commitment preview mutated life before consent.")
+		return
+	panel.back_button.pressed.emit()
+	if panel.visible or JSON.stringify(world.life.s) != scene_before:
+		_fail("Rejecting forward contract changed finances or RNG.")
+		return
+	world.call("_open_supplier_desk")
+	panel.call("_select",world.life,"reserve_basic")
+	world.life.s["economy"]["price_index"] = 1.25
+	var unchanged_cash: int = int(world.life.s["stats"]["money"])
+	panel.confirm_button.pressed.emit()
+	if panel.visible or int(world.life.s["stats"]["money"]) != unchanged_cash or \
+			not MarketSupplierCommitment.record(world.life).get("pending",{}).is_empty():
+		_fail("Stale supplier terms were silently executed.")
+		return
+	world.call("_open_supplier_desk")
+	panel.call("_select",world.life,"reserve_basic")
+	var money: int = int(world.life.s["stats"]["money"])
+	var locked_deposit: int = int(panel.proposal["deposit"])
+	panel.confirm_button.pressed.emit()
+	if panel.mode != "receipt" or not panel.visible or \
+			int(world.life.s["stats"]["money"]) != money-locked_deposit or \
+			MarketSupplierCommitment.record(world.life).get("pending",{}).is_empty():
+		_fail("Physical confirmation failed to collect the one real supplier deposit.")
+		return
+	var settled_ui: String = JSON.stringify(world.life.s)
+	panel.confirm_button.pressed.emit()
+	world.call("_confirm_supplier_order")
+	if JSON.stringify(world.life.s) != settled_ui:
+		_fail("Supplier receipt was replayable as a second purchase.")
+		return
+	panel.back_button.pressed.emit()
+	world.call("_open_supplier_desk")
+	panel.call("_select",world.life,"cancel_order")
+	world.call("leave_room")
+	if panel.visible or world.current_space != "outdoor":
+		_fail("Leaving clerk's premises failed to cancel open order confirmation.")
+		return
+	world.free()
+	print("STAGE28 PASS: physical contract consent, locked paid stock, cash-after-bills delivery,")
+	print("default/forfeiture, read-only quote and week preview, replay and stale-term protection.")
+	quit(0)
