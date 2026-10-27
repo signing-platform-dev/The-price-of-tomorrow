@@ -76,7 +76,8 @@ func sync_state(life: LifeState) -> void:
 				str(pending.get("quality","")).to_upper(),int(pending.get("balance",0)),
 				int(pending.get("due_week",0))]
 			if int(pending.get("extension_count",0)) > 0:
-				status_label.text += "\nEXTENDED ONCE · FEE PAID"
+				# Keep the same four text rows on the narrow original notice.
+				status_label.text = status_label.text.replace("Deposit cannot be refunded","EXTENDED ONCE · NO REFUND")
 			face_material.albedo_color = Color("#625039")
 	elif week < int(book.get("blocked_until_week",0)):
 		status_label.text = "COOPERATIVE · CONTRACT RESTRICTED\nMissed supplier balance\nNo forward orders until Week %d\nAsk the clerk about your account" % int(book["blocked_until_week"])
