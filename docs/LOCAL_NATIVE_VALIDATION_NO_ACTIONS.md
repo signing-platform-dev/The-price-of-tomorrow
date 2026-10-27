@@ -37,3 +37,39 @@ The previous workflow would start long-running engine import, native checks, ren
 ## Stage 29, stacked on Stage 28
 
 The local native runner now also accepts `--stage29` and `--both`. These run the actual Godot `native_stage29_pricing.gd` acceptance alone or **both** Stage 28 and Stage 29 in sequence. `--full` includes them alongside all pre-existing native smoke checks. The scripts do not trigger Actions. Stage 29 changes on the stacked branch are **not proven** by tests written in source; tests must actually execute on an available Godot 4.7.2 machine before merging either pull request. Even after headless native success, review real in-world 3D text, legibility, inputs and desktop export separately.
+
+## Stages 32 and 33: paid staff and worker agency
+
+This source-only development now includes a genuine 3D stall employee, actual future payroll, unpaid-wage departure, and a worker who may refuse overwork or choose paid rest. New native checks are `res://tests/native_stage32_worker_contracts.gd` and `res://tests/native_stage33_worker_agency.gd`.
+
+```bash
+# On your own computer with official Godot 4.7.2 available:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --pair32-33
+# Stacked checks for the whole market-operations series:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --through33
+# All repository-native checks and available Node regression tests:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --full
+```
+
+These commands never trigger GitHub Actions. They **cannot be represented as passing until run with the real engine**. Actual 3D interaction and desktop-export smoke tests remain separate release requirements. Workers must not generate passive income or sell unpaid goods, and source-level bookkeeping should reconcile real employee wages in the separately pending Phase A cash-book PR #36.
+
+## New: one-command official Godot bootstrap (Linux x86_64)
+
+Instead of relying on GitHub Actions or a preinstalled Godot, you can **explicitly run this on your own Linux x86_64 computer** from the repository checkout:
+
+```bash
+# Runs the current pair, Stages 32 and 33, including the real Godot import:
+bash tools/bootstrap_godot_472_local.sh --pair32-33
+
+# Runs all six stages (28–33), with their independent native tests:
+bash tools/bootstrap_godot_472_local.sh --through33
+
+# Runs the older smoke suites plus economic JavaScript tests:
+bash tools/bootstrap_godot_472_local.sh --full
+```
+
+The bootstrap is **opt-in, never triggered automatically**. On the first invocation it downloads the official 77.9 MB Godot 4.7.2 Linux x86_64 archive from the `godotengine/godot-builds` release, compares its SHA-256 to the **publisher's pinned digest** `cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4`, caches it under the local user's cache directory, and runs the existing genuine headless Godot importer and native acceptance scripts. Cached archives are reverified before reuse. No GitHub Actions, workflow dispatch, hosted CI, deployment, GitHub spending or cloud instance is created by the bootstrap. It needs local `bash`, `curl`, `unzip` and `sha256sum`, plus an initial network download. After caching, the tests themselves can run without a network.
+
+If your computer runs Windows or macOS, download the official **Godot 4.7.2** build for your OS and use `GODOT_BIN=/full/path/to/engine bash tools/validate_stage28_local.sh --pair32-33` (on a compatible shell), or use WSL with the appropriate Linux editor. This Linux download wrapper deliberately refuses unsupported architectures, rather than executing the wrong binary.
+
+**Current honesty gate:** These native and visual tests have *not* run in the chat environment. The supplied model environment has no installed Godot editor and external binary downloads were unsuccessful. This manual local alternative is ready for execution when a suitable machine is available; its presence does **not** mean that the stages have passed.

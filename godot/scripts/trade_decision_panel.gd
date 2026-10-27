@@ -132,6 +132,10 @@ func show_preview(quote: Dictionary) -> void:
 			str(quote.get("posted_pricing","standard")).to_upper(),
 			100.0*float(quote.get("posted_price_factor",1.0)),
 			int(quote.get("posted_demand_shift",0))],true)
+		if int(quote.get("worker_service_bonus",0)) > 0:
+			_line("PAID COUNTER ASSISTANT: %+d potentially interested buyers through real staff service. This does not guarantee those customers actually buy." % int(quote["worker_service_bonus"]),true)
+		elif bool(quote.get("worker_withholding_labor",false)):
+			_line("No employee customer bonus: rest, other duties, unpaid wage claims or a worker's right to refuse an unsafe rota.",true)
 		_line("Current climate implies %d–%d interested customers with owned stock limits and the original uncertain RNG; actual proceeds are UNKNOWN." % [
 			int(quote.get("possible_units_low",0)),int(quote.get("possible_units_high",0))])
 		_line("Your real stall display priority governs which owned bundles are allocated first. High posted prices can lose customers; a discount earns less per unit.")

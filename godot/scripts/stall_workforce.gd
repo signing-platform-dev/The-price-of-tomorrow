@@ -6,20 +6,29 @@ class_name StallWorkforce
 ## simulated employee revenue or untracked finance changes are created.
 const CANDIDATES := {
 	"esi":{"name":"Esi Agyeman","base_wage":65,
+		"service_bonus":1,"spoilage_multiplier":0.33,
 		"perspective":"Supporting family makes reliable wages more important than promises of future success."},
 	"kwame":{"name":"Kwame Asante","base_wage":82,
+		"service_bonus":2,"spoilage_multiplier":0.50,
 		"perspective":"Learning the trade matters, but he will not work indefinitely for unpaid wages."}
 }
 const MAX_HISTORY := 32
 const MISSED_WAGES_QUIT := 2
-const ACTIONS := ["hire_esi","hire_kwame","end_contract","settle_wage_arrears"]
+const SHIFT_ACTIONS := {"assign_counter":"counter","assign_stockcare":"stockcare","assign_rest":"rest"}
+const REST_REQUEST_STRAIN := 6
+const OVERWORK_EXIT_STRAIN := 9
+const ACTIONS := ["hire_esi","hire_kwame","end_contract","settle_wage_arrears",
+	"assign_counter","assign_stockcare","assign_rest"]
 
 static func initial() -> Dictionary:
 	return {"active":false,"id":"","name":"","base_wage":0,
 		"hire_week":0,"last_hired_week":0,"last_paid_week":0,
 		"arrears":0,"missed_weeks":0,"lifetime_paid":0,
 		"lifetime_separation_paid":0,"last_due":0,
-		"quit_count":0,"termination_reason":"","history":[]}
+		"quit_count":0,"termination_reason":"","history":[],
+		"work_mode":"counter","strain":0,"last_assignment_week":0,
+		"last_counter_sale_week":0,"counter_weeks":0,
+		"stockcare_weeks":0,"rest_weeks":0,"overwork_exits":0}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("stall_workforce") or not street["stall_workforce"] is Dictionary:
@@ -31,12 +40,16 @@ static func migrate(street: Dictionary) -> void:
 			work[key] = defaults[key]
 	for key in ["base_wage","hire_week","last_hired_week","last_paid_week",
 			"arrears","missed_weeks","lifetime_paid","lifetime_separation_paid",
-			"last_due","quit_count"]:
+			"last_due","quit_count","strain","last_assignment_week",
+			"last_counter_sale_week","counter_weeks","stockcare_weeks",
+			"rest_weeks","overwork_exits"]:
 		if not (work[key] is int or work[key] is float):
 			work[key] = 0
 		work[key] = maxi(0,int(work[key]))
 	if not work["history"] is Array:
 		work["history"] = []
+	if not ["counter","stockcare","rest"].has(str(work.get("work_mode","counter"))):
+		work["work_mode"] = "rest"
 	if not str(work["id"]).is_empty() and not CANDIDATES.has(str(work["id"])):
 		# A damaged historic personnel record is not proof of a real hire.
 		work["active"] = false
@@ -54,6 +67,32 @@ static func _note(work: Dictionary, week: int, message: String) -> void:
 	work["history"].push_front({"week":week,"text":message})
 	if work["history"].size() > MAX_HISTORY:
 		work["history"].resize(MAX_HISTORY)
+
+static func can_work(state: LifeState) -> bool:
+	var worker: Dictionary = record(state)
+	return bool(worker.get("active",false)) and \
+		bool(StallEconomy.record(state).get("active",false)) and \
+		int(worker.get("arrears",0)) == 0 and \
+		int(worker.get("strain",0)) < REST_REQUEST_STRAIN
+
+static func customer_service_bonus(state: LifeState) -> int:
+	var worker: Dictionary = record(state)
+	if not can_work(state) or str(worker.get("work_mode","counter")) != "counter":
+		return 0
+	var skills: Dictionary = CANDIDATES.get(str(worker.get("id","")),{})
+	return int(skills.get("service_bonus",0))
+
+static func spoilage_multiplier(state: LifeState) -> float:
+	var worker: Dictionary = record(state)
+	if not can_work(state) or str(worker.get("work_mode","counter")) != "stockcare":
+		return 1.0
+	var skills: Dictionary = CANDIDATES.get(str(worker.get("id","")),{})
+	return float(skills.get("spoilage_multiplier",1.0))
+
+static func note_actual_counter_sale(state: LifeState, sold_units: int) -> void:
+	if sold_units > 0 and customer_service_bonus(state) > 0:
+		var worker: Dictionary = record(state)
+		worker["last_counter_sale_week"] = int(state.s["week"])
 
 static func wage_due(state: LifeState) -> int:
 	var work: Dictionary = record(state)
@@ -92,6 +131,21 @@ static func availability(state: LifeState, action: String) -> String:
 			return "A real leased stall is needed before hiring staff."
 		if int(work["last_hired_week"]) == int(state.s["week"]):
 			return "You have already hired somebody this week."
+	elif SHIFT_ACTIONS.has(action):
+		if not bool(work.get("active",false)) or not bool(stall.get("active",false)):
+			return "There is no current on-site employee to schedule."
+		if int(work.get("last_assignment_week",0)) == int(state.s["week"]):
+			return "This employee has already had one formal schedule change this week."
+		var desired: String = str(SHIFT_ACTIONS[action])
+		if str(work.get("work_mode","counter")) == desired:
+			return "This working schedule is already posted."
+		if desired != "rest" and int(work.get("arrears",0)) > 0:
+			return "%s refuses reassignment while NC %d in wages remains unpaid." % [
+				str(work.get("name","Worker")),int(work.get("arrears",0))]
+		if desired != "rest" and int(work.get("strain",0)) >= REST_REQUEST_STRAIN:
+			return "%s refuses another work shift without sufficient rest." % str(work.get("name","Worker"))
+		if desired == "stockcare" and int(work.get("last_counter_sale_week",0)) == int(state.s["week"]):
+			return "This worker already served buyers today; relabeling that week as stockcare cannot erase their work."
 	elif action == "end_contract":
 		if not bool(work["active"]):
 			return "There is no employee contract to end."
@@ -128,6 +182,12 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"signature":signature(state),"candidate":id,
 		"candidate_name":str(terms.get("name",work.get("name",""))),
 		"candidate_perspective":str(terms.get("perspective","")),
+		"shift_now":str(work.get("work_mode","counter")),
+		"shift_requested":str(SHIFT_ACTIONS.get(action,"")),
+		"strain":int(work.get("strain",0)),
+		"rest_requested":int(work.get("strain",0)) >= REST_REQUEST_STRAIN,
+		"candidate_service_bonus":int(terms.get("service_bonus",0)),
+		"candidate_stockcare_spoilage_multiplier":float(terms.get("spoilage_multiplier",1.0)),
 		"weekly_wage_estimate":contract_wage if action.begins_with("hire_") else wage_due(state),
 		"upfront_cash":upfront,"arrears":int(work["arrears"]),
 		"separation_cost":separation_due(state) if action == "end_contract" else 0,
@@ -155,9 +215,19 @@ static func execute(state: LifeState, action: String) -> String:
 		work["last_hired_week"] = week
 		work["last_paid_week"] = week
 		work["missed_weeks"] = 0
+		work["work_mode"] = "counter"
+		work["strain"] = 0
+		work["last_assignment_week"] = 0
+		work["last_counter_sale_week"] = 0
 		work["termination_reason"] = ""
 		message = "%s accepted a documented NC %d base weekly wage. The first inflation-indexed wage falls due NEXT week after household expenses and stall rent, before supplier settlement. The worker has obligations and may leave if not paid." % [
 			str(work["name"]),int(work["base_wage"])]
+	elif SHIFT_ACTIONS.has(action):
+		var role: String = str(SHIFT_ACTIONS[action])
+		work["work_mode"] = role
+		work["last_assignment_week"] = week
+		message = "%s accepted %s duty. This used a real management time unit, not cash. COUNTER can influence authentic buyers; STOCKCARE protects real owned goods; PAID REST protects the person while yielding no commercial bonus. Wages are still owed." % [
+			str(work.get("name","Employee")),role.to_upper()]
 	elif action == "settle_wage_arrears":
 		var cleared: int = int(work["arrears"])
 		state.s["stats"]["money"] = int(state.s["stats"]["money"])-cleared
@@ -217,6 +287,29 @@ static func charge_week(state: LifeState) -> String:
 			work["termination_reason"] = "Worker withdrew labour after repeated missed wages."
 			message += " They chose to leave the job. The player's wage debt did NOT disappear."
 			state._effects({"stress":2,"trust":-1})
+	if bool(work["active"]) and int(work.get("arrears",0)) > 0:
+		# Withheld unpaid labour cannot also exhaust someone through
+		# fictional work. Actual wage claims remain untouched.
+		message += " They are withholding work: no customer help, stock care, or additional shift exhaustion."
+	elif bool(work["active"]):
+		var role: String = str(work.get("work_mode","counter"))
+		if role == "rest":
+			work["strain"] = maxi(0,int(work["strain"])-3)
+			work["rest_weeks"] = int(work["rest_weeks"])+1
+			message += " Paid rest reduced accumulated exhaustion; no shop benefits were generated."
+		else:
+			work["strain"] = int(work["strain"])+(2 if role == "counter" else 1)
+			var week_key: String = "counter_weeks" if role == "counter" else "stockcare_weeks"
+			work[week_key] = int(work.get(week_key,0))+1
+			if int(work["strain"]) >= REST_REQUEST_STRAIN:
+				message += " %s requested rest and may withhold labour until recovered." % str(work["name"])
+			if int(work["strain"]) >= OVERWORK_EXIT_STRAIN:
+				work["active"] = false
+				work["quit_count"] = int(work["quit_count"])+1
+				work["overwork_exits"] = int(work["overwork_exits"])+1
+				work["termination_reason"] = "Worker ended an unsafe sustained rota; recorded wage claims remain."
+				message += " They withdrew their labour permanently after repeated rest requests were ignored."
+				state._effects({"stress":1,"trust":-1})
 	if not bool(StallEconomy.record(state).get("active",false)) and bool(work["active"]):
 		work["active"] = false
 		work["termination_reason"] = "The market stall closed; recorded wage claims remain."
@@ -238,4 +331,12 @@ static func snapshot(state: LifeState) -> Dictionary:
 		"termination_reason":str(work["termination_reason"]),
 		"hire_week":int(work["hire_week"]),
 		"last_paid_week":int(work["last_paid_week"]),
+		"work_mode":str(work.get("work_mode","counter")),
+		"strain":int(work.get("strain",0)),
+		"rest_requested":int(work.get("strain",0)) >= REST_REQUEST_STRAIN,
+		"service_bonus":customer_service_bonus(state),
+		"spoilage_multiplier":spoilage_multiplier(state),
+		"last_assignment_week":int(work.get("last_assignment_week",0)),
+		"overwork_exits":int(work.get("overwork_exits",0)),
+		"rest_weeks":int(work.get("rest_weeks",0)),
 		"has_no_automatic_income":true}

@@ -131,3 +131,6 @@ jobs:
 
       - name: Stage 32 physical worker contract, real payroll, wage default and finite-life claims
         run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage32_worker_contracts.gd
+
+      - name: Stage 33 real worker service demand, paid rest, stockcare and voluntary unsafe-rota exit
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage33_worker_agency.gd
