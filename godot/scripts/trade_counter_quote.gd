@@ -18,6 +18,7 @@ static func fingerprint(life: LifeState) -> String:
 		"focus":s.get("focus"),"money":s.get("stats",{}).get("money"),
 		"stock":s.get("street",{}).get("inventory",{}),
 		"stall_pricing":StallEconomy.record(life).duplicate(true),
+		"staff_contract":StallWorkforce.snapshot(life),
 		"coop_until":s.get("street",{}).get("cooperative_until"),
 		"price_index":s.get("economy",{}).get("price_index"),
 		"phase":s.get("economy",{}).get("phase"),
@@ -59,13 +60,17 @@ static func preview(life: LifeState, action: String) -> Dictionary:
 		var licensed: bool = bool(StallEconomy.record(life).get("active",false))
 		var stall_bonus: int = 1 if licensed else 0
 		var price_delta: int = StallEconomy.demand_shift(life)
-		var low_interest: int = clampi(int(floor(3.0*climate))+stall_bonus+price_delta,1,7)
-		var high_interest: int = clampi(int(floor(6.999999*climate))+stall_bonus+price_delta,1,7)
+		var staff_bonus: int = StallWorkforce.customer_service_bonus(life)
+		var low_interest: int = clampi(int(floor(3.0*climate))+stall_bonus+price_delta+staff_bonus,1,7)
+		var high_interest: int = clampi(int(floor(6.999999*climate))+stall_bonus+price_delta+staff_bonus,1,7)
 		data["possible_units_low"] = mini(low_interest,basic+quality)
 		data["possible_units_high"] = mini(high_interest,basic+quality)
 		data["posted_pricing"] = StallEconomy.pricing_mode(life)
 		data["posted_price_factor"] = StallEconomy.price_factor(life)
 		data["posted_demand_shift"] = price_delta
+		data["worker_service_bonus"] = staff_bonus
+		data["worker_role"] = str(StallWorkforce.snapshot(life).get("work_mode","counter"))
+		data["worker_withholding_labor"] = bool(StallWorkforce.snapshot(life).get("active",false)) and staff_bonus == 0
 		data["price"] = "Variable customers and actual paid-stock sales. No guaranteed cash receipts."
 	elif action.begins_with("buy_"):
 		data["units_to_receive"] = 8
