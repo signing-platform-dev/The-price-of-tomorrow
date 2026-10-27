@@ -103,4 +103,6 @@ static func receipt(before: Dictionary, life: LifeState, response: String) -> Di
 		"this_sale_units":maxi(0,int(s.get("street",{}).get("units_sold",0))-int(before.get("recorded_sales_before",0))) if str(before.get("action","")) == "sell" else 0,
 		"this_sale_receipts":int(s["stats"]["money"])-old_cash if str(before.get("action","")) == "sell" else 0,
 		"posted_pricing_on_sale":str(before.get("posted_pricing","standard")),
+		"customer_ticket":MarketCustomerReceipts.snapshot(life).get("last_real_ticket",{}).duplicate(true) if str(before.get("action","")) == "sell" else {},
+		"customer_open_claim":MarketCustomerReceipts.snapshot(life).get("oldest_unresolved",{}).duplicate(true) if str(before.get("action","")) == "sell" else {},
 		"actual":true}
