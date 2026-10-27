@@ -107,6 +107,10 @@ func _render_review() -> void:
 	# Stage 12: render the actual imported and skinned humanoid with a
 	# skeleton-attached role accessory and a real authored Work clip.
 	original_rig.change_outfit("Office")
+	await _stable_frame()
+	if not await _capture("stage12_office_accent_idle"):
+		_fail("Stage 12 actual skeleton-linked Office style did not render.")
+		return
 	original_rig.play_activity("working",3.0)
 	await _stable_frame()
 	if not await _capture("stage12_bone_attached_office_working"):
@@ -148,6 +152,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE12 RENDERED REVIEW PASS: eight actual images and a runner-labelled metrics.json")
+	print("STAGE12 RENDERED REVIEW PASS: nine actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
