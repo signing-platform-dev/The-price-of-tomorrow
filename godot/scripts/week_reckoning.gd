@@ -24,6 +24,12 @@ static func preview(state: LifeState) -> Dictionary:
 	var price_index: float = float(economy.get("price_index",1.0))
 	var forecast_index: float = price_index*pow(1.0+inflation,1.0/52.0)
 	var estimated_expenses: int = roundi(float(base_living+dependent_living*dependents)*forecast_index)
+	var household_housing: Dictionary = HouseholdHousing.record(state)
+	var housing_mode: String = str(household_housing.get("mode","shared"))
+	var estimated_private_rent: int = roundi(float(HouseholdHousing.PRIVATE_RENT_PREMIUM_BASE)*forecast_index) if housing_mode == "private" else 0
+	if housing_mode == "family":
+		estimated_expenses = maxi(1,estimated_expenses-roundi(float(HouseholdHousing.FAMILY_SHARED_RELIEF_BASE)*forecast_index))
+
 	var interest: int = maxi(1,ceili(float(debt)*float(rules.get("debt_weekly_interest",0.011)))) if debt > 0 else 0
 	var cycle_weeks: int = maxi(1,int(rules.get("economic_cycle_weeks",13)))
 	var price_may_change: bool = coming_week % cycle_weeks == 0
@@ -53,6 +59,14 @@ static func preview(state: LifeState) -> Dictionary:
 		"age_before":current_age,"age_after":next_age,
 		"cash_before":cash,"debt_before":debt,"focus_before":int(state.s.get("focus",0)),
 		"estimated_household_cost":estimated_expenses,
+		"housing_mode":housing_mode,
+		"estimated_private_housing_rent":estimated_private_rent,
+		"housing_arrears_before":int(household_housing.get("arrears",0)),
+		"housing_missed_weeks_before":int(household_housing.get("missed_weeks",0)),
+		"housing_lifetime_paid_before":int(household_housing.get("lifetime_premium_paid",0)),
+		"housing_evictions_before":int(household_housing.get("evictions",0)),
+		"housing_attention_before":int(household_housing.get("family_attention_weeks",0)),
+
 		"stall_active":stall_active,
 		"worker_active":staff_active,
 		"worker_name":str(employee.get("name","")) if staff_active else "",
@@ -100,6 +114,7 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 	var after_debt: int = int(state.s["stats"]["debt"])
 	var after_age: int = int(state.s["player"]["age"])
 	var actual_expense: int = int(state.s["economy"].get("weekly_household_cost",0))
+	var current_housing: Dictionary = HouseholdHousing.record(state)
 	var current_stall: Dictionary = StallEconomy.record(state)
 	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
 	var current_worker: Dictionary = StallWorkforce.record(state)
@@ -110,6 +125,12 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 		"debt_before":int(before["debt_before"]),"debt_after":after_debt,
 		"debt_change":after_debt-int(before["debt_before"]),
 		"actual_household_cost":actual_expense,
+		"housing_mode_after":str(current_housing.get("mode","shared")),
+		"actual_private_housing_paid":int(current_housing.get("lifetime_premium_paid",0))-int(before.get("housing_lifetime_paid_before",0)),
+		"actual_housing_arrears_change":int(current_housing.get("arrears",0))-int(before.get("housing_arrears_before",0)),
+		"actual_housing_evictions_change":int(current_housing.get("evictions",0))-int(before.get("housing_evictions_before",0)),
+		"actual_family_attention_spent":int(current_housing.get("family_attention_weeks",0))-int(before.get("housing_attention_before",0)),
+
 		"actual_payroll_paid":int(current_worker.get("lifetime_paid",0))-int(before.get("worker_lifetime_paid_before",0)),
 		"actual_unpaid_wage_change":int(current_worker.get("arrears",0))-int(before.get("wage_arrears_before",0)),
 		"worker_departures":int(current_worker.get("quit_count",0))-int(before.get("worker_quit_count_before",0)),
