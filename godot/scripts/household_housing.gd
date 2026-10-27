@@ -14,7 +14,8 @@ static func initial() -> Dictionary:
 	return {"mode":"shared","arrears":0,"missed_weeks":0,
 		"last_changed_week":0,"last_charged_week":0,"evictions":0,
 		"lifetime_setup":0,"lifetime_premium_paid":0,
-		"family_attention_weeks":0,"history":[]}
+		"family_attention_weeks":0,"care_last_week":0,"care_due_last_week":0,
+		"missed_care_cycles":0,"family_invitation_withdrawn":0,"history":[]}
 
 static func migrate(saved: Dictionary) -> void:
 	if not saved.has("household_housing") or not saved["household_housing"] is Dictionary:
@@ -30,7 +31,8 @@ static func migrate(saved: Dictionary) -> void:
 	if not record["history"] is Array:
 		record["history"] = []
 	for field in ["arrears","missed_weeks","last_changed_week","last_charged_week",
-		"evictions","lifetime_setup","lifetime_premium_paid","family_attention_weeks"]:
+		"evictions","lifetime_setup","lifetime_premium_paid","family_attention_weeks",
+		"care_last_week","care_due_last_week","missed_care_cycles","family_invitation_withdrawn"]:
 		if not record[field] is int and not record[field] is float:
 			record[field] = defaults[field]
 		record[field] = maxi(0,int(record[field]))
@@ -80,6 +82,11 @@ static func availability(state: LifeState, action: String) -> String:
 			return "You are already sharing household responsibilities with relatives."
 		if int(s["stats"].get("family",0)) < 1:
 			return "No relative has agreed to share their home under the present relationship."
+	elif action == "provide_care":
+		if mode != "family":
+			return "Caregiving under this agreement requires living with relatives."
+		if int(housing.get("care_last_week",0)) > int(housing.get("care_due_last_week",0)):
+			return "You have already contributed this four-week cycle. Your family can ask again after its next obligation."
 	elif action == "return_shared":
 		if mode == "shared":
 			return "You already live in an ordinary shared household."
@@ -132,7 +139,14 @@ static func execute(state: LifeState, action: String) -> String:
 	elif action == "share_family":
 		housing["mode"] = "family"
 		housing["missed_weeks"] = 0
-		result = "You accepted relatives' shared roof. Their contributions reduce regular household costs, but every fourth week you must give one finite time unit to shared care and obligations. Earlier private rent debt remains owed."
+		housing["missed_care_cycles"] = 0
+		# A relative offers shelter conditionally, rather than a permanently free subsidy.
+		housing["care_due_last_week"] = week - (week % 4)
+		result = "You accepted relatives' shared roof. Their contributions lower ordinary living costs, but you must CHOOSE whether to give one of your finite time units to family care before the next fourth-week reckoning. Refusing twice may end their offer. Old private rent debt remains owed."
+	elif action == "provide_care":
+		housing["care_last_week"] = week
+		housing["family_attention_weeks"] = int(housing["family_attention_weeks"])+1
+		result = "You chose to give one of this week's limited opportunities to the relatives sharing their roof. They noticed the practical help; you cannot also spend that hour working or studying. The next reckoning will recognise it."
 	elif action == "return_shared":
 		housing["mode"] = "shared"
 		housing["missed_weeks"] = 0
@@ -160,15 +174,29 @@ static func charge_week(state: LifeState) -> String:
 	housing["last_charged_week"] = week
 	var mode: String = str(housing.get("mode","shared"))
 	if mode == "family":
-		if week % 4 == 0:
-			# Actual finite time is unavailable for other jobs or petitions.
-			state.s["focus"] = maxi(0,int(state.s["focus"])-1)
-			housing["family_attention_weeks"] = int(housing["family_attention_weeks"])+1
-			var family_result := "This week a relative requires a share of your time at home. One opportunity has been spent; co-housing is not free labour."
-			_note(housing,week,family_result)
-			state._remember(family_result,"family")
-			return family_result
-		return ""
+		if week % 4 != 0:
+			return ""
+		var previous_cycle: int = int(housing.get("care_due_last_week",0))
+		var cared: bool = int(housing.get("care_last_week",0)) > previous_cycle
+		housing["care_due_last_week"] = week
+		if cared:
+			housing["missed_care_cycles"] = 0
+			var acknowledged := "A relative recalls the time you CHOSE to spend on household care. There is no automatic reward or new cash; the roof remains shared."
+			_note(housing,week,acknowledged)
+			state._remember(acknowledged,"family")
+			return acknowledged
+		# The relative has genuine autonomy: they can revoke the living
+		# arrangement rather than guaranteeing lifelong free housing.
+		housing["missed_care_cycles"] = int(housing["missed_care_cycles"])+1
+		state._effects({"family":-1,"stress":1})
+		var neglected := "You gave no time to the relatives carrying the shared household work. They are dissatisfied; no time was automatically taken from your next week."
+		if int(housing["missed_care_cycles"]) >= 2:
+			housing["mode"] = "shared"
+			housing["family_invitation_withdrawn"] = int(housing["family_invitation_withdrawn"])+1
+			neglected += " After repeated neglect, the relatives withdrew their offer of shared accommodation. Your previous private-room debts remain owed."
+		_note(housing,week,neglected)
+		state._remember(neglected,"family")
+		return neglected
 	if mode != "private":
 		return ""
 	var new_rent: int = _inflated(state,PRIVATE_RENT_PREMIUM_BASE)
