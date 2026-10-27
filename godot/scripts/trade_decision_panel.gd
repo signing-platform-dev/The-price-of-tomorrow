@@ -128,8 +128,13 @@ func show_preview(quote: Dictionary) -> void:
 		_line("Stock may remain unsold or spoil. The purchase does NOT guarantee customers, profit or a sale.")
 	elif str(quote["action"]) == "sell":
 		_line("This selling attempt consumes 1 time unit.",true)
-		_line("Your goods are sold only to genuine simulated demand; possible demand is 1–6 units, limited by owned stock.")
-		_line("A real sale may favor basic before quality stock. Receipts depend on changing prices, demand and local credit conditions.")
+		_line("Posted prices: %s · %.0f%% of ordinary receipts per SOLD unit; demand shift %+d." % [
+			str(quote.get("posted_pricing","standard")).to_upper(),
+			100.0*float(quote.get("posted_price_factor",1.0)),
+			int(quote.get("posted_demand_shift",0))],true)
+		_line("Current climate implies %d–%d interested customers with owned stock limits and the original uncertain RNG; actual proceeds are UNKNOWN." % [
+			int(quote.get("possible_units_low",0)),int(quote.get("possible_units_high",0))])
+		_line("Your real stall display priority governs which owned bundles are allocated first. High posted prices can lose customers; a discount earns less per unit.")
 		_line("No price, volume or profit can be promised before the economic draw.")
 	else:
 		_line("Cooperative membership: pay NC %d and 2 time units now." % int(quote["cash_cost"]),true)
