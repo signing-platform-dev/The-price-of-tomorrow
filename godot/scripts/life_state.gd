@@ -78,7 +78,8 @@ func new_game(player_name: String, background_id: String) -> void:
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
 			"supplier_commitment":MarketSupplierCommitment.initial(),
-			"stock_cost_basis":MarketStockCost.initial()},
+			"stock_cost_basis":MarketStockCost.initial(),
+			"stall_workforce":StallWorkforce.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -180,6 +181,7 @@ func _migrate_street() -> void:
 	StallEconomy.migrate(s["street"])
 	MarketSupplierCommitment.migrate(s["street"])
 	MarketStockCost.migrate(s["street"])
+	StallWorkforce.migrate(s["street"])
 	s["schema_version"] = 6
 
 func forward_order_quote(operation: String) -> Dictionary:
@@ -187,6 +189,12 @@ func forward_order_quote(operation: String) -> Dictionary:
 
 func forward_order_action(operation: String) -> String:
 	return MarketSupplierCommitment.execute(self,operation)
+
+func workforce_quote(operation: String) -> Dictionary:
+	return StallWorkforce.quote(self,operation)
+
+func workforce_action(operation: String) -> String:
+	return StallWorkforce.execute(self,operation)
 
 func stall_quote(operation: String) -> Dictionary:
 	return StallEconomy.quote(self,operation)
@@ -1269,7 +1277,11 @@ func end_week() -> String:
 	# Physical stall occupancy bills even outside Old Market and preserves
 	# arrears/eviction in the canonical finite-life save.
 	StallEconomy.charge_week(self)
-	# Forward contracts settle once, AFTER household costs and stall rent:
+	# A contracted worker has real payroll after the household and
+	# stall-rent priorities; supplier payment comes LAST, never before
+	# wages owed to a person. Unpaid payroll remains a genuine liability.
+	StallWorkforce.charge_week(self)
+	# Forward contracts settle once, AFTER household, rent and payroll:
 	# never create paid inventory from an unaffordable remaining balance.
 	MarketSupplierCommitment.settle_week(self)
 	_process_consequences()
