@@ -154,6 +154,23 @@ func _verify() -> void:
 			JSON.stringify(owned.s) != quote_before:
 		_fail("Physical vendor quoted a fictitious volume or consumed random sales before consent.")
 		return
+	# A true vendor receipt describes THIS selling action, not lifetime
+	# historical turnover or imagined profits.
+	var receipt_life := LifeState.new()
+	receipt_life.s = owned.s.duplicate(true)
+	var real_quote: Dictionary = TradeCounterQuote.preview(receipt_life,"sell")
+	var real_quote_snapshot: String = JSON.stringify(receipt_life.s)
+	receipt_life.street_action("sell")
+	var actual_trade: Dictionary = TradeCounterQuote.receipt(real_quote,receipt_life,"settled")
+	if str(actual_trade.get("posted_pricing_on_sale","")) != "premium" or \
+			int(actual_trade.get("this_sale_units",-1)) != (
+				int(receipt_life.s["street"]["units_sold"])-int(real_quote.get("recorded_sales_before",-1))) or \
+			int(actual_trade.get("this_sale_receipts",-1)) != (
+				int(receipt_life.s["stats"]["money"])-int(real_quote["cash"])) or \
+			int(actual_trade.get("this_sale_units",0)) <= 0 or \
+			real_quote_snapshot == JSON.stringify(receipt_life.s):
+		_fail("Vendor receipt mislabeled lifetime turnover as actual sale money/units.")
+		return
 	owned.s["street"]["market_stall"]["pricing"] = "standard"
 	var standard_vendor: Dictionary = TradeCounterQuote.preview(owned,"sell")
 	if str(standard_vendor.get("signature","")) == str(vendor.get("signature","")):
