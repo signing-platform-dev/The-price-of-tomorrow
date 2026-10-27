@@ -176,6 +176,17 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 	var last_audit: int = int(stall.get("last_stocktake_week",0))
 	_line("Formal counted inventory: %s; one audit per week, using one real time unit." % [
 		"Week %d" % last_audit if last_audit > 0 else "not yet recorded"])
+	var worker: Dictionary = StallWorkforce.snapshot(life)
+	if bool(worker.get("active",false)):
+		_line("EMPLOYER: %s · next payroll approximately NC %d, owed NC %d from unpaid weeks. Workers receive NO invented wage from anticipated sales." % [
+			str(worker.get("name","")),int(worker.get("estimated_next_wage",0)),
+			int(worker.get("arrears",0))],true)
+	elif int(worker.get("arrears",0)) > 0:
+		_line("FORMER EMPLOYEE CLAIM: NC %d unpaid wages remain owing after the contract ended." % int(worker.get("arrears",0)),true)
+	else:
+		_line("No assistant currently employed. Hiring creates a REAL recurring wage obligation after household and rent bills.")
+	if not str(worker.get("termination_reason","")).is_empty():
+		_line("Employment register: "+str(worker["termination_reason"]))
 	if outcome != "":
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
@@ -207,6 +218,21 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		if not bool(data["allowed"]):
 			title += " — " + str(data["reason"])
 		_option(title,operation,bool(data["allowed"]))
+	for action in StallWorkforce.ACTIONS:
+		var offer: Dictionary = StallWorkforce.quote(life,action)
+		var title: String = ""
+		match action:
+			"hire_esi":
+				title = "Interview and hire Esi Agyeman · NC 65 base weekly wage · 1 time"
+			"hire_kwame":
+				title = "Interview and hire Kwame Asante · NC 82 base weekly wage · 1 time"
+			"end_contract":
+				title = "End assistant's employment fairly · pay wages + NC %d separation · 1 time" % int(offer["separation_cost"])
+			"settle_wage_arrears":
+				title = "Pay NC %d actual outstanding employee wages · 1 time" % int(offer["arrears"])
+		if not bool(offer.get("allowed",false)):
+			title += " — "+str(offer.get("reason",""))
+		_option(title,action,bool(offer.get("allowed",false)))
 	_buttons()
 	close_button.grab_focus()
 
@@ -216,7 +242,7 @@ func _choose(action: String) -> void:
 	var state: LifeState = get_meta("canonical_life") as LifeState
 	if state == null:
 		return
-	var quote: Dictionary = StallEconomy.quote(state,action)
+	var quote: Dictionary = StallWorkforce.quote(state,action) if StallWorkforce.ACTIONS.has(action) else StallEconomy.quote(state,action)
 	if not bool(quote["allowed"]):
 		show_dashboard(state,str(quote["reason"]))
 		return
@@ -228,7 +254,20 @@ func _choose(action: String) -> void:
 	_erase(choices)
 	_line("Current funds NC %d  •  Time %d  •  Week %d" % [
 		int(quote["money"]),int(quote["focus"]),int(quote["week"])],true)
-	if action == "lease":
+	if StallWorkforce.ACTIONS.has(action):
+		_line("EMPLOYMENT AGREEMENT: an assistant is a person with their own needs and wage claim, not passive income.",true)
+		_line("Your immediate cash: NC %d. This action uses exactly ONE finite time unit." % int(quote["money"]))
+		if action.begins_with("hire_"):
+			_line("%s asks NC %d estimated per week (indexed with actual inflation). First payroll is DUE NEXT week after household costs and rent, before supplier contracts." % [
+				str(quote.get("candidate_name","")),int(quote.get("weekly_wage_estimate",0))],true)
+			_line(str(quote.get("candidate_perspective","")))
+			_line("Hiring guarantees neither extra customers nor sales. You will still have to make ethical decisions when cash is short.")
+		elif action == "end_contract":
+			_line("END AGREEMENT: NC %d of outstanding wages plus NC %d separation compensation paid NOW; no automatic refund or future employee service." % [
+				int(quote.get("arrears",0)),int(quote.get("separation_cost",0))],true)
+		else:
+			_line("REAL BACK PAY: NC %d will leave your cash now and settle the documented worker wage claim. It will not create sales or erase memories of nonpayment." % int(quote.get("arrears",0)),true)
+	elif action == "lease":
 		_line("Registration NC %d + FIRST week rent NC %d = NC %d NOW." % [
 			int(quote["registration"]),int(quote["rent"]),
 			int(quote["initial_payment"])],true)

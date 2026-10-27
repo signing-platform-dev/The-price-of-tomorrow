@@ -127,6 +127,12 @@ func show_forecast(data: Dictionary) -> void:
 		_add_line("ACTIVE MARKET STALL: next rent about NC %d, plus NC %d unpaid arrears. Estimate of total stall payment NC %d, separate from household bills. Missing two rent weeks can end tenancy." % [
 			int(data.get("estimated_stall_rent",0)),int(data.get("stall_arrears_before",0)),
 			int(data.get("estimated_stall_payment_including_arrears",0))],true)
+	if bool(data.get("worker_active",false)):
+		_add_line("REAL WORKER PAYROLL: %s is owed approximately NC %d this coming week, plus NC %d previously unpaid salary. Payroll follows household and stall rent BEFORE an outstanding supplier balance. Two consecutively missed wage weeks can make this person leave; the debt survives." % [
+			str(data.get("worker_name","")),int(data.get("expected_payroll_before_supplier",0)),
+			int(data.get("wage_arrears_before",0))],true)
+	elif int(data.get("wage_arrears_before",0)) > 0:
+		_add_line("FORMER WORKER STILL OWED: NC %d unpaid wage debt. Leaving a job does not cancel an employee's claim." % int(data["wage_arrears_before"]),true)
 	if bool(data.get("supplier_historic_dispute",false)):
 		_add_line("SUPPLIER RECORD UNDER REVIEW: An incomplete historic contract remains preserved, with NO invented charge or delivery. Its unknown obligation cannot be estimated and new forward orders are paused.",true)
 	if bool(data.get("supplier_due_next",false)):
@@ -166,6 +172,9 @@ func show_receipt(data: Dictionary) -> void:
 		heading.text = "Week %d · consequences recorded" % int(data["week_after"])
 		explanation.text = "This is the committed outcome, taken from your actual saved life — not a forecast."
 		_add_line("Actual household bill: NC %d" % int(data["actual_household_cost"]),true)
+		if int(data.get("actual_payroll_paid",0)) > 0 or int(data.get("actual_unpaid_wage_change",0)) != 0 or int(data.get("worker_departures",0)) > 0:
+			_add_line("REAL EMPLOYEE PAYROLL: NC %d paid; documented unpaid salary change %+d. Worker departures this week: %d. Payroll was accounted before supplier settlement." % [
+				int(data.get("actual_payroll_paid",0)),int(data.get("actual_unpaid_wage_change",0)),int(data.get("worker_departures",0))],true)
 		if bool(data.get("stall_active",false)) or int(data.get("actual_stall_rent_paid",0)) > 0 or \
 				int(data.get("actual_stall_arrears_change",0)) != 0:
 			_add_line("Actual separate stall rent/arrears paid: NC %d. Change in unpaid arrears %+d. Lease now %s." % [

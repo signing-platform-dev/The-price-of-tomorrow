@@ -29,6 +29,7 @@ var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
 var market_stock_display: MarketStockDisplay
 var market_cost_board: MarketCostBoard
+var hired_worker: MarketWorkerPresence
 var stall_sign: StallOccupancySign
 var stall_panel: StallLedgerPanel
 var visibility_controller: MarketCameraVisibility
@@ -127,6 +128,10 @@ func _ready() -> void:
 		add_child(market_cost_board)
 		market_cost_board.construct()
 		market_cost_board.sync_state(life)
+		hired_worker = MarketWorkerPresence.new()
+		add_child(hired_worker)
+		hired_worker.construct()
+		hired_worker.sync_state(life)
 		supplier_contract_sign = SupplierContractSign.new()
 		add_child(supplier_contract_sign)
 		supplier_contract_sign.construct()
@@ -1292,7 +1297,8 @@ func _confirm_stall_action() -> void:
 		return
 	var proposal: Dictionary = stall_panel.pending.duplicate(true)
 	var op: String = str(proposal.get("action",""))
-	var fresh: Dictionary = StallEconomy.quote(life,op)
+	var is_workforce: bool = StallWorkforce.ACTIONS.has(op)
+	var fresh: Dictionary = StallWorkforce.quote(life,op) if is_workforce else StallEconomy.quote(life,op)
 	if not _at_stall_desk() or \
 			str(fresh.get("signature","")) != str(proposal.get("signature","")) or \
 			not bool(fresh.get("allowed",false)) or \
@@ -1304,7 +1310,7 @@ func _confirm_stall_action() -> void:
 		return
 	# Exactly one real LifeState action, and exactly one financial receipt.
 	stall_panel.dismiss()
-	var outcome: String = life.stall_action(op)
+	var outcome: String = life.workforce_action(op) if is_workforce else life.stall_action(op)
 	if stall_sign != null:
 		stall_sign.sync_state(life)
 	if market_stock_display != null:
@@ -1313,6 +1319,8 @@ func _confirm_stall_action() -> void:
 		market_bulletin.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if hired_worker != null:
+		hired_worker.sync_state(life)
 	if outcome_line != null:
 		outcome_line.text = outcome
 	_refresh_resource_line()
@@ -1326,6 +1334,15 @@ func stage25_diagnostics() -> Dictionary:
 		"panel_visible":stall_panel != null and stall_panel.visible,
 		"panel_mode":stall_panel.mode if stall_panel != null else ""}
 
+
+
+func stage32_diagnostics() -> Dictionary:
+	if life == null:
+		return {"installed":false}
+	return {"worker":StallWorkforce.snapshot(life),
+		"presence":hired_worker.diagnostics() if hired_worker != null else {},
+		"physical_counter":stall_panel != null,
+		"read_only":true}
 
 
 func stage31_diagnostics() -> Dictionary:
@@ -1663,6 +1680,8 @@ func _choose_actor_action(action: String) -> void:
 		stall_sign.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if hired_worker != null:
+		hired_worker.sync_state(life)
 	_refresh_resource_line()
 	if dialogue != null and dialogue.visible:
 		_render_actor_dialogue()
@@ -1824,6 +1843,8 @@ func _advance_week() -> void:
 		supplier_contract_sign.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if hired_worker != null:
+		hired_worker.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()

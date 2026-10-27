@@ -128,3 +128,6 @@ jobs:
 
       - name: Stage 31 physical stocktake, verified shop costs, 3D audit and legacy uncertainty
         run: timeout --signal=TERM 140s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage31_physical_stocktake.gd
+
+      - name: Stage 32 physical worker contract, real payroll, wage default and finite-life claims
+        run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage32_worker_contracts.gd

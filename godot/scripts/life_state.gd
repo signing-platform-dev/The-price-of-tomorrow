@@ -78,7 +78,8 @@ func new_game(player_name: String, background_id: String) -> void:
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
 			"supplier_commitment":MarketSupplierCommitment.initial(),
-			"stock_cost_basis":MarketStockCost.initial()},
+			"stock_cost_basis":MarketStockCost.initial(),
+			"stall_workforce":StallWorkforce.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -180,6 +181,7 @@ func _migrate_street() -> void:
 	StallEconomy.migrate(s["street"])
 	MarketSupplierCommitment.migrate(s["street"])
 	MarketStockCost.migrate(s["street"])
+	StallWorkforce.migrate(s["street"])
 	s["schema_version"] = 6
 
 func forward_order_quote(operation: String) -> Dictionary:
@@ -187,6 +189,12 @@ func forward_order_quote(operation: String) -> Dictionary:
 
 func forward_order_action(operation: String) -> String:
 	return MarketSupplierCommitment.execute(self,operation)
+
+func workforce_quote(operation: String) -> Dictionary:
+	return StallWorkforce.quote(self,operation)
+
+func workforce_action(operation: String) -> String:
+	return StallWorkforce.execute(self,operation)
 
 func stall_quote(operation: String) -> Dictionary:
 	return StallEconomy.quote(self,operation)
@@ -1269,7 +1277,11 @@ func end_week() -> String:
 	# Physical stall occupancy bills even outside Old Market and preserves
 	# arrears/eviction in the canonical finite-life save.
 	StallEconomy.charge_week(self)
-	# Forward contracts settle once, AFTER household costs and stall rent:
+	# A contracted worker has real payroll after the household and
+	# stall-rent priorities; supplier payment comes LAST, never before
+	# wages owed to a person. Unpaid payroll remains a genuine liability.
+	StallWorkforce.charge_week(self)
+	# Forward contracts settle once, AFTER household, rent and payroll:
 	# never create paid inventory from an unaffordable remaining balance.
 	MarketSupplierCommitment.settle_week(self)
 	_process_consequences()
@@ -1384,11 +1396,28 @@ func _complete_life(cause: String) -> void:
 			supplier_voice = "An order was fully paid before delivery, but the bundles had not arrived when this life ended. Its claim to goods remains unresolved; no transfer or refund is invented."
 		voices.append({"speaker":"The cooperative accounts register",
 			"text":supplier_voice})
+	# Workers are people and creditors, not disposable game resources.
+	# Leave their unresolved wage claims attached to this finite life
+	# without charging a fictional estate, erasing a contract or paying
+	# an imaginary heir.
+	var former_worker: Dictionary = StallWorkforce.snapshot(self)
+	var wage_claim: Dictionary = {}
+	if bool(former_worker.get("active",false)) or int(former_worker.get("arrears",0)) > 0:
+		wage_claim = {"worker_id":str(former_worker.get("id","")),
+			"worker_name":str(former_worker.get("name","")),
+			"employed_at_death":bool(former_worker.get("active",false)),
+			"wages_unpaid":int(former_worker.get("arrears",0)),
+			"week":int(s["week"]),"unsettled":true}
+		var worker_voice: String = "A stall worker remembers their hours and the ending of a contract. No heir or employer can rewrite their work."
+		if int(wage_claim["wages_unpaid"]) > 0:
+			worker_voice = "NC %d in promised wages remained unpaid. The worker is not a line item that vanishes with the shopkeeper's death." % int(wage_claim["wages_unpaid"])
+		voices.append({"speaker":"The market assistant's account","text":worker_voice})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
 		"outstanding_supplier_claim":supplier_claim,
-		"disputed_supplier_record":disputed_supplier}
+		"disputed_supplier_record":disputed_supplier,
+		"outstanding_worker_wages":wage_claim}
 
 func family_choice(kind: String) -> String:
 	if not is_alive() or str(s["district"]) != "home":
