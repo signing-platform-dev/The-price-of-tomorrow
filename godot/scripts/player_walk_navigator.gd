@@ -11,6 +11,9 @@ var path: PackedVector3Array = PackedVector3Array()
 var path_index := 0
 var destination := Vector3.ZERO
 var active := false
+var pending := false
+var route_wait_frames := 0
+const MAX_ROUTE_WAIT_FRAMES := 45
 var status := "idle"
 var stuck_seconds := 0.0
 var arrival_count := 0
@@ -45,36 +48,66 @@ func setup(region: MarketNavigation) -> void:
 	add_child(marker_text)
 
 func request(from: Vector3, desired: Vector3) -> bool:
-	# Reject clicks on buildings, off-map areas or disconnected islands.
-	# Godot can return a path to the nearest nav point even when the chosen
-	# destination is blocked, so both geometry and endpoint checks matter.
-	if nav == null or not nav.nav_ready() or not nav.is_walkable(desired):
+	# Nearest-NavMesh snapping is NOT sufficient. Clicks must be on an
+	# actually walkable exterior tile before a route is even queued.
+	if nav == null or not nav.is_walkable(desired):
 		status = "rejected"
 		return false
 	if Vector2(from.x,from.z).distance_to(Vector2(desired.x,desired.z)) < ARRIVAL_RADIUS:
 		stop("already_there")
 		return false
-	var proposed: PackedVector3Array = nav.route(from,desired)
+	stop("replaced")
+	destination = Vector3(desired.x,from.y,desired.z)
+	pending = true
+	route_wait_frames = 0
+	status = "routing"
+	marker.position = Vector3(desired.x,0.155,desired.z)
+	marker.visible = true
+	marker_text.position = Vector3(desired.x,0.76,desired.z)
+	marker_text.text = "ROUTING"
+	marker_text.visible = true
+	# Map polygon publication is asynchronous inside NavigationServer3D.
+	# map_get_iteration_id>0 is not proof that THIS new region is ready;
+	# retry briefly via physics frames rather than dropping valid clicks.
+	_try_plan(from)
+	return true
+
+func _try_plan(from: Vector3) -> void:
+	if not pending or nav == null or not nav.nav_ready():
+		return
+	var proposed: PackedVector3Array = nav.route(from,destination)
 	if not nav.valid_path(proposed):
-		status = "unreachable"
-		return false
+		return
 	var start: Vector3 = proposed[0]
 	var end: Vector3 = proposed[proposed.size()-1]
 	if Vector2(start.x,start.z).distance_to(Vector2(from.x,from.z)) > 1.8 or \
-			Vector2(end.x,end.z).distance_to(Vector2(desired.x,desired.z)) > 0.8:
-		status = "unreachable"
-		return false
+			Vector2(end.x,end.z).distance_to(Vector2(destination.x,destination.z)) > 0.8:
+		# A snapped path is not evidence of safe reachability. Keep trying
+		# only for a finite budget as the region synchronizes.
+		return
 	path = proposed
 	path_index = 1
 	destination = Vector3(end.x,from.y,end.z)
 	active = true
+	pending = false
 	status = "walking"
 	stuck_seconds = 0.0
 	marker.position = Vector3(end.x,0.155,end.z)
-	marker.visible = true
 	marker_text.position = Vector3(end.x,0.76,end.z)
-	marker_text.visible = true
-	return true
+	marker_text.text = "WALK"
+
+func _physics_process(_delta: float) -> void:
+	if not pending:
+		return
+	route_wait_frames += 1
+	if route_wait_frames >= MAX_ROUTE_WAIT_FRAMES:
+		stop("unreachable")
+		return
+	if get_parent() is Node3D:
+		var world: Node3D = get_parent()
+		var avatar: CharacterBody3D = world.get("explorer")
+		if avatar != null:
+			_try_plan(avatar.position)
 
 func heading(current: Vector3) -> Vector3:
 	if not active:
@@ -103,9 +136,11 @@ func report_movement(before: Vector3, after: Vector3, delta: float) -> void:
 		stop("blocked_by_physics")
 
 func stop(reason: String = "cancelled") -> void:
-	if active and reason != "arrived":
+	if (active or pending) and reason != "arrived":
 		cancelled_count += 1
 	active = false
+	pending = false
+	route_wait_frames = 0
 	status = reason
 	path = PackedVector3Array()
 	path_index = 0
@@ -116,7 +151,7 @@ func stop(reason: String = "cancelled") -> void:
 		marker_text.visible = false
 
 func diagnostics() -> Dictionary:
-	return {"active":active,"status":status,"nav_ready":nav != null and nav.nav_ready(),
+	return {"active":active,"pending":pending,"wait_frames":route_wait_frames,"status":status,"nav_ready":nav != null and nav.nav_ready(),
 		"route_points":path.size(),"waypoint":path_index,
 		"arrival_count":arrival_count,"cancellations":cancelled_count,
 		"visible_target":marker != null and marker.visible}
