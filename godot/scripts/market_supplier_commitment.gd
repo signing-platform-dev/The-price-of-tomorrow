@@ -18,7 +18,8 @@ const BASE_PRICE := {"basic":180,"quality":270}
 
 static func initial() -> Dictionary:
 	return {"pending":{}, "next_id":1, "delivered":0,
-		"defaulted":0,"cancelled":0,"blocked_until_week":0,"history":[]}
+		"defaulted":0,"cancelled":0,"blocked_until_week":0,
+		"quarantined_pending":{},"history":[]}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("supplier_commitment") or not street["supplier_commitment"] is Dictionary:
@@ -29,13 +30,35 @@ static func migrate(street: Dictionary) -> void:
 			record[key] = initial()[key]
 	# Recover missing or malformed historical values without deleting a
 	# legitimate saved contract or altering any actual cash/inventory.
-	if not record["pending"] is Dictionary:
-		record["pending"] = {}
 	if not record["history"] is Array:
 		record["history"] = []
+	if not record["quarantined_pending"] is Dictionary:
+		record["quarantined_pending"] = {}
 	for numeric_key in ["next_id","delivered","defaulted","cancelled","blocked_until_week"]:
 		if not record[numeric_key] is int and not record[numeric_key] is float:
 			record[numeric_key] = initial()[numeric_key]
+	var raw_pending: Variant = record["pending"]
+	var invalid: bool = not raw_pending is Dictionary
+	if raw_pending is Dictionary and not raw_pending.is_empty():
+		for field in ["id","quality","units","price","deposit","balance","due_week"]:
+			if not raw_pending.has(field):
+				invalid = true
+		if not invalid:
+			if not ["basic","quality"].has(str(raw_pending["quality"])) or \
+					int(raw_pending["id"]) < 1 or int(raw_pending["units"]) != UNITS or \
+					int(raw_pending["price"]) < 1 or int(raw_pending["deposit"]) < 1 or \
+					int(raw_pending["balance"]) < 0 or int(raw_pending["due_week"]) < 1:
+				invalid = true
+	# Never guess how much a malformed historic contract owes, issue a
+	# false credit, or let its old state crash the next weekly settlement.
+	# Preserve its original bytes as a disputed record for later review.
+	if invalid:
+		if record["quarantined_pending"].is_empty():
+			record["quarantined_pending"] = {
+				"record":raw_pending.duplicate(true) if raw_pending is Dictionary or raw_pending is Array else raw_pending,
+				"reason":"Incomplete historic supplier terms require manual reconciliation."}
+			record["history"].push_front({"week":0,"text":"A saved supplier contract has incomplete terms. No payment or delivery has been invented; new forward orders are paused until reconciliation."})
+		record["pending"] = {}
 
 static func record(state: LifeState) -> Dictionary:
 	# Migration lives in LifeState.load_game, not here; read-only quotes must
@@ -69,6 +92,8 @@ static func availability(state: LifeState, action: String) -> String:
 		return "Visit the Old Market cooperative clerk."
 	if int(s.get("focus",0)) < 1:
 		return "This decision needs one remaining time unit."
+	if not record(state).get("quarantined_pending",{}).is_empty():
+		return "An incomplete saved supplier contract needs reconciliation. No money or stock was invented; new orders are paused."
 	var pending: Dictionary = record(state).get("pending",{})
 	if action == "cancel_order":
 		if pending.is_empty():
@@ -133,6 +158,7 @@ static func signature(state: LifeState) -> String:
 		"price_index":s["economy"].get("price_index"),
 		"cooperative_until":s["street"].get("cooperative_until"),
 		"pending":record(state).get("pending",{}).duplicate(true),
+		"quarantine":record(state).get("quarantined_pending",{}).duplicate(true),
 		"blocked_until":record(state).get("blocked_until_week",0)})
 
 static func quote(state: LifeState, action: String) -> Dictionary:
