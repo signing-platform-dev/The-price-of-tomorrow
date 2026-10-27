@@ -68,9 +68,7 @@ func _classify(title: String) -> String:
 func _eligible(mesh: MeshInstance3D) -> bool:
 	if not (mesh.mesh is BoxMesh):
 		return false
-	# Exterior decoration is managed by its own instancing pass.
-	if mesh is MultiMeshInstance3D:
-		return false
+	# MeshInstance3D excludes MultiMeshInstance3D by class hierarchy.
 	return mesh.material_override is StandardMaterial3D
 
 func _material_for(tint: Color, kind: String) -> StandardMaterial3D:
