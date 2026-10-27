@@ -15,6 +15,7 @@ on:
       - 'tests/native_stage24_counter_quote.gd'
       - 'tests/native_stage25_stall_tenancy.gd'
       - 'tests/native_stage26_merchandising.gd'
+      - 'tests/native_stage27_footfall.gd'
       - 'release/**'
       - '.github/workflows/desktop-playtest.yml'
 
@@ -66,6 +67,7 @@ jobs:
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage24_counter_quote.gd
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage25_stall_tenancy.gd
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage26_merchandising.gd
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd
       - name: Export native Linux and Windows x86_64 playtest binaries
         shell: bash
         run: |

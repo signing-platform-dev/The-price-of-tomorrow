@@ -20,6 +20,7 @@ var thread_button: Button
 var kit: MarketKit
 var market_navigation: MarketNavigation
 var market_people: MarketActors
+var market_footfall: MarketFootfall
 var daypart_lighting: DistrictDaypartLighting
 var dressing: SceneDressing
 var market_quality: MarketQuality
@@ -134,6 +135,12 @@ func _ready() -> void:
 	market_people.set_navigation(market_navigation)
 	market_people.refresh(life)
 	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
+	if hub_id == "market":
+		market_footfall = MarketFootfall.new()
+		market_footfall.name = "NonEconomicMarketFootfall"
+		add_child(market_footfall)
+		market_footfall.construct()
+		market_footfall.set_shift(market_people.shift_index)
 	daypart_lighting = DistrictDaypartLighting.new()
 	add_child(daypart_lighting)
 	daypart_lighting.construct(hub_id,
@@ -166,6 +173,8 @@ func _ready() -> void:
 	var visual_preferences: Dictionary = life.s.get("visual_preferences",{})
 	graphics_profile = str(visual_preferences.get("profile","Balanced"))
 	reduced_motion = bool(visual_preferences.get("reduced_motion",false))
+	if market_footfall != null:
+		market_footfall.set_reduced_motion(reduced_motion)
 	_apply_quality_preset()
 	_create_hud()
 	_update_proximity()
@@ -898,6 +907,8 @@ func _process(delta: float) -> void:
 			(trade_panel == null or not trade_panel.visible) and \
 			(stall_panel == null or not stall_panel.visible):
 		market_people.advance(delta)
+		if market_footfall != null:
+			market_footfall.advance(delta)
 	if explorer != null and camera_pivot != null:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
 		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
@@ -1662,6 +1673,8 @@ func _advance_week() -> void:
 		life_threads.week_result(previous,message)
 	_update_life_thread_hud()
 	market_people.set_shift(0)
+	if market_footfall != null:
+		market_footfall.set_shift(0)
 	if daypart_lighting != null:
 		daypart_lighting.sync(market_people.shift_index,graphics_profile)
 	_update_shift_caption()
@@ -1704,6 +1717,8 @@ func _change_market_shift() -> void:
 		citizen_approach.clear("staff_shift")
 	_close_actor_dialogue()
 	market_people.set_shift((market_people.shift_index + 1) % 3)
+	if market_footfall != null:
+		market_footfall.set_shift(market_people.shift_index)
 	if daypart_lighting != null:
 		daypart_lighting.sync(market_people.shift_index,graphics_profile)
 	_update_shift_caption()
@@ -1800,6 +1815,8 @@ func _update_graphics_caption() -> void:
 
 func _toggle_reduced_motion() -> void:
 	reduced_motion = not reduced_motion
+	if market_footfall != null:
+		market_footfall.set_reduced_motion(reduced_motion)
 	_save_visual_preferences()
 	_update_motion_caption()
 	if outcome_line != null:
