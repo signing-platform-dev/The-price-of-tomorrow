@@ -80,11 +80,12 @@ func _verify() -> void:
 		_fail("Player cannot reciprocate even while the real person is beside them.")
 		return
 	var before_repay: int = int(world.life.s["focus"])
+	var relation_after_request: int = int(world.life.s["relations"]["nia"])
 	world.call("_choose_actor_action","reciprocate")
 	if not NPCReciprocity.pending(world.life.s,"nia").is_empty():
 		_fail("The player's paid return of help was not recorded.")
 		return
-	if int(world.life.s["stats"]["money"]) != before_cash-NPCReciprocity.COST_NC or 			int(world.life.s["focus"]) != before_repay-1 or 			int(world.life.s["relations"]["nia"]) != before_relation+2:
+	if int(world.life.s["stats"]["money"]) != before_cash-NPCReciprocity.COST_NC or 			int(world.life.s["focus"]) != before_repay-1 or 			int(world.life.s["relations"]["nia"]) != relation_after_request+2:
 		_fail("Reciprocity must cost actual time/money and affect only authentic relationships.")
 		return
 	if NPCReciprocity.request_availability(world.life.s,"nia") == "":
