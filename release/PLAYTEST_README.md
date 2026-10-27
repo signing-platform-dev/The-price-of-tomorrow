@@ -22,7 +22,7 @@ established just because CI can render using software Mesa.
 ## Native 3D controls
 WASD or arrows move, Shift runs, Q/R or right-drag changes camera angle;
 mouse wheel changes zoom. **Interact** acts near people or entrances.
-**F2** optional Life Threads, **F3** graphics, **F4** witnessed NPC City Echoes,
+The **Advance week** button now opens a Stage 19 review. Read the estimated\nhousehold bill and debt interest, then choose **Not yet** or explicitly\n**Accept and begin next week**. The following receipt shows actual\ncash, debt and household charges; forecasts are never guaranteed.\n\n**F2** optional Life Threads, **F3** graphics, **F4** witnessed NPC City Echoes,
 **F5** optional FPS recorder, **F6** reduced motion, and **F7** locally
 recorded voluntary playtest diagnostics.
 
