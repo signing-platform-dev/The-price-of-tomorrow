@@ -62,6 +62,8 @@ func sync_state(life: LifeState) -> void:
 	var due: int = StallEconomy.weekly_rent(float(life.s["economy"]["price_index"]))
 	details.text = ("Next week ~NC %d rent" % due if active else "No weekly rent charged") + \
 		("\nARREARS NC %d" % int(stall["arrears"]) if int(stall["arrears"]) > 0 else "")
+	if active:
+		details.text += "\nDISPLAY: " + ("QUALITY FIRST" if str(stall.get("display_priority","basic")) == "quality" else "EVERYDAY FIRST")
 	lit_material.emission_energy_multiplier = 1.55 if active else 0.0
 
 func diagnostics() -> Dictionary:
