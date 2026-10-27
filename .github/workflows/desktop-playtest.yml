@@ -1,4 +1,4 @@
-name: Stage 17 closed desktop playtest packages (Godot 4.7.2)
+name: Stage 18 closed desktop playtest packages + offline feedback (Godot 4.7.2)
 on:
   workflow_dispatch:
   pull_request:
@@ -79,6 +79,8 @@ jobs:
             exit 1
           fi
           grep -q 'Godot Engine' /tmp/tpt-runtime.log
+      - name: Verify Stage 18 offline human feedback validation
+        run: python3 -m unittest discover -s tests -p 'test_stage18_triage.py' -v
       - name: Verify format, contents, checksums and closed-test disclaimer
         shell: bash
         run: |
@@ -86,17 +88,19 @@ jobs:
           python3 release/verify_exports.py dist/linux dist/windows
           cp release/PLAYTEST_README.md dist/linux/README_PLAYTEST.md
           cp release/PLAYTEST_README.md dist/windows/README_PLAYTEST.md
+          cp release/STAGE18_OFFLINE_FEEDBACK.html dist/linux/STAGE18_OFFLINE_FEEDBACK.html
+          cp release/STAGE18_OFFLINE_FEEDBACK.html dist/windows/STAGE18_OFFLINE_FEEDBACK.html
           python3 release/create_manifest.py dist/linux dist/windows
-          (cd dist/linux && zip -9 -q -r ../ThePriceOfTomorrow-Linux-Stage17.zip .)
-          (cd dist/windows && zip -9 -q -r ../ThePriceOfTomorrow-Windows-Stage17.zip .)
-          sha256sum dist/ThePriceOfTomorrow-*-Stage17.zip | tee dist/SHA256SUMS.txt
+          (cd dist/linux && zip -9 -q -r ../ThePriceOfTomorrow-Linux-Stage18.zip .)
+          (cd dist/windows && zip -9 -q -r ../ThePriceOfTomorrow-Windows-Stage18.zip .)
+          sha256sum dist/ThePriceOfTomorrow-*-Stage18.zip | tee dist/SHA256SUMS.txt
       - name: Upload real native playtest packages (NOT a production release)
         uses: actions/upload-artifact@v4
         with:
-          name: tpt-stage17-closed-desktop-playtests
+          name: tpt-stage18-closed-desktop-playtests
           path: |
-            dist/ThePriceOfTomorrow-Linux-Stage17.zip
-            dist/ThePriceOfTomorrow-Windows-Stage17.zip
+            dist/ThePriceOfTomorrow-Linux-Stage18.zip
+            dist/ThePriceOfTomorrow-Windows-Stage18.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
