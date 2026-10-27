@@ -3,7 +3,8 @@ class_name MarketSupplierCommitment
 ## Stage 28: a real forward-stock obligation, not free inventory or passive income.
 ## One agreed eight-bundle order at a time. The cooperative locks today's
 ## discounted price in exchange for a nonrefundable 25% deposit. Delivery
-## two weeks later requires the remaining balance AFTER household and rent.
+## two weeks later requires the remaining balance AFTER household and rent,
+## unless the player has voluntarily prepaid it, sacrificing liquid cash NOW.
 const UNITS := 8
 const LEAD_WEEKS := 2
 const DEPOSIT_SHARE := 0.25
@@ -57,6 +58,18 @@ static func availability(state: LifeState, action: String) -> String:
 			return "There is no forward order to cancel."
 		if int(s["week"]) >= int(pending.get("due_week",0)):
 			return "Delivery settlement is already due."
+		if int(pending.get("prepaid_balance",0)) > 0:
+			return "A fully prepaid order is binding; its balance cannot be refunded or cancelled."
+	elif action == "prepay_balance":
+		if pending.is_empty():
+			return "There is no outstanding order to pay ahead."
+		if int(s["week"]) >= int(pending.get("due_week",0)):
+			return "The delivery week has arrived; prepayment is closed."
+		var due: int = int(pending.get("balance",0))
+		if due <= 0:
+			return "This order has already been paid in full."
+		if int(s["stats"]["money"]) < due:
+			return "Paying early needs NC %d liquid cash; household and rent bills still follow." % due
 	elif ["reserve_basic","reserve_quality"].has(action):
 		var blocked_until: int = int(record(state).get("blocked_until_week",0))
 		if int(s["week"]) < blocked_until:
@@ -88,15 +101,19 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		return {"action":action,"allowed":false,"reason":"This life has ended."}
 	var reason := availability(state,action)
 	var pending: Dictionary = record(state).get("pending",{})
-	var quality := "basic" if action == "reserve_basic" else "quality"
-	var total := _price(state,quality) if ["reserve_basic","reserve_quality"].has(action) else int(pending.get("price",0))
-	var deposit := maxi(1,ceili(float(total)*DEPOSIT_SHARE)) if action != "cancel_order" else int(pending.get("deposit",0))
+	var reserving: bool = ["reserve_basic","reserve_quality"].has(action)
+	var quality := ("basic" if action == "reserve_basic" else "quality") if reserving else str(pending.get("quality",""))
+	var total := _price(state,quality) if reserving else int(pending.get("price",0))
+	var deposit := maxi(1,ceili(float(total)*DEPOSIT_SHARE)) if reserving else int(pending.get("deposit",0))
+	var balance: int = total-deposit if reserving else int(pending.get("balance",0))
+	var due_now: int = deposit if reserving else (balance if action == "prepay_balance" else 0)
 	return {"action":action,"allowed":reason == "","reason":reason,
 		"signature":signature(state),"week":int(state.s["week"]),
 		"cash":int(state.s["stats"]["money"]),"focus":int(state.s["focus"]),
-		"quality":quality if action != "cancel_order" else str(pending.get("quality","")),
-		"units":UNITS,"total":total,"deposit":deposit,"balance":total-deposit,
-		"due_week":int(state.s["week"])+LEAD_WEEKS if action != "cancel_order" else int(pending.get("due_week",0)),
+		"quality":quality,
+		"units":UNITS,"total":total,"deposit":deposit,"balance":balance,
+		"cash_due_now":due_now,"remaining_after":0 if action == "prepay_balance" else balance,
+		"due_week":int(state.s["week"])+LEAD_WEEKS if reserving else int(pending.get("due_week",0)),
 		"pending":pending.duplicate(true),
 		"blocked_until_week":int(record(state).get("blocked_until_week",0)),
 		"no_guaranteed_sale":true,"deposit_nonrefundable":true}
@@ -120,6 +137,18 @@ static func execute(state: LifeState, action: String) -> String:
 		book["cancelled"] = int(book["cancelled"])+1
 		message = "You cancelled order #%d. The NC %d deposit is forfeited; no goods arrived and no further balance is due." % [
 			int(cancelled["id"]),int(cancelled["deposit"])]
+	elif action == "prepay_balance":
+		var order: Dictionary = book["pending"]
+		var payment: int = int(order["balance"])
+		s["stats"]["money"] = int(s["stats"]["money"])-payment
+		# This is genuinely paid stock acquisition cash, not income, stock
+		# delivery, or debt automatically granted by the cooperative.
+		state._ledger("Forward %s stock balance" % str(order["quality"]),-payment)
+		order["balance"] = 0
+		order["prepaid_balance"] = payment
+		order["prepaid_week"] = week
+		message = "Paid NC %d early on order #%d. The cash is unavailable for rent or household bills. All %d goods remain with the supplier until Week %d. Full payment is binding and cannot be cancelled." % [
+			payment,int(order["id"]),int(order["units"]),int(order["due_week"])]
 	else:
 		var terms := quote(state,action)
 		var deposit: int = int(terms["deposit"])
@@ -130,8 +159,8 @@ static func execute(state: LifeState, action: String) -> String:
 		book["next_id"] = number+1
 		book["pending"] = {"id":number,"quality":quality,"units":UNITS,
 			"price":int(terms["total"]),"deposit":deposit,
-			"balance":int(terms["balance"]),"ordered_week":week,
-			"due_week":week+LEAD_WEEKS}
+			"balance":int(terms["balance"]),"prepaid_balance":0,"prepaid_week":0,
+			"ordered_week":week,"due_week":week+LEAD_WEEKS}
 		message = "Forward order #%d: NC %d nonrefundable deposit paid for %d %s bundles. NC %d falls due in Week %d AFTER normal bills. Without that cash the order fails and the deposit is lost." % [
 			number,deposit,UNITS,quality,int(terms["balance"]),week+LEAD_WEEKS]
 	s["focus"] = int(s["focus"])-1
@@ -158,9 +187,10 @@ static func settle_week(state: LifeState) -> String:
 		s["street"]["inventory"][goods] = int(s["street"]["inventory"][goods])+UNITS
 		s["street"]["orders"] = int(s["street"]["orders"])+1
 		book["delivered"] = int(book["delivered"])+1
-		state._ledger("Forward %s stock balance" % goods,-due)
-		message = "Forward order #%d delivered %d paid %s bundles. NC %d balance settled. Sales remain uncertain, and unsold goods can deteriorate." % [
-			id,UNITS,goods,due]
+		if due > 0:
+			state._ledger("Forward %s stock balance" % goods,-due)
+		message = "Forward order #%d delivered %d paid %s bundles. %s Sales remain uncertain, and unsold goods can deteriorate." % [
+			id,UNITS,goods,("NC %d remaining balance settled today." % due) if due > 0 else "The full balance was prepaid in Week %d; no second charge was made." % int(pending.get("prepaid_week",0))]
 	else:
 		book["defaulted"] = int(book["defaulted"])+1
 		book["blocked_until_week"] = int(s["week"])+DEFAULT_COOLDOWN_WEEKS
