@@ -59,6 +59,15 @@ func _render_review() -> void:
 	if not await _capture("old_market_exterior"):
 		_fail("Actual external 3D frame capture unavailable or visually blank.")
 		return
+	# Stage 14 product-view screenshot: the guide is an actual in-world
+	# overlay over actual Godot 3D, not a generated concept mockup.
+	world.call("_choose_life_thread","livelihood")
+	world.call("_toggle_life_threads")
+	await _stable_frame()
+	if not await _capture("stage14_choice_of_livelihood"):
+		_fail("Actual guided life-thread game HUD was not rendered.")
+		return
+	world.call("_toggle_life_threads")
 	world.explorer.position = Vector3(-7.9,0.2,-5.05)
 	world.camera.size = 15.0
 	world.call("_sync_camera")
@@ -156,6 +165,39 @@ func _render_review() -> void:
 	if not await _capture("cooperative_interior"):
 		_fail("Actual furnished room frame capture unavailable or visually blank.")
 		return
+	# Real monetary actions: purchase and selling at the physical vendor,
+	# and the following week's unavoidable household charge.
+	if not world.call("leave_room"):
+		_fail("Could not exit cooperative before Stage 14 economy visual check.")
+		return
+	var vendor: Dictionary = {}
+	for person in world.market_people.actors:
+		if str(person.get("id","")) == "vendor":
+			vendor = person
+			break
+	if vendor.is_empty():
+		_fail("No real vendor for life-thread transaction screenshot.")
+		return
+	world.explorer.position = (vendor["node"] as Node3D).position+Vector3(0,0.08,0)
+	world.call("_update_proximity")
+	if str(world.closest.get("id","")) != "vendor":
+		_fail("Real vendor inaccessible during rendered trade check.")
+		return
+	world.call("_activate_closest")
+	world.call("_choose_actor_action","buy_basic")
+	world.call("_choose_actor_action","sell")
+	world.call("_close_actor_dialogue")
+	world.call("_toggle_life_threads")
+	await _stable_frame()
+	if not await _capture("stage14_actual_trading_cost_journal"):
+		_fail("Actual cash/time trading decision screenshot missing.")
+		return
+	world.call("_advance_week")
+	await _stable_frame()
+	if not await _capture("stage14_weekly_household_consequence"):
+		_fail("Real weekly household consequence screenshot missing.")
+		return
+	world.call("_toggle_life_threads")
 	var report := {
 		"test":"Stage 7 reference hardware/software-render sample",
 		"resolution":[root.size.x,root.size.y],
@@ -172,6 +214,7 @@ func _render_review() -> void:
 		"skinned_character":(world.explorer.get_node_or_null("RiggedHumanoid") as RiggedCharacter).animation_info(),
 		"wardrobe_and_activity":world.stage12_diagnostics(),
 		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
+		"stage14_real_decisions":world.stage14_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -181,7 +224,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE13 RENDERED REVIEW PASS: eleven actual images and a runner-labelled metrics.json")
+	print("STAGE14 RENDERED REVIEW PASS: fourteen actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
