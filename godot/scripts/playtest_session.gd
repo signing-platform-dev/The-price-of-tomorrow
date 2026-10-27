@@ -128,7 +128,7 @@ func report() -> Dictionary:
 		"fps_p10":stats["p10"],"fps_median":stats["median"],
 		"fps_sample_count":stats["samples"],
 		"has_human_engagement_review":false,
-		"no_player_name_or_story_transcript":true}
+		"no_sensitive_data_collected":true}
 
 func finish() -> Dictionary:
 	if not active:
