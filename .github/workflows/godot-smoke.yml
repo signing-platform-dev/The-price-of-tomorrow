@@ -74,4 +74,4 @@ jobs:
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage12_wardrobe_activity.gd
 
       - name: Stage 13 separately skinned garment shells, NPC casting and lifetime safety
-        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage13_skinned_clothes.gd
+        run: timeout --signal=TERM 95s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage13_skinned_clothes.gd
