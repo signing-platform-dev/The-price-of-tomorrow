@@ -86,6 +86,41 @@ func _verify() -> void:
 	if not StallWorkforce.charge_week(life).is_empty() or JSON.stringify(life.s) != paid_once:
 		_fail("Resuming weekly settlement paid the same salary twice.")
 		return
+	# Real people receive wages before cooperative debts are settled.
+	# Source supplier bundles must NEVER materialize when the shop has
+	# prioritized worker pay and can no longer afford its final balance.
+	var employer_priority := LifeState.new()
+	employer_priority.new_game("STAGE32-PAYROLL-FIRST","working")
+	employer_priority.travel("market")
+	employer_priority.s["stats"]["money"] = 4000
+	employer_priority.stall_action("lease")
+	employer_priority.street_action("join_coop")
+	employer_priority.workforce_action("hire_esi")
+	employer_priority.forward_order_action("reserve_basic")
+	var due_contract: Dictionary = MarketSupplierCommitment.record(employer_priority).get("pending",{})
+	var due_week: int = int(due_contract.get("due_week",0))
+	if due_week != 3 or int(due_contract.get("balance",0)) <= 65:
+		_fail("Payroll-versus-supplier fixture did not create an actual deferred purchase.")
+		return
+	employer_priority.end_week()
+	var payroll_before: int = int(StallWorkforce.snapshot(employer_priority).get("lifetime_paid",0))
+	employer_priority.s["stats"]["money"] = 250
+	var forecast: Dictionary = WeekReckoning.preview(employer_priority)
+	if not bool(forecast.get("supplier_due_next",false)) or \
+			not bool(forecast.get("worker_active",false)):
+		_fail("Next-week forecast hid competing true payroll and supplier obligations.")
+		return
+	employer_priority.end_week()
+	var compensated: Dictionary = StallWorkforce.snapshot(employer_priority)
+	var deferred: Dictionary = MarketSupplierCommitment.record(employer_priority)
+	if int(compensated.get("lifetime_paid",0)) <= payroll_before or \
+			int(compensated.get("arrears",1)) != 0 or \
+			int(deferred.get("defaulted",0)) != 1 or \
+			int(employer_priority.s["street"]["inventory"]["basic"]) != 0 or \
+			int(MarketStockCost.snapshot(employer_priority)["known_owned_units"]) != 0:
+		_fail("Supplier was paid from money owed to a real employee or stock appeared without payment.")
+		return
+
 	# Worker can refuse labour through a real resignation when the shop
 	# misses 2 consecutive salaries. The employer cannot erase wage debt.
 	var unpaid := LifeState.new()
