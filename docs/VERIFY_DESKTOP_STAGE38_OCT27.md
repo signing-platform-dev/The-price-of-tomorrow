@@ -1,0 +1,3 @@
+# One-time real Windows and Linux export acceptance
+
+Exact-branch budget-capped PR-opened event validates native Windows/Linux exported binaries, performs exported Linux clean-folder launch, checks offline feedback, and uploads short-lived playtest binaries. This PR is not gameplay and must **not** be merged. Temporary testing workflow must be deleted once recorded; normal five workflows remain manual-only.
