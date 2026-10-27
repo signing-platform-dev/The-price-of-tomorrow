@@ -63,6 +63,28 @@ func _render_review() -> void:
 	if not await _capture("old_market_exterior"):
 		_fail("Actual external 3D frame capture unavailable or visually blank.")
 		return
+	# Stage 20: real navigation region returns a ground-route; actual 3D
+	# player walks toward a visible teal physical destination, without
+	# teleporting or triggering economy interactions. This is Godot/Mesa,
+	# not a generated concept image or measured target GPU performance.
+	if not world.call("_request_world_walk",Vector3(1.3,0.12,-7.0)):
+		_fail("Stage 20 physical outdoor walking route not available for screenshot.")
+		return
+	# Real runner screenshots can take several simulated seconds to settle.
+	# Capture the in-game destination before the player physically ARRIVES:
+	# pause only player physics during the evidence frame, without moving
+	# the character to any artificial pose or fabricating a route.
+	world.set_physics_process(false)
+	await _stable_frame()
+	if not world.player_walk.active or not world.player_walk.marker.visible:
+		_fail("Stage 20 destination marker vanished before screenshot: %s / player %s" % [
+			str(world.stage20_diagnostics()),str(world.explorer.position)])
+		return
+	if not await _capture("stage20_real_3d_click_to_walk_target"):
+		_fail("Actual rendered Stage 20 physical route marker frame missing.")
+		return
+	world.set_physics_process(true)
+	world.player_walk.stop("render_review_reset")
 	# Stage 14 product-view screenshot: the guide is an actual in-world
 	# overlay over actual Godot 3D, not a generated concept mockup.
 	world.call("_choose_life_thread","livelihood")
@@ -307,6 +329,7 @@ func _render_review() -> void:
 		"stage15_recorded_social_reactions":world.stage15_diagnostics(),
 		"stage16_social_aftermath":world.stage16_diagnostics(),
 		"stage19_week_reckoning":world.stage19_diagnostics(),
+		"stage20_collision_navigation":world.stage20_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -316,7 +339,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE19 RENDERED REVIEW PASS: genuine 3D preview/settlement frames and runner-labelled metrics.json")
+	print("STAGE20 RENDERED REVIEW PASS: real guided walking, week preview/settlement, and runner-labelled metrics.json")
 	world.free()
 	quit(0)
 

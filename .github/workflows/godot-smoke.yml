@@ -90,3 +90,6 @@ jobs:
 
       - name: Stage 19 non-mutating week forecast, explicit one-way confirmation and factual receipt
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage19_week_reckoning.gd
+
+      - name: Stage 20 actual NavMesh click-to-walk collision, outdoor route, no economy exploit
+        run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage20_click_to_walk.gd
