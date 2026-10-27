@@ -37,7 +37,9 @@ static func preview(state: LifeState) -> Dictionary:
 	var due_stall: int = tentative_stall_rent+int(stall.get("arrears",0)) if stall_active else 0
 	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
 	var supplier_pending: Dictionary = supplier_book.get("pending",{})
-	var supplier_due_next: bool = not supplier_pending.is_empty() and int(supplier_pending.get("due_week",0)) == coming_week
+	var supplier_due_next: bool = not supplier_pending.is_empty() and int(supplier_pending.get("due_week",0)) <= coming_week
+	# Old saves can carry an overdue contract. Settlement processes any order
+	# with due_week <= the newly committed week, so preview must warn too.
 	return {
 		"allowed":true,"week_before":before_week,"week_after":coming_week,
 		"age_before":current_age,"age_after":next_age,
