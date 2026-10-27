@@ -241,6 +241,35 @@ func _verify() -> void:
 			extension_ledger_rows != 1 or balance_ledger_rows != 1:
 		_fail("Paid amendment did not preserve the single future payment and single real delivery.")
 		return
+	# A later voluntary cancellation forfeits both actual supplier cash
+	# payments (deposit + amendment fee), but stops future unpaid balance.
+	var relinquished := LifeState.new()
+	relinquished.new_game("Stage28 Abandoned Amendment","working")
+	relinquished.travel("market")
+	relinquished.s["stats"]["money"] = 1200
+	relinquished.street_action("join_coop")
+	relinquished.forward_order_action("reserve_basic")
+	relinquished.forward_order_action("extend_order")
+	var forfeited_pending: Dictionary = MarketSupplierCommitment.record(relinquished).get("pending",{})
+	var forfeited_fee: int = int(forfeited_pending.get("extension_fee_paid",0))
+	var forfeited_deposit: int = int(forfeited_pending.get("deposit",0))
+	var forfeited_cash: int = int(relinquished.s["stats"]["money"])
+	var forfeited_stock: String = JSON.stringify(relinquished.s["street"]["inventory"])
+	var cancellation: String = relinquished.forward_order_action("cancel_order")
+	if not cancellation.contains("forfeited") or forfeited_fee <= 0 or \
+			forfeited_deposit <= 0 or \
+			int(relinquished.s["stats"]["money"]) != forfeited_cash or \
+			JSON.stringify(relinquished.s["street"]["inventory"]) != forfeited_stock or \
+			not MarketSupplierCommitment.record(relinquished).get("pending",{}).is_empty():
+		_fail("Cancelling an amended contract secretly refunded the nonrefundable fee or created bundles.")
+		return
+	for x in range(4):
+		relinquished.end_week()
+	if JSON.stringify(relinquished.s["street"]["inventory"]) != forfeited_stock or \
+			int(MarketSupplierCommitment.record(relinquished).get("delivered",0)) != 0 or \
+			int(MarketSupplierCommitment.record(relinquished).get("defaulted",0)) != 0:
+		_fail("Cancelled amended contract erroneously delivered or defaulted in later weeks.")
+		return
 	# Trust and cooperative membership both have concrete effects on
 	# whether a counterparty agrees to a *new* amendment.
 	var trust_case := LifeState.new()
