@@ -1,3 +1,12 @@
+# Stage 15 — Individuated NPC Dialogue and Consequence Ledger (October 27, 2026)
+
+- Authored nine distinct provisional psychological voices and conflicts for the full fictional cast, including contractor Nia, financier Tarek, family member Mira, organizer Bako, reporter Ama, politician Daniel, auditor Elias, teacher Samuel and clinician Zara.
+- Improved real 3D person-to-person conversations with source-grounded changing market/civic context, last canonical personal memories, real relationship descriptors, evidentiary prerequisites and risk/cost previews.
+- Added real outcome receipts showing actual time consumed, relationship before/after, and networking changes only after an authenticated canonical `LifeState.talk_to_npc` committed action. Declined/duplicate dialogue grants no memory or reputation.
+- Bounded saved `dialogue_ledger` records up to 60 real exchanges per finite life without changing the preexisting narrative/economic RNG.
+- Native Godot 4.7.2 tests speak to Nia and Tarek in the actual market, verify exact social negative/variable deltas, denied favor/repeated conversation and save/reload. Real Mesa screenshot pipeline captures dialogue's before/after feedback.
+- Provisional script requires novelist/editor sign-off. Cinematic voices, facial gestures, branching authored campaigns and real player/device QA are unfinished.
+
 # 3D Stage 14 — Real Trade, Civic and Relationship Consequence Paths (October 27, 2026)
 
 - Created optional in-world F2 Life threads journal with three genuinely playable, independent voluntary progressions through existing economics, civic action and NPC relationships. Hidden when chatting and dismissible without changing career.
