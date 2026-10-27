@@ -55,6 +55,7 @@ var shift_button: Button
 var week_button: Button
 var week_reckoning_panel: WeekReckoningPanel
 var trade_panel: TradeDecisionPanel
+var supplier_panel: SupplierDeskPanel
 var trade_contact_id := ""
 var player_walk: PlayerWalkNavigator
 var citizen_approach: CitizenApproach
@@ -802,6 +803,10 @@ func _create_hud() -> void:
 	canvas.add_child(trade_panel)
 	trade_panel.construct()
 	trade_panel.confirmed.connect(_confirm_trade_action)
+	supplier_panel = SupplierDeskPanel.new()
+	canvas.add_child(supplier_panel)
+	supplier_panel.construct()
+	supplier_panel.confirmed.connect(_confirm_supplier_order)
 
 func _physics_process(delta: float) -> void:
 	if explorer == null:
@@ -810,6 +815,11 @@ func _physics_process(delta: float) -> void:
 		pending_walk_screen = Vector2(-1,-1)
 		if Input.is_action_just_pressed("tpt_exit"):
 			stall_panel.dismiss()
+		return
+	if supplier_panel != null and supplier_panel.visible:
+		pending_walk_screen = Vector2(-1,-1)
+		if Input.is_action_just_pressed("tpt_exit"):
+			supplier_panel.dismiss()
 		return
 	if trade_panel != null and trade_panel.visible:
 		pending_walk_screen = Vector2(-1,-1)
@@ -899,7 +909,8 @@ func _process(delta: float) -> void:
 			(dialogue == null or not dialogue.visible) and \
 			(week_reckoning_panel == null or not week_reckoning_panel.visible) and \
 			(trade_panel == null or not trade_panel.visible) and \
-			(stall_panel == null or not stall_panel.visible)
+			(stall_panel == null or not stall_panel.visible) and \
+			(supplier_panel == null or not supplier_panel.visible)
 		FigureMotion.animate(explorer,stride_clock,moving and not reduced_motion,
 			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
 	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible) and \
@@ -920,6 +931,8 @@ func _process(delta: float) -> void:
 				visibility_controller.update_camera(camera,explorer)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if supplier_panel != null and supplier_panel.visible:
+		return
 	if trade_panel != null and trade_panel.visible:
 		return
 	if stall_panel != null and stall_panel.visible:
@@ -1230,7 +1243,9 @@ func _dialogue_button(body: String, action: String, disabled: bool = false) -> v
 	button.text = body
 	button.custom_minimum_size = Vector2(0, 43)
 	button.disabled = disabled
-	if TradeCounterQuote.ACTIONS.has(action):
+	if action == "supplier_desk":
+		button.pressed.connect(_open_supplier_desk)
+	elif TradeCounterQuote.ACTIONS.has(action):
 		button.pressed.connect(_request_trade_action.bind(action))
 	else:
 		button.pressed.connect(_choose_actor_action.bind(action))
@@ -1365,6 +1380,63 @@ func _confirm_trade_action() -> void:
 	trade_panel.show_receipt(TradeCounterQuote.receipt(quote,life,outcome))
 
 
+func _at_supplier_clerk() -> bool:
+	if life == null or not life.is_alive() or hub_id != "market" or \
+			current_space != "cooperative" or explorer == null or \
+			dialogue == null or not dialogue.visible or selected_actor.is_empty():
+		return false
+	if str(selected_actor.get("id","")) != "cooperative_clerk" or \
+			str(selected_actor.get("actor_kind","")) != "trade" or \
+			str(selected_actor.get("space","")) != current_space:
+		return false
+	var position: Vector3 = selected_actor.get("position",Vector3.ZERO)
+	return Vector2(explorer.position.x,explorer.position.z).distance_to(
+		Vector2(position.x,position.z)) <= 2.8
+
+func _open_supplier_desk() -> void:
+	if not _at_supplier_clerk() or supplier_panel == null or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(stall_panel != null and stall_panel.visible):
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("supplier_desk")
+	if player_walk != null:
+		player_walk.stop("supplier_desk")
+	supplier_panel.show_dashboard(life)
+
+func _confirm_supplier_order() -> void:
+	if supplier_panel == null or not supplier_panel.visible or supplier_panel.mode != "preview":
+		return
+	var quoted: Dictionary = supplier_panel.proposal.duplicate(true)
+	var action: String = str(quoted.get("action",""))
+	var fresh: Dictionary = MarketSupplierCommitment.quote(life,action)
+	if not _at_supplier_clerk() or not bool(fresh.get("allowed",false)) or \
+			str(fresh.get("signature","")) != str(quoted.get("signature","")) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(stall_panel != null and stall_panel.visible):
+		supplier_panel.dismiss()
+		if outcome_line != null:
+			outcome_line.text = "Supplier cash, time, membership or location changed. Obtain a fresh contract quote."
+		return
+	# Disarm before the only irreversible canonical state write.
+	supplier_panel.dismiss()
+	var response: String = life.forward_order_action(action)
+	if outcome_line != null:
+		outcome_line.text = response
+	if soundtrack != null:
+		soundtrack.cue("confirm")
+	_refresh_resource_line()
+	_update_life_thread_hud()
+	supplier_panel.show_receipt(life,quoted,response)
+
+func stage28_diagnostics() -> Dictionary:
+	return {"supplier_panel_visible":supplier_panel != null and supplier_panel.visible,
+		"mode":supplier_panel.mode if supplier_panel != null else "",
+		"pending":MarketSupplierCommitment.record(life).get("pending",{}).duplicate(true) if life != null else {}}
+
+
 func stage24_diagnostics() -> Dictionary:
 	return {"installed":trade_panel != null,
 		"visible":trade_panel != null and trade_panel.visible,
@@ -1391,6 +1463,8 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 func _close_actor_dialogue() -> void:
 	if trade_panel != null and trade_panel.visible:
 		trade_panel.dismiss()
+	if supplier_panel != null and supplier_panel.visible:
+		supplier_panel.dismiss()
 	trade_contact_id = ""
 	selected_actor = {}
 	if dialogue != null:
@@ -1407,7 +1481,7 @@ func _render_actor_dialogue() -> void:
 	var kind: String = str(selected_actor.get("actor_kind",""))
 	var actions: Array = []
 	if kind == "trade":
-		actions = ["buy_basic","sell"] if str(selected_actor.get("id","")) == "vendor" else ["buy_quality","sell","join_coop"]
+		actions = ["buy_basic","sell"] if str(selected_actor.get("id","")) == "vendor" else ["buy_quality","sell","join_coop","supplier_desk"]
 		_dialogue_label("Inventory: %d basic / %d quality. NC %d in cash. Your available time: %d." % [
 			int(life.s["street"]["inventory"]["basic"]),
 			int(life.s["street"]["inventory"]["quality"]),
@@ -1487,6 +1561,7 @@ func _action_display(action: String) -> String:
 		"buy_quality":"Purchase 8 quality bundles (NC 270 base)",
 		"sell":"Offer inventory for sale (demand and price vary)",
 		"join_coop":"Join cooperative (NC 95 base, 2 time)",
+		"supplier_desk":"Forward orders: locked supplier price, deposit and delivery risk",
 		"apply_market_job":"Apply for paid market assistant job (1 time)",
 		"take_market_shift":"Work a paid shift (2 time + energy)",
 		"canvass":"Canvass residents (NC 40 base, 1 time)",
@@ -1598,6 +1673,8 @@ func _refresh_resource_line() -> void:
 			int(life.s["stats"]["civic_experience"])]
 
 func _request_week_advance() -> void:
+	if supplier_panel != null and supplier_panel.visible:
+		supplier_panel.dismiss()
 	if stall_panel != null and stall_panel.visible:
 		stall_panel.dismiss()
 	if trade_panel != null and trade_panel.visible:
@@ -1706,6 +1783,8 @@ func actor_count() -> int:
 	return market_people.actors.size() if market_people != null else 0
 
 func _change_market_shift() -> void:
+	if supplier_panel != null and supplier_panel.visible:
+		supplier_panel.dismiss()
 	if market_people == null or not life.is_alive():
 		return
 	if stall_panel != null and stall_panel.visible:
