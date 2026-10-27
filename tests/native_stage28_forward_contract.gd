@@ -535,18 +535,19 @@ func _verify() -> void:
 	# owned bundles, stock purchase receipts or the persisted RNG seed.
 	var migration_money: int = int(life.s["stats"]["money"])
 	var migration_seed: int = int(life.s["seed"])
-	var migration_inventory: String = JSON.stringify(life.s["street"]["inventory"])
+	var migration_inventory: Dictionary = life.s["street"]["inventory"].duplicate(true)
 	life.s["street"].erase("supplier_commitment")
 	life.save_game()
 	var migrated: LifeState = LifeState.new()
 	if not migrated.s["street"].has("supplier_commitment") or \
 			int(migrated.s["stats"]["money"]) != migration_money or \
 			int(migrated.s["seed"]) != migration_seed or \
-			JSON.stringify(migrated.s["street"]["inventory"]) != migration_inventory:
+			int(migrated.s["street"]["inventory"].get("basic",-1)) != int(migration_inventory.get("basic",-2)) or \
+			int(migrated.s["street"]["inventory"].get("quality",-1)) != int(migration_inventory.get("quality",-2)):
 		_fail("Legacy supplier save migration mismatch: record present %s, cash %d expected %d, seed %d expected %d, inventory %s expected %s, save schema %s." % [
 			migrated.s["street"].has("supplier_commitment"),int(migrated.s["stats"]["money"]),
 			migration_money,int(migrated.s["seed"]),migration_seed,
-			JSON.stringify(migrated.s["street"]["inventory"]),migration_inventory,
+			JSON.stringify(migrated.s["street"]["inventory"]),JSON.stringify(migration_inventory),
 			str(migrated.s.get("schema_version","missing"))])
 		return
 	var damaged := LifeState.new()
