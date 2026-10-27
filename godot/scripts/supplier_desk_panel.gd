@@ -180,6 +180,9 @@ static func liquidity_snapshot(life: LifeState, payment_now: int, action: String
 			"paid_today":cash_payment,"cash_after_payment":current_cash-cash_payment}
 	var household: int = int(weekly.get("estimated_household_cost",0))
 	var stall: int = int(weekly.get("estimated_stall_payment_including_arrears",0))
+	# A real hired person is paid AFTER the stall and BEFORE any stock supplier.
+	# Ignoring wages here falsely overstates the cash available to settle goods.
+	var payroll: int = int(weekly.get("estimated_worker_payment",0))
 	var original_supplier_due: int = int(weekly.get("supplier_balance_due",0))
 	var next_supplier_due: int = original_supplier_due
 	# A full prepayment, actual cancellation, or paid extension clears or
@@ -187,11 +190,12 @@ static func liquidity_snapshot(life: LifeState, payment_now: int, action: String
 	# illustrative post-decision terms, not mutations of canonical state.
 	if ["prepay_balance","extend_order","cancel_order"].has(action):
 		next_supplier_due = 0
-	var remainder: int = current_cash-cash_payment-household-stall-next_supplier_due
+	var remainder: int = current_cash-cash_payment-household-stall-payroll-next_supplier_due
 	return {"available":true,"cash_before":current_cash,"paid_today":cash_payment,
 		"cash_after_payment":current_cash-cash_payment,
 		"next_household_estimate":household,
 		"next_stall_payment_estimate":stall,
+		"next_worker_payroll_estimate":payroll,
 		"original_supplier_due":original_supplier_due,
 		"next_supplier_balance_due":next_supplier_due,
 		"supplier_liability_changed_by_action":original_supplier_due != next_supplier_due,
@@ -215,15 +219,16 @@ func _select(life: LifeState, action: String) -> void:
 	if str(action) != "cancel_order":
 		var liquidity: Dictionary = liquidity_snapshot(life,int(quote.get("cash_due_now",0)),str(action))
 		if bool(liquidity.get("available",false)):
-			_line("ILLUSTRATIVE CASH BUFFER (not guaranteed earnings): pay NC %d now → NC %d remains; next week's household NC %d + existing stall NC %d + supplier payment still due NC %d → NC %+d cash-only buffer with NO other income or expense." % [
+			_line("ILLUSTRATIVE CASH BUFFER (not guaranteed earnings): pay NC %d now → NC %d remains; next week's household NC %d + existing stall NC %d + real employee payroll NC %d + supplier balance due NC %d → NC %+d cash-only buffer with NO other income or expense." % [
 				int(liquidity.get("paid_today",0)),
 				int(liquidity.get("cash_after_payment",0)),
 				int(liquidity.get("next_household_estimate",0)),
 				int(liquidity.get("next_stall_payment_estimate",0)),
+				int(liquidity.get("next_worker_payroll_estimate",0)),
 				int(liquidity.get("next_supplier_balance_due",0)),
 				int(liquidity.get("next_week_cash_only_buffer",0))],
 				int(liquidity.get("next_week_cash_only_buffer",0)) < 0)
-			_line("The actual settlement can differ: wages, sales, chance events, inflation, rent and debt may change.")
+			_line("Employee pay has priority over the supplier. The actual settlement can still differ as wages, sales, chance events, inflation and rent change.")
 	if str(action) == "cancel_order":
 		_line("CANCEL ORDER: permanently surrender NC %d paid deposit; no stock or refund is received." % int(quote["deposit"]),true)
 		_line("Any unpaid NC %d future balance is cancelled." % int(quote["balance"]))
