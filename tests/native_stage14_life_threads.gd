@@ -147,25 +147,41 @@ func _verify() -> void:
 	if int(reload.s["stats"]["money"]) != new_cash or 			int(reload.s["focus"]) != new_time:
 		_fail("New track selection generated money/time rewards.")
 		return
-	# Controlled recording: only *real* focus changes from a distinct
-	# person should count, never the same person approached twice.
+	# Actual canonical NPC meetings; duplicate meetings within a week
+	# cannot consume time and cannot count as a second relationship.
+	var district_group := ""
+	var potential: Array[String] = []
+	for id in reload.s["npcs"].keys():
+		var place: String = str(reload.s["npcs"][id].get("district",""))
+		var peers: Array[String] = []
+		for another in reload.s["npcs"].keys():
+			if str(reload.s["npcs"][another].get("district","")) == place and 					int(reload.s["npcs"][another].get("contact_week",0)) != int(reload.s["week"]):
+				peers.append(str(another))
+		if peers.size() >= 2:
+			district_group = place
+			potential = peers
+			break
+	if district_group == "":
+		_fail("No district has two available autonomous NPCs for real dialogue.")
+		return
+	reload.travel(district_group)
 	var npc_before := civic._snapshot()
-	reload.s["focus"] -= 1
-	civic.action_result("listen","nia",npc_before,"They remain guarded.")
+	var first_reply: String = reload.talk_to_npc(potential[0],"listen")
+	civic.action_result("listen",potential[0],npc_before,first_reply)
 	if int(civic.active()["stage"]) != 1:
-		_fail("First costly conversation did not advance social thread.")
+		_fail("First real costly NPC conversation did not advance the social path.")
 		return
 	npc_before = civic._snapshot()
-	reload.s["focus"] -= 1
-	civic.action_result("challenge","nia",npc_before,"They refuse to agree.")
+	var repeated_reply: String = reload.talk_to_npc(potential[0],"listen")
+	civic.action_result("listen",potential[0],npc_before,repeated_reply)
 	if int(civic.active()["stage"]) != 1:
-		_fail("Speaking twice to the same person falsely counted as two relationships.")
+		_fail("Speaking to the same person twice falsely counted as two contacts.")
 		return
 	npc_before = civic._snapshot()
-	reload.s["focus"] -= 1
-	civic.action_result("listen","tarek",npc_before,"They share part of their concerns.")
+	var second_reply: String = reload.talk_to_npc(potential[1],"listen")
+	civic.action_result("listen",potential[1],npc_before,second_reply)
 	if int(civic.active()["stage"]) != 2:
-		_fail("Two genuinely different people were not recorded.")
+		_fail("Two genuinely different canonical NPC meetings were not counted.")
 		return
 	npc_before = civic._snapshot()
 	var final_week: String = reload.end_week()
