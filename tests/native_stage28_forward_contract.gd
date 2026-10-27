@@ -198,6 +198,26 @@ func _verify() -> void:
 	if paid_rows != 1:
 		_fail("Early settlement did not create exactly one canonical cash ledger entry.")
 		return
+	# A prepaid but undelivered contract remains an unresolved property
+	# claim in the legacy, NOT an unpaid financial liability.
+	var paid_deceased := LifeState.new()
+	paid_deceased.s = early.s.duplicate(true)
+	var paid_deceased_cash: int = int(paid_deceased.s["stats"]["money"])
+	var paid_deceased_stock: String = JSON.stringify(paid_deceased.s["street"]["inventory"])
+	paid_deceased._complete_life("prepaid order remained undelivered")
+	var paid_legacy: Dictionary = paid_deceased.s["life"].get("legacy",{})
+	var paid_claim: Dictionary = paid_legacy.get("outstanding_supplier_claim",{})
+	var paid_voice := false
+	for entry in paid_legacy.get("voices",[]):
+		if str(entry.get("speaker","")) == "The cooperative accounts register" and \
+				str(entry.get("text","")).contains("fully paid"):
+			paid_voice = true
+	if int(paid_claim.get("outstanding_balance",-1)) != 0 or \
+			int(paid_claim.get("balance_prepaid",-1)) != early_due or not paid_voice or \
+			int(paid_deceased.s["stats"]["money"]) != paid_deceased_cash or \
+			JSON.stringify(paid_deceased.s["street"]["inventory"]) != paid_deceased_stock:
+		_fail("Prepaid but undelivered estate property was mislabeled as debt or fabricated goods.")
+		return
 	var prepaid_snapshot: String = JSON.stringify(early.s)
 	if early.forward_order_action("prepay_balance").contains("Paid NC") or \
 			early.forward_order_action("cancel_order").contains("cancelled") or \
@@ -400,12 +420,54 @@ func _verify() -> void:
 	if JSON.stringify(world.life.s) != settled_ui:
 		_fail("Supplier receipt was replayable as a second purchase.")
 		return
+	# Make the early-payment choice through the ACTUAL interior character,
+	# confirm it once and prove the physical sign no longer advertises debt.
+	panel.back_button.pressed.emit()
+	world.call("_open_supplier_desk")
+	var before_early_ui: String = JSON.stringify(world.life.s)
+	panel.call("_select",world.life,"prepay_balance")
+	if panel.mode != "preview" or \
+			not panel.visible or \
+			before_early_ui != JSON.stringify(world.life.s):
+		_fail("Real early-pay confirmation is missing or modifies finances before consent.")
+		return
+	var paying_balance: int = int(panel.proposal.get("cash_due_now",0))
+	var before_paying_cash: int = int(world.life.s["stats"]["money"])
+	panel.confirm_button.pressed.emit()
+	var paid_status: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
+	if panel.mode != "receipt" or \
+			int(world.life.s["stats"]["money"]) != before_paying_cash-paying_balance or \
+			int(paid_status.get("balance",-1)) != 0 or \
+			not str(paid_status.get("status_text","")).contains("PREPAID ORDER"):
+		_fail("Actual cooperative early payoff did not settle once or update its 3D notice.")
+		return
+	var paid_ui_snapshot: String = JSON.stringify(world.life.s)
+	world.call("_confirm_supplier_order")
+	if paid_ui_snapshot != JSON.stringify(world.life.s):
+		_fail("A stale early payoff charged the same remaining balance a second time.")
+		return
 	panel.back_button.pressed.emit()
 	world.call("_open_supplier_desk")
 	panel.call("_select",world.life,"cancel_order")
+	if panel.mode != "dashboard" or \
+			JSON.stringify(world.life.s) != paid_ui_snapshot:
+		_fail("Fully prepaid contract can still be cancelled with a refund.")
+		return
+	panel.dismiss()
+	world.call("_open_supplier_desk")
+	panel.call("_select",world.life,"reserve_basic")
+	if panel.mode != "dashboard":
+		_fail("A still outstanding prepaid order allowed overlapping purchases.")
+		return
+	panel.dismiss()
+	world.call("_open_supplier_desk")
+	panel.call("_select",world.life,"prepay_balance")
+	if panel.mode != "dashboard":
+		_fail("A paid-in-full forward order offered a second prepayment.")
+		return
 	world.call("leave_room")
 	if panel.visible or world.current_space != "outdoor":
-		_fail("Leaving clerk's premises failed to cancel open order confirmation.")
+		_fail("Leaving the clerk's premises failed to close the supplier desk.")
 		return
 	world.free()
 	print("STAGE28 PASS: physical contract consent, locked paid stock, cash-after-bills delivery,")
