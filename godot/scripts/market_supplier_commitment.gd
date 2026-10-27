@@ -9,6 +9,9 @@ const UNITS := 8
 const LEAD_WEEKS := 2
 const DEPOSIT_SHARE := 0.25
 const DEFAULT_COOLDOWN_WEEKS := 4
+const EXTENSION_FEE_SHARE := 0.12
+const EXTENSION_MIN_FEE := 10
+const EXTENSION_WEEKS := 1
 const BASE_PRICE := {"basic":180,"quality":270}
 
 static func initial() -> Dictionary:
@@ -62,6 +65,22 @@ static func availability(state: LifeState, action: String) -> String:
 		# missing the optional early-payment metadata field.
 		if int(pending.get("prepaid_balance",0)) > 0 or int(pending.get("balance",0)) <= 0:
 			return "A fully prepaid order is binding; its balance cannot be refunded or cancelled."
+	elif action == "extend_order":
+		if pending.is_empty():
+			return "There is no supplier obligation to renegotiate."
+		if int(s["week"]) >= int(pending.get("due_week",0)):
+			return "The contractual delivery date has arrived."
+		if int(pending.get("extension_count",0)) >= 1:
+			return "The cooperative permits only one paid extension per contract."
+		if int(pending.get("balance",0)) <= 0:
+			return "This paid-in-full order cannot be extended for a fee."
+		if int(s["week"]) > int(s["street"].get("cooperative_until",0)):
+			return "Your cooperative membership has expired; renew before renegotiating."
+		if int(s["stats"].get("trust",0)) < 1:
+			return "Insufficient cooperative trust for a payment extension."
+		var amendment: int = maxi(EXTENSION_MIN_FEE,ceili(float(int(pending["balance"]))*EXTENSION_FEE_SHARE))
+		if int(s["stats"]["money"]) < amendment:
+			return "An extension requires NC %d paid today, with no refund." % amendment
 	elif action == "prepay_balance":
 		if pending.is_empty():
 			return "There is no outstanding order to pay ahead."
@@ -108,13 +127,16 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 	var total := _price(state,quality) if reserving else int(pending.get("price",0))
 	var deposit := maxi(1,ceili(float(total)*DEPOSIT_SHARE)) if reserving else int(pending.get("deposit",0))
 	var balance: int = total-deposit if reserving else int(pending.get("balance",0))
-	var due_now: int = deposit if reserving else (balance if action == "prepay_balance" else 0)
+	var amendment: int = maxi(EXTENSION_MIN_FEE,ceili(float(balance)*EXTENSION_FEE_SHARE)) if action == "extend_order" else 0
+	var due_now: int = deposit if reserving else (balance if action == "prepay_balance" else amendment)
 	return {"action":action,"allowed":reason == "","reason":reason,
 		"signature":signature(state),"week":int(state.s["week"]),
 		"cash":int(state.s["stats"]["money"]),"focus":int(state.s["focus"]),
 		"quality":quality,
 		"units":UNITS,"total":total,"deposit":deposit,"balance":balance,
-		"cash_due_now":due_now,"remaining_after":0 if action == "prepay_balance" else balance,
+		"cash_due_now":due_now,"extension_fee":amendment,
+		"new_due_week":int(pending.get("due_week",0))+EXTENSION_WEEKS if action == "extend_order" else 0,
+		"remaining_after":0 if action == "prepay_balance" else balance,
 		"due_week":int(state.s["week"])+LEAD_WEEKS if reserving else int(pending.get("due_week",0)),
 		"pending":pending.duplicate(true),
 		"blocked_until_week":int(record(state).get("blocked_until_week",0)),
@@ -137,8 +159,18 @@ static func execute(state: LifeState, action: String) -> String:
 		var cancelled: Dictionary = book["pending"]
 		book["pending"] = {}
 		book["cancelled"] = int(book["cancelled"])+1
-		message = "You cancelled order #%d. The NC %d deposit is forfeited; no goods arrived and no further balance is due." % [
-			int(cancelled["id"]),int(cancelled["deposit"])]
+		message = "You cancelled order #%d. NC %d deposit and NC %d paid extension fees are forfeited; no goods arrived and no further balance is due." % [
+			int(cancelled["id"]),int(cancelled["deposit"]),int(cancelled.get("extension_fee_paid",0))]
+	elif action == "extend_order":
+		var extended: Dictionary = book["pending"]
+		var fee: int = maxi(EXTENSION_MIN_FEE,ceili(float(int(extended["balance"]))*EXTENSION_FEE_SHARE))
+		s["stats"]["money"] = int(s["stats"]["money"])-fee
+		state._ledger("Forward supplier extension fee",-fee)
+		extended["due_week"] = int(extended["due_week"])+EXTENSION_WEEKS
+		extended["extension_count"] = int(extended.get("extension_count",0))+1
+		extended["extension_fee_paid"] = int(extended.get("extension_fee_paid",0))+fee
+		message = "You paid NC %d now to postpone supplier order #%d until Week %d. Its NC %d outstanding balance is unchanged. The fee cannot be refunded, and another extension is unavailable." % [
+			fee,int(extended["id"]),int(extended["due_week"]),int(extended["balance"])]
 	elif action == "prepay_balance":
 		var order: Dictionary = book["pending"]
 		var payment: int = int(order["balance"])
@@ -162,6 +194,7 @@ static func execute(state: LifeState, action: String) -> String:
 		book["pending"] = {"id":number,"quality":quality,"units":UNITS,
 			"price":int(terms["total"]),"deposit":deposit,
 			"balance":int(terms["balance"]),"prepaid_balance":0,"prepaid_week":0,
+			"extension_count":0,"extension_fee_paid":0,
 			"ordered_week":week,"due_week":week+LEAD_WEEKS}
 		message = "Forward order #%d: NC %d nonrefundable deposit paid for %d %s bundles. NC %d falls due in Week %d AFTER normal bills. Without that cash the order fails and the deposit is lost." % [
 			number,deposit,UNITS,quality,int(terms["balance"]),week+LEAD_WEEKS]
