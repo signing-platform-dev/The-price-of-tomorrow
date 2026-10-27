@@ -78,3 +78,6 @@ jobs:
 
       - name: Stage 14 real 3D economic, delayed civic and relationship-life threads
         run: timeout --signal=TERM 105s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage14_life_threads.gd
+
+      - name: Stage 15 grounded NPC voice, accepted favors and delayed social reciprocity
+        run: timeout --signal=TERM 105s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage15_dialogue_social.gd
