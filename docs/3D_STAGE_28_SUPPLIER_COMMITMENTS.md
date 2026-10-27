@@ -8,10 +8,11 @@
 - Existing cooperative membership is required and retains its published 12% buying discount. An order locks **the actual current discounted eight-bundle price**; a 25% rounded-up, nonrefundable deposit consumes one real time unit. At most one unfulfilled contract exists at a time.
 - On the **second weekly transition** after signing, the remaining balance is assessed **after household expenses and any real market-stall rent/arrears**, before other stochastic weekly events. If cash covers the balance, exactly eight actually paid bundles enter inventory and the balance is recorded in the canonical finance ledger; otherwise there is **no stock**, the deposit is lost, saved trust/stress are affected, and **new cooperative forward orders are suspended for four weeks**. This restriction is persisted and automatically expires at the stated week. No phantom customers, earnings, RNG quote draws or duplicate settlements.
 - Voluntary cancellation before settlement costs one time unit, forfeits the deposit, frees the slot, and terminates the remaining obligation with no refund.
+- **New optional liquidity decision:** Before the delivery week, an active buyer may return **physically** to the cooperative clerk and pay the **entire remaining contract balance early**, spending one actual time unit. The paid balance is posted immediately to the true finance ledger and may leave the household short of cash. Inventory does **not** appear until the original due week. Delivery at that date makes **no duplicate charge**. Fully prepaid contracts cannot be cancelled or refunded and still occupy the one-order slot. The clerk's confirmation, 3D wall notice and irreversible week review all distinguish these binding prepaid orders from unpaid future balances.
 - The irreversible Week Reckoning panel alerts the player when a deferred balance falls due next week. On settlement, its receipt shows the **actual delivery or default**, not a promised outcome.
 - The contract, defaults, cancellations and bounded notes persist in the existing finite-life save and are migrated safely from older saves.
 - **The cooperative room now has a real 3D wall notice**, visibly reflecting the player's saved order, outstanding balance, due week, suspension and completed deliveries. It has no collision, no economic writes and is refreshed after authentic commitments and weekly settlement.
-- **If the player's finite life ends with an order still pending**, their legacy records the unresolved supplier balance and existing deposit, with a creditor's perspective. Neither goods nor an estate payment is fabricated, and the claim is kept separate from the player's cash/debt figure.
+- **If the player's finite life ends with an order still pending**, their legacy records the unresolved supplier balance and paid deposit, with a creditor's perspective. If fully prepaid, the same document instead acknowledges an **undelivered paid property claim**, not an unpaid debt. Neither goods nor an estate payment is fabricated, and these claims remain separate from the player's actual cash/debt figure.
 - Old saves with an **overdue** open order are also warned before the next irreversible weekly transition (not only orders due on the exact upcoming week).
 
 ## Tested invariants
@@ -30,6 +31,7 @@ This is a **one-contract, fixed two-week** pilot, not a simulated nationwide sup
 4. Commit one batch. Check actual cash/time decrease but **no immediate stock**.
 5. Continue weeks through Week Reckoning; confirm supplier payment warning on the due week.
 6. Compare successful delivery, default and voluntary cancellation in separate saves. Sales are not guaranteed.
+7. Reserve a separate order and choose **Pay remaining balance EARLY** at the cooperative clerk. Check the immediate cash/time deduction, no immediate parcels, the updated physical **PREPAID ORDER** notice, no refund/cancellation, and delivery in the original week without a second payment. Try paying with only just enough cash for the supplier and observe household shortfall/debt in later weeks.
 
 **No real-money payment or production commerce integration is connected.**
 
