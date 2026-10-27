@@ -6,10 +6,10 @@
 set -Eeuo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-mode="${1:---pair32-33}"
+mode="${1:---pair34-35}"
 case "$mode" in
-  --pair32-33|--through33|--stage32|--stage33|--full|--list) ;;
-  *) printf 'Usage: bash tools/bootstrap_godot_472_local.sh [--pair32-33|--through33|--full|--list]\n' >&2; exit 2 ;;
+  --pair32-33|--pair34-35|--through33|--through35|--stage32|--stage33|--stage34|--stage35|--full|--list) ;;
+  *) printf 'Usage: bash tools/bootstrap_godot_472_local.sh [--pair34-35|--through35|--pair32-33|--through33|--full|--list]\n' >&2; exit 2 ;;
 esac
 if [[ "$mode" == --list ]]; then
   exec bash tools/validate_stage28_local.sh --list

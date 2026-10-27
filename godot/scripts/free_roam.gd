@@ -1303,7 +1303,9 @@ func _confirm_stall_action() -> void:
 	var proposal: Dictionary = stall_panel.pending.duplicate(true)
 	var op: String = str(proposal.get("action",""))
 	var is_workforce: bool = StallWorkforce.ACTIONS.has(op)
-	var fresh: Dictionary = StallWorkforce.quote(life,op) if is_workforce else StallEconomy.quote(life,op)
+	var is_remedy: bool = MarketCustomerReceipts.REMEDY_ACTIONS.has(op)
+	var fresh: Dictionary = MarketCustomerReceipts.quote(life,op) if is_remedy else (
+		StallWorkforce.quote(life,op) if is_workforce else StallEconomy.quote(life,op))
 	if not _at_stall_desk() or \
 			str(fresh.get("signature","")) != str(proposal.get("signature","")) or \
 			not bool(fresh.get("allowed",false)) or \
@@ -1315,7 +1317,8 @@ func _confirm_stall_action() -> void:
 		return
 	# Exactly one real LifeState action, and exactly one financial receipt.
 	stall_panel.dismiss()
-	var outcome: String = life.workforce_action(op) if is_workforce else life.stall_action(op)
+	var outcome: String = MarketCustomerReceipts.execute(life,op) if is_remedy else (
+		life.workforce_action(op) if is_workforce else life.stall_action(op))
 	if stall_sign != null:
 		stall_sign.sync_state(life)
 	if market_stock_display != null:
@@ -1341,6 +1344,15 @@ func stage25_diagnostics() -> Dictionary:
 		"panel_visible":stall_panel != null and stall_panel.visible,
 		"panel_mode":stall_panel.mode if stall_panel != null else ""}
 
+
+
+func stage35_diagnostics() -> Dictionary:
+	if life == null:
+		return {"installed":false}
+	return {"claims":MarketCustomerReceipts.snapshot(life),
+		"customer_notice":customer_notice.diagnostics() if customer_notice != null else {},
+		"service_desk":stall_panel != null,
+		"read_only":true}
 
 
 func stage34_diagnostics() -> Dictionary:

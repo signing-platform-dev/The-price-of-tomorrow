@@ -184,6 +184,11 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 			int(paid_ticket.get("units",0)),int(paid_ticket.get("cash_received",0))],true)
 	else:
 		_line("No actual recorded buyer receipt. Unsold inventory and future customer demand remain uncertain.")
+	_line("Actual after-sales settlement: NC %d in historical cash refunds; %d replacement goods issued (NC %d verified stock cost, %d unknown-cost parcels). This is NOT a reduction to the original documented gross sales ticket." % [
+		int(customers.get("real_refund_cash_paid",0)),
+		int(customers.get("actual_replacements",0)),
+		int(customers.get("verified_replacement_cost",0)),
+		int(customers.get("unpriced_replacement_units",0))])
 	var buyer_issue: Dictionary = customers.get("oldest_unresolved",{})
 	if not buyer_issue.is_empty():
 		_line("UNRESOLVED CUSTOMER CONCERN #%d: one %s bundle, original paid share NC %d. Status %s; %d other open/contested matters in the register. Allegation NOT proven." % [
@@ -261,6 +266,19 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		if not bool(offer.get("allowed",false)):
 			title += " — "+str(offer.get("reason",""))
 		_option(title,action,bool(offer.get("allowed",false)))
+	for action in MarketCustomerReceipts.REMEDY_ACTIONS:
+		var response: Dictionary = MarketCustomerReceipts.quote(life,action)
+		var title := ""
+		match action:
+			"refund_customer":
+				title = "REFUND buyer: return NC %d actual paid share · 1 time" % int(response.get("refunded_now",0))
+			"replace_customer":
+				title = "REPLACE one buyer item with genuinely OWNED goods · 1 time"
+			"contest_customer":
+				title = "CONTEST buyer's concern on record, no court verdict · 1 time"
+		if not bool(response.get("allowed",false)):
+			title += " — "+str(response.get("reason",""))
+		_option(title,action,bool(response.get("allowed",false)))
 	_buttons()
 	close_button.grab_focus()
 
@@ -270,7 +288,8 @@ func _choose(action: String) -> void:
 	var state: LifeState = get_meta("canonical_life") as LifeState
 	if state == null:
 		return
-	var quote: Dictionary = StallWorkforce.quote(state,action) if StallWorkforce.ACTIONS.has(action) else StallEconomy.quote(state,action)
+	var quote: Dictionary = MarketCustomerReceipts.quote(state,action) if MarketCustomerReceipts.REMEDY_ACTIONS.has(action) else (
+		StallWorkforce.quote(state,action) if StallWorkforce.ACTIONS.has(action) else StallEconomy.quote(state,action))
 	if not bool(quote["allowed"]):
 		show_dashboard(state,str(quote["reason"]))
 		return
@@ -282,7 +301,19 @@ func _choose(action: String) -> void:
 	_erase(choices)
 	_line("Current funds NC %d  •  Time %d  •  Week %d" % [
 		int(quote["money"]),int(quote["focus"]),int(quote["week"])],true)
-	if StallWorkforce.ACTIONS.has(action):
+	if MarketCustomerReceipts.REMEDY_ACTIONS.has(action):
+		var claim: Dictionary = quote.get("claim",{})
+		_line("REAL BUYER CASE #%d: a concern about one paid %s item. No defect has yet been conclusively established." % [
+			int(claim.get("id",0)),str(claim.get("kind",""))],true)
+		_line("Original receipt share for that particular item: NC %d. This figure came from the ACTUAL paid ticket, not a quoted resale value." % int(quote.get("paid_unit_share",0)))
+		if action == "refund_customer":
+			_line("REFUND: NC %d really leaves your current cash immediately. Original defective goods are NOT restored to sellable inventory." % int(quote.get("refunded_now",0)),true)
+		elif action == "replace_customer":
+			_line("REPLACEMENT: one %s parcel leaves the actual owned inventory and its paid FIFO cost is expensed without a second sale or refund." % str(claim.get("kind","")),true)
+		else:
+			_line("CONTEST: record your disagreement, lose one unit of public trust, and leave the buyer claim unresolved for possible later remedy. This is NOT a ruling against the customer.",true)
+		_line("This action uses ONE finite time unit. Cancel/Back does nothing; physical consent is required.")
+	elif StallWorkforce.ACTIONS.has(action):
 		_line("EMPLOYMENT AGREEMENT: an assistant is a person with their own needs and wage claim, not passive income.",true)
 		_line("Your immediate cash: NC %d. This action uses exactly ONE finite time unit." % int(quote["money"]))
 		if StallWorkforce.SHIFT_ACTIONS.has(action):
@@ -363,6 +394,12 @@ func show_receipt(life: LifeState, before: Dictionary, outcome: String) -> void:
 		int(life.s["street"]["inventory"]["basic"]),
 		int(life.s["street"]["inventory"]["quality"])])
 	_line("Actual result: "+outcome)
+	if MarketCustomerReceipts.REMEDY_ACTIONS.has(str(before.get("action",""))):
+		var remedy: Dictionary = MarketCustomerReceipts.snapshot(life).get("last_remedy",{})
+		_line("SOURCE CUSTOMER SERVICE: case #%d | actual cash refund NC %d | real replacement goods %d | verified written-off stock cost NC %d | unpriced historic items %d. No second sale was recorded." % [
+			int(remedy.get("ticket_id",0)),int(remedy.get("cash_paid",0)),
+			int(remedy.get("stock_given",0)),int(remedy.get("known_stock_cost",0)),
+			int(remedy.get("unknown_cost_units",0))],true)
 	if str(before.get("action","")) == "stocktake":
 		var audit: Dictionary = StallEconomy.record(life).get("last_stocktake",{})
 		_line("SAVED AUDIT WEEK %d: %d basic + %d quality parcels counted, NC %d in verified PAID costs, %d historically uncosted. Cash remains unchanged." % [

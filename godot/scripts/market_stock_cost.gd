@@ -17,6 +17,7 @@ static func initial(inventory: Dictionary = {}) -> Dictionary:
 		"lifetime_complete_sale_margin":0,
 		"complete_sale_count":0,"last_sale":{},"last_waste":{},
 		"unexplained_adjustment_units":0,"unexplained_adjustment_cost":0,
+		"lifetime_warranty_cost":0,"lifetime_warranty_unknown_units":0,
 		"disputed_prior":{},"history":[]}
 
 static func _valid_lot(lot: Variant) -> bool:
@@ -69,7 +70,8 @@ static func migrate(street: Dictionary) -> void:
 		"lifetime_known_cogs","lifetime_unknown_units_sold",
 		"lifetime_waste_cost","lifetime_unknown_units_wasted",
 		"lifetime_complete_sale_margin","complete_sale_count",
-		"unexplained_adjustment_units","unexplained_adjustment_cost"]:
+		"unexplained_adjustment_units","unexplained_adjustment_cost",
+		"lifetime_warranty_cost","lifetime_warranty_unknown_units"]:
 		if not (book[key] is int or book[key] is float):
 			book[key] = 0 if key != "next_lot" else 1
 		else:
@@ -196,6 +198,12 @@ static func consume(state: LifeState, basic: int, quality: int,
 		if unknown == 0:
 			book["lifetime_complete_sale_margin"] = int(book["lifetime_complete_sale_margin"])+receipts-known
 			book["complete_sale_count"] = int(book["complete_sale_count"])+1
+	elif reason == "warranty":
+		# Real physical replacement goods left sellable inventory but were
+		# never sold again. Do not treat their paid costs as sold COGS,
+		# scheduled spoilage, or a second cash payment.
+		book["lifetime_warranty_cost"] = int(book["lifetime_warranty_cost"])+known
+		book["lifetime_warranty_unknown_units"] = int(book["lifetime_warranty_unknown_units"])+unknown
 	elif reason == "waste":
 		book["last_waste"] = summary
 		book["lifetime_waste_cost"] = int(book["lifetime_waste_cost"])+known
@@ -237,6 +245,8 @@ static func snapshot(state: LifeState) -> Dictionary:
 		"lifetime_known_cost_spoiled":int(book["lifetime_waste_cost"]),
 		"lifetime_unknown_units_sold":int(book["lifetime_unknown_units_sold"]),
 		"lifetime_unknown_units_spoiled":int(book["lifetime_unknown_units_wasted"]),
+		"lifetime_verified_warranty_cost":int(book["lifetime_warranty_cost"]),
+		"lifetime_unknown_warranty_units":int(book["lifetime_warranty_unknown_units"]),
 		"unexplained_adjustment_units":int(book["unexplained_adjustment_units"]),
 		"unexplained_adjustment_cost":int(book["unexplained_adjustment_cost"]),
 		"verified_sale_contribution":int(book["lifetime_complete_sale_margin"]),

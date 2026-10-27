@@ -73,3 +73,20 @@ The bootstrap is **opt-in, never triggered automatically**. On the first invocat
 If your computer runs Windows or macOS, download the official **Godot 4.7.2** build for your OS and use `GODOT_BIN=/full/path/to/engine bash tools/validate_stage28_local.sh --pair32-33` (on a compatible shell), or use WSL with the appropriate Linux editor. This Linux download wrapper deliberately refuses unsupported architectures, rather than executing the wrong binary.
 
 **Current honesty gate:** These native and visual tests have *not* run in the chat environment. The supplied model environment has no installed Godot editor and external binary downloads were unsuccessful. This manual local alternative is ready for execution when a suitable machine is available; its presence does **not** mean that the stages have passed.
+
+## Stage 34–35: paid customer tickets and real buyer restitution
+
+On the Stage 35 branch, the same **opt-in SHA-256-pinned local Godot 4.7.2** bootstrap supports two new modes:
+
+```bash
+# Actual native Godot economic/3D acceptance tests for BOTH new stages:
+bash tools/bootstrap_godot_472_local.sh --pair34-35
+
+# Native tests for ALL dependent stages 28 through 35 in order:
+bash tools/bootstrap_godot_472_local.sh --through35
+
+# Existing Godot editor already installed on your own computer:
+GODOT_BIN=/absolute/path/to/godot bash tools/validate_stage28_local.sh --pair34-35
+```
+
+Nothing in these commands calls GitHub Actions. They require the user's explicit execution on an appropriate local machine, a first-run download from the official publisher if the binary has not been cached, and subsequent native Godot import/test execution. A local run does not by itself verify GPU rendering, keyboard/gamepad responsiveness or Windows/Linux final exports. These stages **have not been native-tested from this chat environment**.
