@@ -66,6 +66,10 @@ static func preview(state: LifeState) -> Dictionary:
 		"housing_lifetime_paid_before":int(household_housing.get("lifetime_premium_paid",0)),
 		"housing_evictions_before":int(household_housing.get("evictions",0)),
 		"housing_attention_before":int(household_housing.get("family_attention_weeks",0)),
+		"housing_care_due_next":housing_mode == "family" and coming_week % 4 == 0,
+		"housing_care_given_this_cycle":int(household_housing.get("care_last_week",0)) > int(household_housing.get("care_due_last_week",0)),
+		"housing_missed_care_cycles_before":int(household_housing.get("missed_care_cycles",0)),
+		"family_invitations_withdrawn_before":int(household_housing.get("family_invitation_withdrawn",0)),
 
 		"stall_active":stall_active,
 		"worker_active":staff_active,
@@ -130,6 +134,8 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 		"actual_housing_arrears_change":int(current_housing.get("arrears",0))-int(before.get("housing_arrears_before",0)),
 		"actual_housing_evictions_change":int(current_housing.get("evictions",0))-int(before.get("housing_evictions_before",0)),
 		"actual_family_attention_spent":int(current_housing.get("family_attention_weeks",0))-int(before.get("housing_attention_before",0)),
+		"actual_family_care_missed_cycle_change":int(current_housing.get("missed_care_cycles",0))-int(before.get("housing_missed_care_cycles_before",0)),
+		"actual_family_invitation_withdrawals":int(current_housing.get("family_invitation_withdrawn",0))-int(before.get("family_invitations_withdrawn_before",0)),
 
 		"actual_payroll_paid":int(current_worker.get("lifetime_paid",0))-int(before.get("worker_lifetime_paid_before",0)),
 		"actual_unpaid_wage_change":int(current_worker.get("arrears",0))-int(before.get("wage_arrears_before",0)),
