@@ -554,9 +554,48 @@ func _verify() -> void:
 	MarketSupplierCommitment.migrate(damaged.s["street"])
 	if not MarketSupplierCommitment.record(damaged).get("pending",{}) is Dictionary or \
 			not MarketSupplierCommitment.record(damaged).get("history",[]) is Array or \
+			MarketSupplierCommitment.record(damaged).get("quarantined_pending",{}).is_empty() or \
 			int(damaged.s["stats"]["money"]) != before_damage_money or \
 			JSON.stringify(damaged.s["street"]["inventory"]) != before_damage_stock:
 		_fail("Malformed old forward-order record broke safe migration.")
+		return
+	# A damaged historic liability may NOT become free stock or a fake NC 0
+	# settlement. Source data is preserved for review, rather than silently
+	# dropped or charged at a guessed amount.
+	var claimed: Dictionary = MarketSupplierCommitment.record(damaged)
+	var guarded: String = JSON.stringify(damaged.s)
+	var migration_quote: Dictionary = damaged.forward_order_quote("reserve_basic")
+	var migration_week_preview: Dictionary = WeekReckoning.preview(damaged)
+	if bool(migration_quote.get("allowed",true)) or \
+			not str(migration_quote.get("reason","")).contains("reconciliation") or \
+			not bool(migration_week_preview.get("supplier_historic_dispute",false)) or \
+			JSON.stringify(damaged.s) != guarded or \
+			not MarketSupplierCommitment.settle_week(damaged).is_empty() or \
+			JSON.stringify(damaged.s) != guarded:
+		_fail("Unknown historic supplier claim was erased or charged without evidence.")
+		return
+	var damaged_sign := SupplierContractSign.new()
+	root.add_child(damaged_sign)
+	damaged_sign.construct()
+	damaged_sign.sync_state(damaged)
+	var disputed_notice: Dictionary = damaged_sign.diagnostics()
+	if not bool(disputed_notice.get("quarantined",false)) or \
+			not str(disputed_notice.get("status_text","")).contains("ACCOUNT REVIEW") or \
+			JSON.stringify(damaged.s) != guarded:
+		_fail("The physical cooperative sign hid disputed historic supplier terms.")
+		return
+	damaged_sign.free()
+	var incomplete := LifeState.new()
+	incomplete.s = damaged.s.duplicate(true)
+	incomplete.s["street"]["supplier_commitment"]["quarantined_pending"] = {}
+	incomplete.s["street"]["supplier_commitment"]["pending"] = {"id":7,"quality":"basic","balance":"unknown","due_week":3}
+	var incomplete_cash: int = int(incomplete.s["stats"]["money"])
+	MarketSupplierCommitment.migrate(incomplete.s["street"])
+	var incomplete_record: Dictionary = MarketSupplierCommitment.record(incomplete)
+	if not incomplete_record.get("pending",{}).is_empty() or \
+			incomplete_record.get("quarantined_pending",{}).is_empty() or \
+			int(incomplete.s["stats"]["money"]) != incomplete_cash:
+		_fail("Incomplete typed saved supplier balance was coerced to fictitious credit.")
 		return
 	# Actual 3D character, physical room, confirmation modal and stale check.
 	life.new_game("STAGE28-NATIVE-SCENE","working")
