@@ -171,6 +171,20 @@ func _show_chronicle() -> void:
 	for evt in life.events.get("events",[]):
 		if evt.get("arc","") != "life" or life.s["seen_events"].has(evt.get("id","")):
 			continue
+		# Chronicle should never advertise histories belonging to another
+		# background or a harbor resolution that did not happen.
+		var backgrounds: Array = evt.get("backgrounds",[])
+		if not backgrounds.is_empty() and not backgrounds.has(str(life.s["player"]["background_id"])):
+			continue
+		var outcomes: Array = evt.get("harbor_outcomes",[])
+		if not outcomes.is_empty() and not outcomes.has(str(life.s["story"].get("outcome",""))):
+			continue
+		var has_precedent: bool = true
+		for prerequisite in evt.get("requires_seen",[]):
+			if not life.s["seen_events"].has(prerequisite):
+				has_precedent = false
+		if not has_precedent:
+			continue
 		var age: int = int(life.s["player"]["age"])
 		if age >= int(evt.get("age_min",0)) and age <= int(evt.get("age_max",120)):
 			# Some stories are conditional. Only advertise real available ones.
