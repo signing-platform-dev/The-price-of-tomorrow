@@ -21,6 +21,15 @@ static func migrate(street: Dictionary) -> void:
 	for key in initial():
 		if not record.has(key):
 			record[key] = initial()[key]
+	# Recover missing or malformed historical values without deleting a
+	# legitimate saved contract or altering any actual cash/inventory.
+	if not record["pending"] is Dictionary:
+		record["pending"] = {}
+	if not record["history"] is Array:
+		record["history"] = []
+	for numeric_key in ["next_id","delivered","defaulted","cancelled","blocked_until_week"]:
+		if not record[numeric_key] is int and not record[numeric_key] is float:
+			record[numeric_key] = initial()[numeric_key]
 
 static func record(state: LifeState) -> Dictionary:
 	# Migration lives in LifeState.load_game, not here; read-only quotes must
@@ -75,6 +84,8 @@ static func signature(state: LifeState) -> String:
 		"blocked_until":record(state).get("blocked_until_week",0)})
 
 static func quote(state: LifeState, action: String) -> Dictionary:
+	if state == null:
+		return {"action":action,"allowed":false,"reason":"This life has ended."}
 	var reason := availability(state,action)
 	var pending: Dictionary = record(state).get("pending",{})
 	var quality := "basic" if action == "reserve_basic" else "quality"
