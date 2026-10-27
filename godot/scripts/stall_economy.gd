@@ -88,6 +88,13 @@ static func availability(state: LifeState, operation: String) -> String:
 	elif operation == "close":
 		if not bool(stall["active"]):
 			return "No active stall tenancy to terminate."
+		# Voluntarily shutting the leased stall must not silently discard
+		# a real employee's wages or their contractual notice compensation.
+		# Avoid a circular StallEconomy <-> StallWorkforce class reference:
+		# their saved contract is authoritative for this availability gate.
+		var employee: Dictionary = state.s.get("street",{}).get("stall_workforce",{})
+		if bool(employee.get("active",false)):
+			return "End the employee contract and pay agreed notice/wages before voluntarily surrendering this shop."
 	elif operation == "settle":
 		if int(stall["arrears"]) <= 0:
 			return "There are no unpaid stall rent obligations."
