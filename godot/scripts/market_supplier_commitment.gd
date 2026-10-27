@@ -272,7 +272,13 @@ static func settle_week(state: LifeState) -> String:
 	book["pending"] = {}
 	if int(s["stats"]["money"]) >= due:
 		s["stats"]["money"] = int(s["stats"]["money"])-due
+		# Title and inventory transfer only after the original household,
+		# stall and supplier payment conditions have ALL been fulfilled.
+		# Extension fees are period expenses, not fictitious item value.
+		MarketStockCost.prepare(state)
 		s["street"]["inventory"][goods] = int(s["street"]["inventory"][goods])+UNITS
+		MarketStockCost.add_batch(state,goods,UNITS,int(pending["price"]),
+			"forward_order_%d" % id)
 		s["street"]["orders"] = int(s["street"]["orders"])+1
 		book["delivered"] = int(book["delivered"])+1
 		if due > 0:
