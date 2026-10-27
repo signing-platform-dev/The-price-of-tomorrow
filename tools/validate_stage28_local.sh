@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mode="${1:---stage28}"
 case "$mode" in
   --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--stage34|--stage35|--both|--through31|--pair32-33|--pair34-35|--through33|--through34|--through35|--full|--list) ;;
-  *) printf 'Usage: %s [--stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--pair32-33|--through33|--full|--list]\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s [--pair34-35|--through35|--stage34|--stage35|--pair32-33|--through33|--full|--list]\n' "$0" >&2; exit 2 ;;
 esac
 
 smoke=.github/workflows/godot-smoke.yml
