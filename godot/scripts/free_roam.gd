@@ -47,6 +47,8 @@ var sound_button: Button
 var stride_clock := 0.0
 var footstep_cooldown := 0.0
 var shift_button: Button
+var week_button: Button
+var week_reckoning_panel: WeekReckoningPanel
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
 var resource_line: Label
@@ -583,7 +585,8 @@ func _create_hud() -> void:
 	exit_button.offset_bottom = 69
 	exit_button.pressed.connect(_leave_world)
 	canvas.add_child(exit_button)
-	var week_button := Button.new()
+	week_button = Button.new()
+	week_button.name = "WeekDecisionButton"
 	week_button.text = "Advance week · Costs & NPCs"
 	week_button.anchor_left = 1.0
 	week_button.anchor_right = 1.0
@@ -591,7 +594,7 @@ func _create_hud() -> void:
 	week_button.offset_right = -21
 	week_button.offset_top = 78
 	week_button.offset_bottom = 119
-	week_button.pressed.connect(_advance_week)
+	week_button.pressed.connect(_request_week_advance)
 	canvas.add_child(week_button)
 	shift_button = Button.new()
 	shift_button.anchor_left = 1.0
@@ -731,9 +734,17 @@ func _create_hud() -> void:
 	outcome_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	canvas.add_child(outcome_line)
 	_create_actor_dialogue(canvas)
+	week_reckoning_panel = WeekReckoningPanel.new()
+	canvas.add_child(week_reckoning_panel)
+	week_reckoning_panel.construct()
+	week_reckoning_panel.confirmed.connect(_confirm_week_advance)
 
 func _physics_process(delta: float) -> void:
 	if explorer == null:
+		return
+	if week_reckoning_panel != null and week_reckoning_panel.visible:
+		if Input.is_action_just_pressed("tpt_exit"):
+			week_reckoning_panel.dismiss()
 		return
 	if dialogue != null and dialogue.visible:
 		if Input.is_action_just_pressed("tpt_exit"):
@@ -792,7 +803,8 @@ func _process(delta: float) -> void:
 			"tpt_forward","tpt_back").length_squared() > 0.02 and 			(dialogue == null or not dialogue.visible)
 		FigureMotion.animate(explorer,stride_clock,moving and not reduced_motion,
 			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
-	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible):
+	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible) and \
+			(week_reckoning_panel == null or not week_reckoning_panel.visible):
 		market_people.advance(delta)
 	if explorer != null and camera_pivot != null:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
@@ -805,6 +817,8 @@ func _process(delta: float) -> void:
 				visibility_controller.update_camera(camera,explorer)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if week_reckoning_panel != null and week_reckoning_panel.visible:
+		return
 	_unhandled_key_accessibility(event)
 	if camera == null:
 		return
@@ -1217,6 +1231,54 @@ func _refresh_resource_line() -> void:
 			int(life.s["week"]),int(life.s["stats"]["money"]),int(life.s["focus"]),
 			int(life.s["stats"]["energy"]),int(life.s["stats"]["education"]),
 			int(life.s["stats"]["civic_experience"])]
+
+func _request_week_advance() -> void:
+	# Button/controller input never skips this deliberate finite-life choice.
+	if life == null or week_reckoning_panel == null or not life.is_alive():
+		return
+	if dialogue != null and dialogue.visible:
+		_close_actor_dialogue()
+	if thread_panel != null:
+		thread_panel.visible = false
+	if city_echo_panel != null:
+		city_echo_panel.visible = false
+	var estimate: Dictionary = WeekReckoning.preview(life)
+	if not bool(estimate.get("allowed",false)):
+		if outcome_line != null:
+			outcome_line.text = str(estimate.get("reason","Cannot advance yet."))
+		return
+	week_reckoning_panel.show_forecast(estimate)
+
+
+func _confirm_week_advance() -> void:
+	if week_reckoning_panel == null or not week_reckoning_panel.visible or \
+			week_reckoning_panel.mode != "preview":
+		return
+	# Never act on a stale estimate if game state somehow changed behind UI.
+	var estimate: Dictionary = week_reckoning_panel.forecast_data.duplicate(true)
+	if life == null or int(life.s.get("week",0)) != int(estimate.get("week_before",-1)):
+		week_reckoning_panel.dismiss()
+		return
+	var fresh: Dictionary = WeekReckoning.preview(life)
+	if not bool(fresh.get("allowed",false)):
+		week_reckoning_panel.dismiss()
+		return
+	week_reckoning_panel.dismiss()
+	_advance_week()
+	# A finished life is routed to its actual saved ending, not reanimated
+	# for a pretty modal receipt.
+	if life != null and life.is_alive() and week_reckoning_panel != null:
+		var outcome: String = outcome_line.text if outcome_line != null else ""
+		week_reckoning_panel.show_receipt(WeekReckoning.receipt(estimate,life,outcome))
+
+
+func stage19_diagnostics() -> Dictionary:
+	return {"week_modal":week_reckoning_panel != null,
+		"mode":week_reckoning_panel.mode if week_reckoning_panel != null else "",
+		"visible":week_reckoning_panel != null and week_reckoning_panel.visible,
+		"saved_week":int(life.s.get("week",0)) if life != null else -1,
+		"preview":WeekReckoning.preview(life) if life != null else {}}
+
 
 func _advance_week() -> void:
 	if life == null or not life.is_alive():
