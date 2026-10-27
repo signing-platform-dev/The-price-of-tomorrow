@@ -469,6 +469,35 @@ func _verify() -> void:
 	if panel.visible or world.current_space != "outdoor":
 		_fail("Leaving the clerk's premises failed to close the supplier desk.")
 		return
+	# Verify the actual navigable 3D market scene, not just an isolated
+	# economic class, shows prepaid goods only AFTER the two real weeks.
+	var before_delivery_owned: int = int(world.stage23_diagnostics().get("owned_basic",-1))
+	var total_cash_rows_before: int = 0
+	for row in world.life.s["finance"]["ledger"]:
+		if str(row.get("text","")) == "Forward basic stock balance":
+			total_cash_rows_before += 1
+	if before_delivery_owned != 0 or total_cash_rows_before != 1:
+		_fail("The physical stock display showed unpaid goods or early balance ledger was missing.")
+		return
+	world.call("_advance_week")
+	var mid_sign: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
+	if not bool(mid_sign.get("pending",false)) or \
+			int(world.stage23_diagnostics().get("owned_basic",-1)) != 0:
+		_fail("Prepaid parcels appeared in the 3D market before their real delivery week.")
+		return
+	world.call("_advance_week")
+	var delivered_sign: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
+	var remaining_payment_rows := 0
+	for row in world.life.s["finance"]["ledger"]:
+		if str(row.get("text","")) == "Forward basic stock balance":
+			remaining_payment_rows += 1
+	if bool(delivered_sign.get("pending",true)) or \
+			int(delivered_sign.get("delivery_count",0)) != 1 or \
+			not str(delivered_sign.get("status_text","")).contains("Delivered: 1") or \
+			int(world.stage23_diagnostics().get("owned_basic",-1)) != 8 or \
+			remaining_payment_rows != 1:
+		_fail("Actual 3D supplier notice and paid market bundles did not reconcile at delivery.")
+		return
 	world.free()
 	print("STAGE28 PASS: physical contract consent, locked paid stock, cash-after-bills delivery,")
 	print("default/forfeiture, read-only quote and week preview, replay and stale-term protection.")
