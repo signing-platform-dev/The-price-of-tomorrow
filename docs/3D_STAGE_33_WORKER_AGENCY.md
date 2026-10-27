@@ -49,3 +49,11 @@ GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --f
 ```
 
 These commands use **no GitHub Actions minutes**, but they consume CPU/memory on the selected computer; hosted Codespaces are a *separately metered* option. None of these tests is being represented as a passed test until actually run. Stage 33 is a **draft stacked PR**, not a merged feature.
+
+## Additional verified source safeguards (native execution still pending)
+
+The cooperative clerk now builds its **read-only cash-only scenario from the actual payroll priority**, not only household bills, stall rent and the future supplier balance. It explicitly subtracts the next genuine wage/arrears payment **before** hypothetical remaining supplier cash, and adjusts only the hypothetical supplier balance when considering a prepayment or extension. No quote pays anyone, increases stock or samples a new RNG draw. The Stage 33 native acceptance source checks exact arithmetic and economic-state immutability.
+
+A worker with **documented unpaid wages now refuses any newly assigned productive rota**, even if the manager tries to rebrand the work from COUNTER to STOCKCARE. The player may still offer REST or settle the real wage debt. The test explicitly verifies that the refused proposal leaves all saved state unchanged.
+
+These are source-level additions to draft PR #43, not a claim that an actual Godot test or rendered playtest ran. Real native Godot 4.7.2 validation remains required.
