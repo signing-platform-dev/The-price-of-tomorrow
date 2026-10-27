@@ -7,11 +7,12 @@ class_name MarketSupplierCommitment
 const UNITS := 8
 const LEAD_WEEKS := 2
 const DEPOSIT_SHARE := 0.25
+const DEFAULT_COOLDOWN_WEEKS := 4
 const BASE_PRICE := {"basic":180,"quality":270}
 
 static func initial() -> Dictionary:
 	return {"pending":{}, "next_id":1, "delivered":0,
-		"defaulted":0,"cancelled":0,"history":[]}
+		"defaulted":0,"cancelled":0,"blocked_until_week":0,"history":[]}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("supplier_commitment") or not street["supplier_commitment"] is Dictionary:
@@ -48,6 +49,9 @@ static func availability(state: LifeState, action: String) -> String:
 		if int(s["week"]) >= int(pending.get("due_week",0)):
 			return "Delivery settlement is already due."
 	elif ["reserve_basic","reserve_quality"].has(action):
+		var blocked_until: int = int(record(state).get("blocked_until_week",0))
+		if int(s["week"]) < blocked_until:
+			return "The cooperative suspended new forward orders until Week %d after an unpaid balance." % blocked_until
 		if not pending.is_empty():
 			return "Settle or cancel your existing forward order first."
 		if int(s["week"]) > int(s["street"].get("cooperative_until",0)):
@@ -67,7 +71,8 @@ static func signature(state: LifeState) -> String:
 		"focus":s.get("focus"),"cash":s["stats"].get("money"),
 		"price_index":s["economy"].get("price_index"),
 		"cooperative_until":s["street"].get("cooperative_until"),
-		"pending":record(state).get("pending",{}).duplicate(true)})
+		"pending":record(state).get("pending",{}).duplicate(true),
+		"blocked_until":record(state).get("blocked_until_week",0)})
 
 static func quote(state: LifeState, action: String) -> Dictionary:
 	var reason := availability(state,action)
@@ -82,6 +87,7 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"units":UNITS,"total":total,"deposit":deposit,"balance":total-deposit,
 		"due_week":int(state.s["week"])+LEAD_WEEKS if action != "cancel_order" else int(pending.get("due_week",0)),
 		"pending":pending.duplicate(true),
+		"blocked_until_week":int(record(state).get("blocked_until_week",0)),
 		"no_guaranteed_sale":true,"deposit_nonrefundable":true}
 
 static func _note(book: Dictionary, week: int, message: String) -> void:
@@ -146,9 +152,10 @@ static func settle_week(state: LifeState) -> String:
 			id,UNITS,goods,due]
 	else:
 		book["defaulted"] = int(book["defaulted"])+1
+		book["blocked_until_week"] = int(s["week"])+DEFAULT_COOLDOWN_WEEKS
 		state._effects({"stress":2,"trust":-1})
-		message = "Forward order #%d defaulted: NC %d balance unavailable after other bills. No stock delivered. The NC %d deposit is lost and cooperative trust suffered." % [
-			id,due,int(pending["deposit"])]
+		message = "Forward order #%d defaulted: NC %d balance unavailable after other bills. No stock delivered. The NC %d deposit is lost, trust suffered, and new forward orders are blocked until Week %d." % [
+			id,due,int(pending["deposit"]),int(book["blocked_until_week"])]
 	_note(book,int(s["week"]),message)
 	state._remember(message,"finance")
 	return message
