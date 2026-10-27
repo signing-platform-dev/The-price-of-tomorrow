@@ -165,7 +165,18 @@ func _render_review() -> void:
 	if not await _capture("stage13_source_skinned_jacket_and_trousers"):
 		_fail("Stage 13 actual weighted garment art was not rendered.")
 		return
+	# Lock an actual authored Walk keyframe for screenshot regression. The
+	# live player control loop otherwise immediately returns an unmoving
+	# screenshot-test protagonist to Idle, making the pixel assertion flaky.
+	world.set_process(false)
 	original_rig.locomotion(true,false)
+	var authored_walk: Animation = original_rig.animated.get_animation(
+		str(original_rig.anim_names.get("walk","")))
+	if authored_walk == null or authored_walk.length <= 0.0:
+		_fail("Imported authored Walk track has no duration.")
+		return
+	original_rig.animated.seek(authored_walk.length*0.35,true)
+	original_rig.animated.pause()
 	await _stable_frame()
 	if not await _capture("stage13_skinned_garments_in_walk"):
 		_fail("Stage 13 real skinned clothing while walking was not rendered.")
@@ -182,7 +193,8 @@ func _render_review() -> void:
 		return
 	print("STAGE13 PIXEL PASS: %d outfit-change pixels / %d walk-change pixels" %
 		[palette_change,walking_change])
-	original_rig.locomotion(false,false)
+	original_rig.animated.play(str(original_rig.anim_names.get("idle","")))
+	world.set_process(true)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
