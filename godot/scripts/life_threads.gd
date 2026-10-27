@@ -40,7 +40,7 @@ func select_track(key: String) -> bool:
 	var snapshot := _snapshot()
 	var progress := {
 		"track":key,"title":TRACKS[key],"begin":snapshot,
-		"stage":0,"completed":false,"met_people":[],
+		"stage":0,"completed":false,"met_people":[],"petition_id":0,
 		"entries":[],"started_week":snapshot["week"],
 		"last_cost":"No commitment recorded yet."
 	}
@@ -89,12 +89,16 @@ func _advance() -> void:
 		if step == 0 and int(snap["supporters"]) > int(base["supporters"]):
 			_step(p,1,"People signed. Convincing neighbors takes time, not moral certainty.")
 		elif step == 1 and int(snap["petitions"]) > int(base["petitions"]):
-			_step(p,2,"A petition entered a real eight-week administrative queue. No favorable answer is promised.")
-		elif step == 2 and int(snap["responses"]) > int(base["responses"]):
+			p["petition_id"] = int(snap["petitions"])
+			_step(p,2,"Petition #%d entered a real eight-week administrative queue. No favorable answer is promised." % int(p["petition_id"]))
+		elif step == 2:
 			var history: Array = life.s.get("street",{}).get("civic",{}).get("responses",[])
-			var answer: Dictionary = history[0] if not history.is_empty() else {}
-			_step(p,3,"The council %s a hearing. Your time and expenses cannot be recovered." %
-				("granted" if bool(answer.get("granted",false)) else "declined"))
+			for verdict in history:
+				if int(verdict.get("id",-1)) == int(p.get("petition_id",0)) and 						int(p.get("petition_id",0)) > int(base["petitions"]):
+					_step(p,3,"The council %s hearing for petition #%d. Your costs cannot be recovered." %
+						["granted a" if bool(verdict.get("granted",false)) else "declined a",
+						int(p["petition_id"])])
+					break
 	elif path == "neighbors":
 		var contacts: Array = p.get("met_people",[])
 		if step == 0 and contacts.size() >= 1:
