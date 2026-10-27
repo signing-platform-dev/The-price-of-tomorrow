@@ -74,6 +74,7 @@ func new_game(player_name: String, background_id: String) -> void:
 		"power": _initial_power(),
 		"city": {"journeys": [], "conversations": [], "seen": [], "pending": [], "replies": [],
 			"market_society":{"last_week":0,"credit_terms":"ordinary","signals":[]}},
+		"social_reciprocity":{"open":{},"history":[]},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
@@ -359,6 +360,8 @@ func _migrate_city() -> void:
 			s["city"][key] = []
 	if not s["city"].has("market_society"):
 		s["city"]["market_society"] = {"last_week":0,"credit_terms":"ordinary","signals":[]}
+	# Additive migration: no older saves, money or NPC memories reset.
+	NPCReciprocity.ensure(s)
 
 func _route_legs(origin: String, destination: String) -> int:
 	if origin == destination:
@@ -855,6 +858,9 @@ func talk_to_npc(id: String, approach: String) -> String:
 		var willing := _roll() < clampf(0.27 + 0.035 * float(s["relations"].get(id, 0)) + 0.015 * float(s["stats"]["network"]), 0.05, 0.75)
 		if willing:
 			_effects({"network":1})
+			# A real accepted introduction now creates an avoidable social
+			# expectation, not a morality meter or arbitrary extra prize.
+			NPCReciprocity.offer(s,id)
 		response = "A favor is granted, and a debt of gratitude remains." if willing else "They refuse to provide an introduction."
 		s["relations"][id] = clampi(int(s["relations"].get(id, 0)) - 1, -20, 20)
 	else:
@@ -870,6 +876,25 @@ func talk_to_npc(id: String, approach: String) -> String:
 	_remember(id + ": " + response, "relationship")
 	save_game()
 	return response
+
+func reciprocity_availability(id: String) -> String:
+	return NPCReciprocity.availability(s,id)
+
+func reciprocate_npc(id: String) -> String:
+	# Same canonical life and NPC-district guard as regular conversations;
+	# the 3D controller additionally enforces real physical proximity.
+	var reason: String = reciprocity_availability(id)
+	if reason != "":
+		return reason
+	var message: String = NPCReciprocity.repay(s,id)
+	_ledger("Reciprocal help for " + id,-NPCReciprocity.COST_NC)
+	s["npcs"][id]["memories"].push_front({
+		"week":s["week"],"approach":"reciprocate","text":message})
+	if s["npcs"][id]["memories"].size() > 12:
+		s["npcs"][id]["memories"].resize(12)
+	_remember(id + ": " + message,"relationship")
+	save_game()
+	return message
 
 func _process_consequences() -> void:
 	var outstanding: Array = []
@@ -1221,6 +1246,8 @@ func end_week() -> String:
 	_process_consequences()
 	_process_npcs()
 	_process_market_society()
+	for social_result in NPCReciprocity.advance(s):
+		_remember(social_result,"relationship")
 	_process_character_arcs()
 	_process_harbor()
 	_process_street()
