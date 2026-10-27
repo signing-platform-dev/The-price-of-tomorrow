@@ -123,6 +123,14 @@ func show_forecast(data: Dictionary) -> void:
 	_add_line("CURRENT  •  Week %d  •  Age %d  •  NC %d  •  Time %d" % [
 		int(data["week_before"]),int(data["age_before"]),int(data["cash_before"]),int(data["focus_before"])],true)
 	_add_line("Estimated next household bill: NC %d." % int(data["estimated_household_cost"]),true)
+	if str(data.get("housing_mode","shared")) == "private":
+		_add_line("PRIVATE ROOM: next additional rent approximately NC %d AFTER regular household costs, with NC %d older arrears. Two missed premium-rent weeks can end the tenancy; that debt survives." % [
+			int(data.get("estimated_private_housing_rent",0)),
+			int(data.get("housing_arrears_before",0))],true)
+	elif str(data.get("housing_mode","shared")) == "family":
+		_add_line("RELATIVES' SHARED ROOF: a contribution toward living costs lowers the estimate; every fourth week consumes one real opportunity for family care. Existing rent debt is not cancelled.",true)
+	elif int(data.get("housing_arrears_before",0)) > 0:
+		_add_line("OLDER PRIVATE RENT: NC %d still owed even though the private lease has ended." % int(data["housing_arrears_before"]),true)
 	if bool(data.get("stall_active",false)):
 		_add_line("ACTIVE MARKET STALL: next rent about NC %d, plus NC %d unpaid arrears. Estimate of total stall payment NC %d, separate from household bills. Missing two rent weeks can end tenancy." % [
 			int(data.get("estimated_stall_rent",0)),int(data.get("stall_arrears_before",0)),
@@ -182,6 +190,15 @@ func show_receipt(data: Dictionary) -> void:
 		heading.text = "Week %d · consequences recorded" % int(data["week_after"])
 		explanation.text = "This is the committed outcome, taken from your actual saved life — not a forecast."
 		_add_line("Actual household bill: NC %d" % int(data["actual_household_cost"]),true)
+		if int(data.get("actual_private_housing_paid",0)) > 0 or int(data.get("actual_housing_arrears_change",0)) != 0 or int(data.get("actual_housing_evictions_change",0)) > 0:
+			_add_line("SEPARATE HOME RENT: NC %d paid; housing debt changed by NC %+d. Current housing: %s." % [
+				int(data.get("actual_private_housing_paid",0)),
+				int(data.get("actual_housing_arrears_change",0)),
+				str(data.get("housing_mode_after","shared")).to_upper()],true)
+			if int(data.get("actual_housing_evictions_change",0)) > 0:
+				_add_line("Private room tenancy ended after repeated missed rent. The original debt still exists.",true)
+		if int(data.get("actual_family_attention_spent",0)) > 0:
+			_add_line("One finite time unit went toward responsibilities under relatives' shared roof.",true)
 		if int(data.get("actual_payroll_paid",0)) > 0 or int(data.get("actual_unpaid_wage_change",0)) != 0 or int(data.get("worker_departures",0)) > 0:
 			_add_line("REAL EMPLOYEE PAYROLL: NC %d paid; documented unpaid salary change %+d. Worker departures this week: %d. Payroll was accounted before supplier settlement." % [
 				int(data.get("actual_payroll_paid",0)),int(data.get("actual_unpaid_wage_change",0)),int(data.get("worker_departures",0))],true)
