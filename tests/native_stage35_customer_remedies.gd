@@ -140,7 +140,9 @@ func _verify() -> void:
 	var pending_sale_quote: Dictionary = TradeCounterQuote.preview(stale,"sell")
 	var old_finances: int = int(stale.s["stats"]["money"])
 	var old_inventory: String = JSON.stringify(stale.s["street"]["inventory"])
-	MarketCustomerReceipts.record(stale)["claims"][0]["status"] = "disputed"
+	var altered_register: Dictionary = MarketCustomerReceipts.record(stale)
+	var altered_claim: Dictionary = altered_register["claims"][0]
+	altered_claim["status"] = "disputed"
 	if str(pending_sale_quote.get("signature","")) == str(TradeCounterQuote.preview(stale,"sell").get("signature","")) or \
 			int(stale.s["stats"]["money"]) != old_finances or \
 			JSON.stringify(stale.s["street"]["inventory"]) != old_inventory:
