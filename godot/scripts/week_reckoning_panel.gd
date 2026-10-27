@@ -139,6 +139,10 @@ func show_forecast(data: Dictionary) -> void:
 			_add_line("THE WORKER HAS ASKED TO REST. They can refuse service and eventually leave rather than perform unsafe indefinite shifts. Owed wages cannot be erased.",true)
 	elif int(data.get("wage_arrears_before",0)) > 0:
 		_add_line("FORMER WORKER STILL OWED: NC %d unpaid wage debt. Leaving a job does not cancel an employee's claim." % int(data["wage_arrears_before"]),true)
+	if int(data.get("buyer_unanswered_count",0)) > 0:
+		_add_line("%d REAL PAID CUSTOMER CONCERN(S) REMAIN OPEN. A buyer's question is NOT a proven defect, fine or guaranteed refund." % int(data.get("buyer_unanswered_count",0)),true)
+		if bool(data.get("buyer_relationship_warning_next",false)):
+			_add_line("WEEKLY SOCIAL RISK: unresolved paid buyer ticket #%d will reach two weeks without a response. Trust can decline once; the buyer's original question remains visible and can still be remedied." % int(data.get("buyer_oldest_claim_id",0)),true)
 	if bool(data.get("supplier_historic_dispute",false)):
 		_add_line("SUPPLIER RECORD UNDER REVIEW: An incomplete historic contract remains preserved, with NO invented charge or delivery. Its unknown obligation cannot be estimated and new forward orders are paused.",true)
 	if bool(data.get("supplier_due_next",false)):
