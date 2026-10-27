@@ -70,6 +70,11 @@ func _render_review() -> void:
 	if not world.call("_request_world_walk",Vector3(1.3,0.12,-7.0)):
 		_fail("Stage 20 physical outdoor walking route not available for screenshot.")
 		return
+	# Real runner screenshots can take several simulated seconds to settle.
+	# Capture the in-game destination before the player physically ARRIVES:
+	# pause only player physics during the evidence frame, without moving
+	# the character to any artificial pose or fabricating a route.
+	world.set_physics_process(false)
 	await _stable_frame()
 	if not world.player_walk.active or not world.player_walk.marker.visible:
 		_fail("Stage 20 destination marker vanished before screenshot: %s / player %s" % [
@@ -78,6 +83,7 @@ func _render_review() -> void:
 	if not await _capture("stage20_real_3d_click_to_walk_target"):
 		_fail("Actual rendered Stage 20 physical route marker frame missing.")
 		return
+	world.set_physics_process(true)
 	world.player_walk.stop("render_review_reset")
 	# Stage 14 product-view screenshot: the guide is an actual in-world
 	# overlay over actual Godot 3D, not a generated concept mockup.
