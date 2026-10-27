@@ -278,8 +278,12 @@ func _verify() -> void:
 	trust_case.s["stats"]["money"] = 1800
 	trust_case.street_action("join_coop")
 	trust_case.forward_order_action("reserve_quality")
+	var signed_amendment: Dictionary = trust_case.forward_order_quote("extend_order")
 	trust_case.s["stats"]["trust"] = 0
 	var denied: Dictionary = trust_case.forward_order_quote("extend_order")
+	if str(denied.get("signature","")) == str(signed_amendment.get("signature","")):
+		_fail("Supplier trust changes did not invalidate the original physical counter quote.")
+		return
 	if bool(denied.get("allowed",true)) or not str(denied.get("reason","")).contains("trust"):
 		_fail("Supplier approval ignores real counterparty trust.")
 		return
