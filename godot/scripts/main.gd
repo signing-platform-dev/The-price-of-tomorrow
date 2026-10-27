@@ -314,6 +314,28 @@ func _show_status() -> void:
 		"Enterprise experience: "+str(st["enterprise_experience"]),"Employment experience: "+str(st["career_experience"]),
 		"Journalism experience: "+str(st["press_experience"]),"Civic experience: "+str(st["civic_experience"]),"Health: "+str(st["health"]),"Stress: "+str(st["stress"]),"Life phase: "+str(life.s["life_phase"])]:
 		content.add_child(_label(item,15))
+	content.add_child(_label("A HOME WITH A PRICE",20,Gold))
+	var house: Dictionary = HouseholdHousing.record(life)
+	var living_mode: String = str(house.get("mode","shared"))
+	content.add_child(_label("Present home: %s · unpaid private rent NC %d · forced moves %d." % [
+		living_mode.to_upper(),int(house.get("arrears",0)),int(house.get("evictions",0))],15,Ink))
+	content.add_child(_label("Baseline household living costs are already included in weekly expenses. Private tenancy adds paid rent; relatives may share costs but require care time. Housing debt never disappears merely because you move.",14,Muted))
+	if life.s["district"] == "home":
+		for housing_choice in [
+			{"id":"move_private","text":"Rent independent room · pay relocation fee and weekly premium"},
+			{"id":"share_family","text":"Share a relative's roof · lower running costs, caregiving time"},
+			{"id":"return_shared","text":"Return to an ordinary shared home"},
+			{"id":"settle_arrears","text":"Settle actual outstanding housing rent"}]:
+			var offer: Dictionary = life.housing_quote(str(housing_choice["id"]))
+			var description: String = str(housing_choice["text"])
+			if not bool(offer.get("allowed",false)):
+				description += " — " + str(offer.get("reason","Unavailable"))
+			elif int(offer.get("cash_due_now",0)) > 0:
+				description += " · NC %d today, 1 time" % int(offer["cash_due_now"])
+			content.add_child(_button(description,_housing_action.bind(str(housing_choice["id"])),
+				not bool(offer.get("allowed",false))))
+	else:
+		content.add_child(_label("Return home before making a housing decision.",14,Muted))
 	content.add_child(_label("TIME, FAMILY, AND IRREVERSIBLE YEARS", 20, Gold))
 	var bonds: Dictionary = life.s["life"]["bonds"]
 	content.add_child(_label("Partner: " + str(bonds["partner"]) + " · Dependents: " + str(bonds["dependents"]) + " · Care given: " + str(bonds["care_weeks"]), 15, Ink))
@@ -329,6 +351,11 @@ func _show_status() -> void:
 	content.add_child(_button("Pass up to a year (52 weeks)", _advance_life.bind(52,false)))
 	content.add_child(_button("Work through a season (13 weeks) · requires job location", _advance_life.bind(13,true)))
 	content.add_child(_button("Work through up to a year (52 weeks)", _advance_life.bind(52,true)))
+
+func _housing_action(kind: String) -> void:
+	var outcome: String = life.housing_action(kind)
+	_render()
+	notice.text = outcome
 
 func _life_action(kind: String) -> void:
 	var result := life.end_partnership() if kind == "separate" else life.family_choice(kind)
