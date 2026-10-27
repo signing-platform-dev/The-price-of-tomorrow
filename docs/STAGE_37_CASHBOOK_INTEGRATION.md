@@ -29,8 +29,17 @@ The first three commands consume **zero** GitHub Actions minutes. The last comma
 
 If real local Godot cannot be installed, choose the already-existing `Godot 4.7.2 native acceptance gate` workflow and **manually dispatch** it on branch `stage37-cashbook-merged-stages35` with the `suite: market` input. This runs the real importer, startup smoke and Stage 28–35 + Stage 37 tests but **skips all 30 previously accepted legacy suites**. Reserve `suite: full` for a later integration/release checkpoint. Both choices still incur organization Actions minutes; no dispatch was triggered by these commits. When all dependent PRs are ready, use one carefully scoped manual Actions run, or arrange a user-approved different computer/runner. The protected organization minutes are not spent merely by committing or opening this draft PR. Do not merge solely on successful syntax/preflight checks.
 
+## Native test checkpoint — 27 October 2026
+
+Official Godot 4.7.2 imported the integrated Stage 38 checkout without parser/compiler errors, and `res://tests/native_stage37_market_cashbook.gd` reported **STAGE37 PASS**. The same real run passed Stage 35 customer remedies and Stage 38 housing plus Node regressions. Evidence: [GitHub Actions run 40578722398](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40578722398).
+
+Earlier targeted runs exposed an actual **duplicate `kind` declaration** in `MarketCustomerReceipts.availability`, which caused Godot to reject the entire customer receipts class despite `--editor --import --quit` returning exit 0. That defect is now fixed in Stage 35, Stage 37 and Stage 38 branches. A one-off fail-fast verification workflow caught the errors and was removed after a passing run; all normal CI workflows remain manual-only.
+
+This validation covers only these selected native/source suites, **not** complete historical native regression, rendered visual QA, desktop binaries or user playtesting. Draft PRs remain unmerged awaiting complete acceptance.
+
 ## Remaining acceptance
-- [ ] Execute Godot 4.7.2 headless parser/import, native Stage 28–37 integration suite and original Stage 1–27 regression suite.
+- [x] Official Godot 4.7.2 headless parser/import and **targeted** Stage 35 + Stage 37 cashbook acceptance pass on combined Stage 38 branch, including the patched customer-receipt compiler blocker.
+- [ ] Run the **complete** Stage 28–37 and Stage 1–27 native regression suites (only targeted tests were executed so far).
 - [ ] Render actual 3D stall desk and inspect legibility of accounting lines, market notices, buyer refund interactions and navigation.
 - [ ] Export native Linux/Windows smoke builds and test at least one complete market loop.
 - [ ] Validate final edge cases: cancelled prepaid supplier orders, wages following closure, refunded complaints after ending a tenancy, partial ledger retention and legacy unknown stock costs.
