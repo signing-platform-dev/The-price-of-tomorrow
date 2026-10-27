@@ -8,7 +8,7 @@ set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mode="${1:---pair34-35}"
 case "$mode" in
-  --pair32-33|--pair34-35|--through33|--through35|--through37|--stage32|--stage33|--stage34|--stage35|--stage37|--through37|--full|--list) ;;
+  --pair32-33|--pair34-35|--through33|--through35|--through37|--stage32|--stage33|--stage34|--stage35|--stage37|--full|--list) ;;
   *) printf 'Usage: bash tools/bootstrap_godot_472_local.sh [--pair34-35|--through35|--through37|--pair32-33|--through33|--full|--list]\n' >&2; exit 2 ;;
 esac
 if [[ "$mode" == --list ]]; then
