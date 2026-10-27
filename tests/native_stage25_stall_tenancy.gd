@@ -99,9 +99,9 @@ func _verify() -> void:
 			int(forecast.get("estimated_stall_rent",0)) < 53:
 		_fail("Irreversible Week 19 forecast hides real optional rent obligation.")
 		return
-	if world.life.stall_quote("lease")["allowed"] or \
-			world.life.stall_quote("close")["time_cost"] == 8:
-		_fail("Already-leased stall should not offer fraudulent new registration.")
+	if bool(world.life.stall_quote("lease")["allowed"]) or \
+			not bool(world.life.stall_quote("close")["allowed"]):
+		_fail("Already-leased stall should reject new registration and permit closing.")
 		return
 	# Rent billed at each actual canonical weekly settlement, not on
 	# opening a physical inventory UI, working, or leaving the market.
