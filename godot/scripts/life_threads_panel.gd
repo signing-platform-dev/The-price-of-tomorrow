@@ -61,7 +61,7 @@ func construct() -> void:
 		var choose := Button.new()
 		choose.text = data[1]
 		choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		choose.pressed.connect(func(): selected.emit(track))
+		choose.pressed.connect(_choose_track.bind(track))
 		tracks.add_child(choose)
 	var separator := HSeparator.new()
 	column.add_child(separator)
@@ -102,3 +102,6 @@ func show_report(data: Dictionary) -> void:
 	for i in range(mini(entries.size(),3)):
 		bounded.append(str(entries[i]).substr(0,155))
 	notes_label.text = "\n".join(bounded) if not bounded.is_empty() else 		"Nothing recorded yet; the ordinary economy runs independently."
+
+func _choose_track(track_id: String) -> void:
+	selected.emit(track_id)
