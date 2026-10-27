@@ -33,3 +33,7 @@ A passed native script is evidence for **only** the gates it executes. The curre
 ### Why the no-workflow approach matters
 
 The previous workflow would start long-running engine import, native checks, rendered UI review and two-platform exports on many pull request edits. That depleted the budget rapidly. Local validation avoids **GitHub Actions minutes** but still consumes the CPU and storage of whichever machine runs it. The repository is private; no public exposure is required.
+
+## Stage 29, stacked on Stage 28
+
+The local native runner now also accepts `--stage29` and `--both`. These run the actual Godot `native_stage29_pricing.gd` acceptance alone or **both** Stage 28 and Stage 29 in sequence. `--full` includes them alongside all pre-existing native smoke checks. The scripts do not trigger Actions. Stage 29 changes on the stacked branch are **not proven** by tests written in source; tests must actually execute on an available Godot 4.7.2 machine before merging either pull request. Even after headless native success, review real in-world 3D text, legibility, inputs and desktop export separately.

@@ -1104,8 +1104,12 @@ func street_action(op: String) -> String:
 		# A licensed stall can increase interested customers by at most one;
 		# rent remains a weekly liability and real demand stays stochastic.
 		var formal_stall: bool = bool(StallEconomy.record(self).get("active",false))
+		# The SAME customer-demand RNG draw is retained. A posted value
+		# price can attract at most one extra interested buyer, whereas a
+		# premium price can deter two. Never sell more than actual owned stock.
+		var pricing_shift: int = StallEconomy.demand_shift(self) if formal_stall else 0
 		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate))+
-			(1 if formal_stall else 0),1,7)
+			(1 if formal_stall else 0)+pricing_shift,1,7)
 		# Stage 26: a leased stall may put purchased quality stock first.
 		# Only the allocation of the SAME stochastic customer demand changes;
 		# no extra customers, bonus price, RNG reroll or phantom stock.
@@ -1124,12 +1128,16 @@ func street_action(op: String) -> String:
 		# This deliberately modest modifier only affects actual sold bundles.
 		var credit: String = str(s["city"].get("market_society",{}).get("credit_terms","ordinary"))
 		var customer_factor := 0.93 if credit == "tight" else 1.0
-		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24)*customer_factor)
+		# Pricing changes per-unit receipts, not RNG probability or invented
+		# stock. Standard pricing remains bit-for-bit identical to Stage 26.
+		var pricing_factor: float = StallEconomy.price_factor(self) if formal_stall else 1.0
+		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24)*customer_factor*pricing_factor)
 		t["units_sold"] += regular+quality_count
 		t["sales_income"] += receipts
 		_effects({"money":receipts,"energy":-1,"stress":1,"enterprise_experience":1})
 		_ledger("Stall receipts",receipts)
-		message = "Sold %d goods bundles for NC %d. Unsold stock remains at risk." % [regular+quality_count,receipts]
+		message = "Sold %d goods bundles for NC %d under %s prices. %d everyday + %d quality bundles sold; unsold stock remains at risk." % [
+			regular+quality_count,receipts,StallEconomy.pricing_mode(self).to_upper(),regular,quality_count]
 	elif op == "join_coop":
 		t["cooperative_until"] = int(s["week"])+12
 		s["flags"]["street_cooperative"] = true

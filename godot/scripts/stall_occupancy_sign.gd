@@ -64,11 +64,13 @@ func sync_state(life: LifeState) -> void:
 		("\nARREARS NC %d" % int(stall["arrears"]) if int(stall["arrears"]) > 0 else "")
 	if active:
 		details.text += "\nDISPLAY: " + ("QUALITY FIRST" if str(stall.get("display_priority","basic")) == "quality" else "EVERYDAY FIRST")
+		details.text += "\nPRICE: " + str(stall.get("pricing","standard")).to_upper()
 	lit_material.emission_energy_multiplier = 1.55 if active else 0.0
 
 func diagnostics() -> Dictionary:
 	return {"display":status != null,
 		"status":status.text if status != null else "",
 		"detail":details.text if details != null else "",
+		"price_mode_visual":str(details.text).contains("PRICE: ") if details != null else false,
 		"light":lit_material.emission_energy_multiplier if lit_material != null else 0.0,
 		"collision_shapes":0}

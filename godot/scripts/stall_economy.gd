@@ -6,12 +6,18 @@ const REGISTRATION_BASE := 90
 const WEEKLY_RENT_BASE := 42
 const STALL_BONUS_DEMAND := 1
 const EVICTION_MISSED_WEEKS := 2
+# Stage 29: strategic posted price versus customers willing to buy. Original
+# standard pricing and two RNG rolls are kept unchanged for older saves.
+const PRICE_FACTORS := {"value":0.88,"standard":1.0,"premium":1.22}
+const DEMAND_SHIFTS := {"value":1,"standard":0,"premium":-2}
+const PRICE_ACTIONS := {"price_value":"value","price_standard":"standard","price_premium":"premium"}
 
 static func initial() -> Dictionary:
 	return {"active":false,"start_week":0,"last_charged_week":0,
 		"paid_weeks":0,"missed_weeks":0,"arrears":0,"lifetime_rent":0,
 		"lifetime_registration":0,"closed_week":0,"evictions":0,
-		"history":[],"display_priority":"basic","last_display_week":0,"display_changes":0}
+		"history":[],"display_priority":"basic","last_display_week":0,"display_changes":0,
+		"pricing":"standard","last_pricing_week":0,"pricing_changes":0}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("market_stall") or not street["market_stall"] is Dictionary:
@@ -20,11 +26,37 @@ static func migrate(street: Dictionary) -> void:
 	for key in initial():
 		if not record.has(key):
 			record[key] = initial()[key]
+	if not PRICE_FACTORS.has(str(record.get("pricing","standard"))):
+		record["pricing"] = "standard"
+	for field in ["last_pricing_week","pricing_changes"]:
+		if not record[field] is int and not record[field] is float:
+			record[field] = 0
 
 static func record(state: LifeState) -> Dictionary:
 	var street: Dictionary = state.s.get("street",{})
 	migrate(street)
 	return street["market_stall"]
+
+static func pricing_mode(state: LifeState) -> String:
+	if state == null:
+		return "standard"
+	var stall: Dictionary = record(state)
+	if not bool(stall.get("active",false)):
+		return "standard"
+	var mode: String = str(stall.get("pricing","standard"))
+	return mode if PRICE_FACTORS.has(mode) else "standard"
+
+static func price_factor(state: LifeState) -> float:
+	return float(PRICE_FACTORS[pricing_mode(state)])
+
+static func demand_shift(state: LifeState) -> int:
+	return int(DEMAND_SHIFTS[pricing_mode(state)])
+
+static func pricing_terms(state: LifeState, mode: String) -> Dictionary:
+	var selected: String = mode if PRICE_FACTORS.has(mode) else "standard"
+	return {"mode":selected,"sales_receipt_factor":float(PRICE_FACTORS[selected]),
+		"customer_demand_delta":int(DEMAND_SHIFTS[selected]),
+		"extra_rng_draws":0,"price_is_guaranteed_sale":false}
 
 static func weekly_rent(index: float) -> int:
 	return maxi(1,roundi(float(WEEKLY_RENT_BASE)*index))
@@ -68,6 +100,14 @@ static func availability(state: LifeState, operation: String) -> String:
 		var desired: String = "quality" if operation == "display_quality" else "basic"
 		if str(stall["display_priority"]) == desired:
 			return "The stall already uses that display priority."
+	elif PRICE_ACTIONS.has(operation):
+		if not bool(stall["active"]):
+			return "You must lease a real stall before choosing posted prices."
+		if int(stall.get("last_pricing_week",0)) == int(state.s["week"]):
+			return "Posted prices can be revised only once per week."
+		var wanted: String = str(PRICE_ACTIONS[operation])
+		if str(stall.get("pricing","standard")) == wanted:
+			return "These prices are already posted at your stall."
 	elif operation == "sell_stall":
 		if not bool(stall["active"]):
 			return "Lease a physical stall before selling from it."
@@ -95,6 +135,13 @@ static func quote(state: LifeState, operation: String) -> Dictionary:
 		"evictions":int(stall["evictions"]),
 		"last_charged_week":int(stall["last_charged_week"]),
 		"display_priority":str(stall["display_priority"]),
+		"pricing":str(stall.get("pricing","standard")),
+		"pricing_factor":price_factor(state),
+		"pricing_demand_shift":demand_shift(state),
+		"requested_pricing":str(PRICE_ACTIONS.get(operation,"")),
+		"requested_pricing_terms":pricing_terms(state,str(PRICE_ACTIONS.get(operation,"standard"))),
+		"last_pricing_week":int(stall.get("last_pricing_week",0)),
+		"pricing_changes":int(stall.get("pricing_changes",0)),
 		"last_display_week":int(stall["last_display_week"]),
 		"price_index":index,
 		"signature":signature(state),
@@ -139,6 +186,8 @@ static func execute(state: LifeState, operation: String) -> String:
 		stall["missed_weeks"] = 0
 		stall["display_priority"] = "basic"
 		stall["last_display_week"] = 0
+		stall["pricing"] = "standard"
+		stall["last_pricing_week"] = 0
 		stall["lifetime_rent"] = int(stall["lifetime_rent"])+initial_rent
 		stall["lifetime_registration"] = int(stall["lifetime_registration"])+permit
 		message = "You registered the stall for NC %d and paid NC %d initial rent. Future weeks charge inflation-indexed rent; demand remains uncertain." % [permit,initial_rent]
@@ -148,8 +197,17 @@ static func execute(state: LifeState, operation: String) -> String:
 		stall["last_display_week"] = week
 		stall["display_changes"] = int(stall["display_changes"])+1
 		message = "You spent one time unit rearranging your owned stock: %s first. Total demand is unchanged; this does not guarantee a sale or create goods." % ("quality" if priority == "quality" else "everyday")
+	elif PRICE_ACTIONS.has(operation):
+		var chosen_mode: String = str(PRICE_ACTIONS[operation])
+		stall["pricing"] = chosen_mode
+		stall["last_pricing_week"] = week
+		stall["pricing_changes"] = int(stall.get("pricing_changes",0))+1
+		var terms: Dictionary = pricing_terms(state,chosen_mode)
+		message = "You spent one finite time unit posting %s prices: %.0f%% of usual per-unit receipts and %+d interested customers on the SAME demand draw. Only real owned bundles can sell, and no future revenue is guaranteed." % [
+			chosen_mode.to_upper(),100.0*float(terms["sales_receipt_factor"]),int(terms["customer_demand_delta"])]
 	elif operation == "close":
 		stall["active"] = false
+		stall["pricing"] = "standard"
 		stall["closed_week"] = week
 		stall["missed_weeks"] = 0
 		message = "You gave up the stall. No future rent is billed; existing unpaid arrears remain owed."
@@ -197,6 +255,7 @@ static func charge_week(state: LifeState) -> String:
 			rent,int(stall["arrears"])]
 		if int(stall["missed_weeks"]) >= EVICTION_MISSED_WEEKS:
 			stall["active"] = false
+			stall["pricing"] = "standard"
 			stall["closed_week"] = week
 			stall["evictions"] = int(stall["evictions"])+1
 			state._effects({"stress":3,"trust":-1})

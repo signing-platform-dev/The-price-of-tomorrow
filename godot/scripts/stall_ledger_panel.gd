@@ -144,6 +144,10 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		int(stall["lifetime_rent"]),int(stall["evictions"])])
 	_line("Display priority: %s (changes cost one time unit, at most once per week)." % \
 		("QUALITY FIRST" if str(stall.get("display_priority","basic")) == "quality" else "EVERYDAY FIRST"))
+	_line("POSTED PRICES: %s. Per-unit revenue factor %.0f%%; %+d interested buyers versus normal using the SAME uncertain customer draw." % [
+		str(stall.get("pricing","standard")).to_upper(),100.0*StallEconomy.price_factor(life),
+		StallEconomy.demand_shift(life)],true)
+	_line("Only an active lease can change pricing; choosing a posture costs 1 time unit, at most once each week. Higher prices deter customers; discounts earn less per bundle.")
 	_line("Owned stock: %d everyday, %d quality bundles." % [
 		int(life.s["street"]["inventory"]["basic"]),
 		int(life.s["street"]["inventory"]["quality"])])
@@ -151,7 +155,7 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
 	_line("A leased stall can attract at most one extra interested customer per selling attempt, not guarantee receipts.")
-	for operation in ["lease","sell_stall","display_quality","display_basic","close","settle"]:
+	for operation in ["lease","sell_stall","display_quality","display_basic","price_value","price_standard","price_premium","close","settle"]:
 		var data: Dictionary = StallEconomy.quote(life,operation)
 		var title: String = ""
 		match operation:
@@ -163,6 +167,12 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 				title = "Merchandise QUALITY bundles first · 1 time"
 			"display_basic":
 				title = "Merchandise EVERYDAY bundles first · 1 time"
+			"price_value":
+				title = "Post VALUE pricing · 88% receipts per unit, +1 interested buyer · 1 time"
+			"price_standard":
+				title = "Post STANDARD pricing · normal receipts and demand · 1 time"
+			"price_premium":
+				title = "Post PREMIUM pricing · 122% receipts per unit, −2 interested buyers · 1 time"
 			"close":
 				title = "End tenancy · prevent future rent · 1 time"
 			"settle":
@@ -204,6 +214,13 @@ func _choose(action: String) -> void:
 		_line("The next real selling attempt serves %s bundles first, only while the lease is active." % \
 			("QUALITY" if action == "display_quality" else "EVERYDAY"))
 		_line("Total customer demand and its random roll are unchanged. This can leave other goods unsold and exposed to spoilage. Only one layout change per week.")
+	elif StallEconomy.PRICE_ACTIONS.has(action):
+		var next_terms: Dictionary = quote.get("requested_pricing_terms",{})
+		_line("Change posted prices to %s at the licensed stall. This costs exactly ONE time unit and no direct cash fee." % str(quote.get("requested_pricing","")).to_upper(),true)
+		_line("Same stochastic demand draw: %+d interested customers compared with normal, capped at the original sale limit; receipt value %.0f%% of normal for real bundles actually sold." % [
+			int(next_terms.get("customer_demand_delta",0)),float(next_terms.get("sales_receipt_factor",1.0))*100.0],true)
+		_line("A premium could earn more per sold bundle but leave more inventory unsold; a discount can attract buyers yet reduce money received. This is NOT a promised margin, profit or sale.")
+		_line("Only one pricing change per week; a future eviction ends the posted-price benefit.")
 	elif action == "close":
 		_line("Ending the tenancy costs one time unit; it prevents the next rent bill.")
 		_line("No registration or unused rent is refunded; outstanding arrears remain payable.")
