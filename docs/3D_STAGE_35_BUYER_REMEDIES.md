@@ -26,6 +26,12 @@ The player must stand at the actual `StallLedgerPanel` rental desk in Old Market
 
 The original `MarketCustomerNotice` now reports actual refunds and replacements, and the 3D physically visible merchandise source display decreases by one parcel on genuine replacements. No new collision objects or NavMesh changes were introduced. The seller can see a real receipt afterward and inspect bounded lifetime history in the same save.
 
+## Source authenticity and historic ticket rollover
+
+A newer buyer's demand is **not** automatically payable merely because a saved claim happens to contain a positive number. Before any cash refund, owned-stock replacement or contested-status change, the underlying actual paid ticket must still be present; the ticket must have numeric and internally consistent basic/quality quantities, actual money received, and the **exact** weighted item share matching the claim. Damaged or inconsistent source records are preserved for review and **do not authorize money, stock or a spurious trust penalty**.
+
+The ordinary on-disk receipt history remains bounded at 40 latest tickets, **plus only those original tickets required to support up to four unresolved claims**. Once a claim is resolved, its old ticket becomes eligible for normal history pruning. This prevents an old unpaid buyer from losing all evidence simply because the shop made forty later genuine sales. New native regression cases explicitly check forged amounts, invalid field types, many later actual sales, and lawful one-time restitution.
+
 ## Acceptance and verification
 
 New native `tests/native_stage35_customer_remedies.gd` covers both economic branches (cash versus owned item), FIFO cost and true stock conservation, no invented turnover/extra RNG, unaffordable refunds, finality of settlements, contested claims followed by a later remedy, claims after stall closure, finite-life archival consumer voice, and real-world player distance/cancellation/replay defenses.
