@@ -136,7 +136,7 @@ static func advance_week(state: LifeState) -> String:
 	# A buyer waiting two full weeks sends an objection. This is a
 	# delayed relationship consequence, not a fictitious immediate fine.
 	var book: Dictionary = record(state)
-	var messages: Array[String] = []
+	var messages: PackedStringArray = PackedStringArray()
 	for claim in book["claims"]:
 		if not claim is Dictionary:
 			continue
