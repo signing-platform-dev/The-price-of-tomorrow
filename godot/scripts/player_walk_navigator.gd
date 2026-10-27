@@ -7,6 +7,7 @@ const ARRIVAL_RADIUS := 0.38
 const CORNER_RADIUS := 0.30
 const STUCK_TIMEOUT := 0.85
 var nav: MarketNavigation
+var avatar: CharacterBody3D
 var path: PackedVector3Array = PackedVector3Array()
 var path_index := 0
 var destination := Vector3.ZERO
@@ -21,8 +22,9 @@ var cancelled_count := 0
 var marker: MeshInstance3D
 var marker_text: Label3D
 
-func setup(region: MarketNavigation) -> void:
+func setup(region: MarketNavigation, player: CharacterBody3D) -> void:
 	nav = region
+	avatar = player
 	marker = MeshInstance3D.new()
 	marker.name = "PhysicalWalkingDestination"
 	var surface := CylinderMesh.new()
@@ -103,11 +105,8 @@ func _physics_process(_delta: float) -> void:
 	if route_wait_frames >= MAX_ROUTE_WAIT_FRAMES:
 		stop("unreachable")
 		return
-	if get_parent() is Node3D:
-		var world: Node3D = get_parent()
-		var avatar: CharacterBody3D = world.get("explorer")
-		if avatar != null:
-			_try_plan(avatar.position)
+	if avatar != null:
+		_try_plan(avatar.position)
 
 func heading(current: Vector3) -> Vector3:
 	if not active:
