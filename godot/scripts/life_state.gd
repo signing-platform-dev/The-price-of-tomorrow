@@ -19,6 +19,11 @@ var s: Dictionary = {}
 func _init() -> void:
 	world = _read("res://data/world.json")
 	events = _read("res://data/events.json")
+	# Authored lifetime continuation is separate from the original 81 events.
+	# One canonical event list preserves normal open/leave/choice/save behavior.
+	var continuation: Dictionary = _read("res://data/lifetime_continuation.json")
+	for story in continuation.get("events",[]):
+		events["events"].append(story)
 	actions = _read("res://data/actions.json")
 	config = _read("res://data/simulation.json")
 	harbor = _read("res://data/harbor.json")
@@ -531,6 +536,14 @@ func available_events() -> Array:
 		if int(s["player"]["age"]) < int(evt.get("age_min",0)) or int(s["player"]["age"]) > int(evt.get("age_max",120)):
 			continue
 		if s["seen_events"].has(evt.get("id", "")):
+			continue
+		# No branch is preselected as a career. These restrictions apply
+		# only to the family history or real harbor decision that was made.
+		var backgrounds: Array = evt.get("backgrounds",[])
+		if not backgrounds.is_empty() and not backgrounds.has(str(s["player"].get("background_id",""))):
+			continue
+		var harbor_outcomes: Array = evt.get("harbor_outcomes",[])
+		if not harbor_outcomes.is_empty() and not harbor_outcomes.has(str(s["story"].get("outcome",""))):
 			continue
 		if evt.get("arc", "") == "harbor" and str(s["story"].get("outcome", "")) != "" and int(evt.get("chapter", 0)) != 5:
 			continue
