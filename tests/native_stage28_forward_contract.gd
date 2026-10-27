@@ -585,6 +585,23 @@ func _verify() -> void:
 		_fail("The physical cooperative sign hid disputed historic supplier terms.")
 		return
 	damaged_sign.free()
+	var disputed_estate := LifeState.new()
+	disputed_estate.s = damaged.s.duplicate(true)
+	var estate_cash: int = int(disputed_estate.s["stats"]["money"])
+	var estate_stock: String = JSON.stringify(disputed_estate.s["street"]["inventory"])
+	var estate_contract: String = JSON.stringify(MarketSupplierCommitment.record(disputed_estate).get("quarantined_pending",{}))
+	disputed_estate._complete_life("unresolved financial archives")
+	var disputed_legacy: Dictionary = disputed_estate.s["life"].get("legacy",{})
+	var found_archive := false
+	for voice in disputed_legacy.get("voices",[]):
+		if str(voice.get("speaker","")) == "The cooperative accounts archive":
+			found_archive = true
+	if not found_archive or disputed_legacy.get("disputed_supplier_record",{}).is_empty() or \
+			JSON.stringify(disputed_legacy["disputed_supplier_record"]) != estate_contract or \
+			int(disputed_estate.s["stats"]["money"]) != estate_cash or \
+			JSON.stringify(disputed_estate.s["street"]["inventory"]) != estate_stock:
+		_fail("Malformed supplier obligation vanished from the finite-life archive or invented property.")
+		return
 	var incomplete := LifeState.new()
 	incomplete.s = damaged.s.duplicate(true)
 	incomplete.s["street"]["supplier_commitment"]["quarantined_pending"] = {}
