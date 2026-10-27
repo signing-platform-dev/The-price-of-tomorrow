@@ -50,6 +50,7 @@ var shift_button: Button
 var week_button: Button
 var week_reckoning_panel: WeekReckoningPanel
 var player_walk: PlayerWalkNavigator
+var pending_walk_screen := Vector2(-1,-1)
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
 var resource_line: Label
@@ -750,13 +751,19 @@ func _physics_process(delta: float) -> void:
 	if explorer == null:
 		return
 	if week_reckoning_panel != null and week_reckoning_panel.visible:
+		pending_walk_screen = Vector2(-1,-1)
 		if Input.is_action_just_pressed("tpt_exit"):
 			week_reckoning_panel.dismiss()
 		return
 	if dialogue != null and dialogue.visible:
+		pending_walk_screen = Vector2(-1,-1)
 		if Input.is_action_just_pressed("tpt_exit"):
 			_close_actor_dialogue()
 		return
+	if pending_walk_screen.x >= 0.0:
+		var queued_screen: Vector2 = pending_walk_screen
+		pending_walk_screen = Vector2(-1,-1)
+		_request_click_walking(queued_screen)
 	var axes := Input.get_vector("tpt_left", "tpt_right", "tpt_forward", "tpt_back")
 	var travel_direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, camera_pivot.rotation.y)
 	if player_walk != null and current_space == "outdoor":
@@ -844,7 +851,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT and \
 				(dialogue == null or not dialogue.visible):
-			_request_click_walking(event.position)
+			# Physics space is queried on the next physics tick, never from input.
+			pending_walk_screen = event.position
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.size = maxf(11.0, camera.size - 1.5)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
