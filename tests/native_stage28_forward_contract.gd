@@ -294,6 +294,48 @@ func _verify() -> void:
 		_fail("An expired buying agreement can renegotiate supply terms for free.")
 		return
 
+	# Autonomous market-society credit conditions control supplier access.
+	# The simulation already changes this condition through NPC negotiations;
+	# this independent case proves it changes the player's actual options.
+	var tight_market := LifeState.new()
+	tight_market.new_game("Stage28 Tight Credit","working")
+	tight_market.travel("market")
+	tight_market.s["stats"]["money"] = 2000
+	tight_market.street_action("join_coop")
+	tight_market.forward_order_action("reserve_quality")
+	var ordinary_signature: String = str(tight_market.forward_order_quote("extend_order").get("signature",""))
+	var credit_before: String = JSON.stringify(tight_market.s)
+	tight_market.s["city"]["market_society"]["credit_terms"] = "tight"
+	tight_market.s["stats"]["trust"] = 1
+	var weak_credit_snapshot: String = JSON.stringify(tight_market.s)
+	var weak_credit_quote: Dictionary = tight_market.forward_order_quote("extend_order")
+	if bool(weak_credit_quote.get("allowed",true)) or \
+			str(weak_credit_quote.get("signature","")) == ordinary_signature or \
+			not str(weak_credit_quote.get("reason","")).contains("trust 4") or \
+			JSON.stringify(tight_market.s) != weak_credit_snapshot:
+		_fail("Tight NPC credit climate failed to restrict a low-trust supplier negotiation.")
+		return
+	tight_market.s["stats"]["trust"] = 4
+	var strong_credit_snapshot: String = JSON.stringify(tight_market.s)
+	var tight_quote: Dictionary = tight_market.forward_order_quote("extend_order")
+	var tight_balance: int = int(tight_quote.get("balance",0))
+	var tight_fee: int = maxi(MarketSupplierCommitment.EXTENSION_MIN_FEE,
+		ceili(float(tight_balance)*MarketSupplierCommitment.EXTENSION_FEE_SHARE_TIGHT))
+	if not bool(tight_quote.get("allowed",false)) or \
+			str(tight_quote.get("credit_terms","")) != "tight" or \
+			int(tight_quote.get("extension_trust_required",-1)) != 4 or \
+			int(tight_quote.get("extension_fee",-1)) != tight_fee or \
+			JSON.stringify(tight_market.s) != strong_credit_snapshot:
+		_fail("Uncertain tight-credit renegotiation failed to disclose the actual premium.")
+		return
+	var tight_cash: int = int(tight_market.s["stats"]["money"])
+	var tight_seed: int = int(tight_market.s["seed"])
+	var tight_receipt: String = tight_market.forward_order_action("extend_order")
+	if not tight_receipt.contains("tight") or \
+			int(tight_market.s["stats"]["money"]) != tight_cash-tight_fee or \
+			int(tight_market.s["seed"]) != tight_seed:
+		_fail("Tight market credit premium did not debit canonical cash without an RNG reroll.")
+		return
 	# Early payment is a genuine second economic choice. A buyer can secure
 	# delivery by using scarce cash NOW, but may then incur household debt.
 	var early := LifeState.new()
