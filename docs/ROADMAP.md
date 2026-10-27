@@ -130,3 +130,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 **3D Stage 9 (implemented, test gate pending):** original reusable image-backed plaster/road/roof/paving materials for Old Market; visibility-aware camera wall fade without collision changes; in-world credit and trading noticeboard linked to canonical economic consequences; Godot screenshot and native acceptance. Source `docs/3D_STAGE_9_HANDOFF.md`. This is **not** final-art or Big Ambitions quality parity.
 
 **3D Stage 10 (next):** rights-cleared professionally modeled neighborhood set, mature skinned character animation, cohesive material/lighting style and independent physical-device performance/aesthetic acceptance.
+
+**3D Stage 10 (imported CC0 model vertical slice):** four real independently audited Kenney City Kit (Suburban) OBJ art models in a playable 3D Old Market: authored building, trees, planter, fence in eight placements; rights/source checksums, Godot import validation, real screenshots and Low-detail compatibility. See `docs/3D_STAGE_10_ASSET_LICENSES.md`. **Not final graphics**: skinned character/animation, custom African art direction, target-PC FPS and human visual QA still pending.
+
+**3D Stage 11 (next):** verified CC0 rigged humanoid plus real Godot AnimationPlayer/AnimationTree locomotion, coherent architectural art set, production materials; measure PC/device performance and preserve finite-life simulation. Don't call it commercial-ready based on headless checks.

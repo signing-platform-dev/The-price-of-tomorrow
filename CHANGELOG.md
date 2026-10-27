@@ -1,3 +1,11 @@
+# Stage 10 — Actual Kenney Licensed 3D Models (October 27, 2026)
+
+- Imported four original **Kenney City Kit (Suburban) CC0** authored OBJ models with source topology, UVs and normals preserved; replaced missing external MTL texture references with project-assigned tints. No third-party image/material binaries required.
+- Integrated a real model of a residential building, two landscaped planters, three fence segments and two sculpted trees into the actual Godot 3D Old Market—not a generated visual-only mockup.
+- Kept native building collision, Old Market entrances, NPC pathfinding, finance, schedules and persistent finite-life consequences intact. Low hides detail meshes; Balanced and High include them.
+- Added machine-readable third-party source and rights records, independent native model import / triangle / physics / economic regression acceptance, plus a real software-Godot captured Kenney residence showcase image.
+- Current limitations: most buildings remain procedural, Kenney meshes are low-poly and not yet an art-director-approved African streetscape, and licensed skinned-character animation remains unfinished. Hardware/audio/extended player testing also remains open.
+
 # 3D Stage 9 — Material Variation, Camera Clarity and Living Economy Signs (October 27, 2026)
 
 - Procedurally generated four true mipmapped image textures for exterior painted plaster, roofing, asphalt and paved roads; reused materials across surfaces with low graphics preset restoring old lightweight materials.

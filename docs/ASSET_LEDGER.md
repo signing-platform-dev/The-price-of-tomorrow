@@ -90,3 +90,10 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/market_bulletin.gd`: original boxes and labels displaying live LifeState marketplace values. No real business marks reproduced.
 - `godot/scripts/market_camera_visibility.gd`: procedural occlusion effects, no new assets.
 - See machine-readable `data/art_manifest.json` for rights and non-final approval status. Professional materials/character packs, authentic contextual references and external licensing remain an explicit future gate.
+
+## 3D Stage 10 — independently authored Kenney CC0 mesh imports (October 27, 2026)
+
+- **Original artist:** Kenney; official pack https://kenney.nl/assets/city-kit-suburban; license **CC0 1.0**. Source mirror https://github.com/petroulacl/fps-buildings-env-kit. Four individually tracked original Git blob IDs and provenance/transformations appear in `data/art_manifest.json`.
+- **Files committed:** `godot/assets/kenney_city_suburban/building-type-h.obj`, `planter.obj`, `fence-1x3.obj`, `tree-small.obj`. Geometry/UV/normals retained. External material-library references dropped, runtime native Godot tint materials supplied; no texture binaries bundled.
+- **New runtime integration:** `godot/scripts/kenney_market_set.gd` loads actual CC0 Mesh resources with eight placed instances. Model geometry is the original artist's work, while the placement and integration script is original project work.
+- These are actual rights-cleared third-party architectural meshes, **not** final customized buildings, animated humans, or comprehensive mature African art direction. Every third-party row remains marked `final_art_approved=false` pending human visual review.
