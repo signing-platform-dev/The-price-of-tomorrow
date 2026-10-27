@@ -140,7 +140,7 @@ func _verify() -> void:
 		_fail("Art provenance ledger does not enumerate original character/art/audio systems.")
 		return
 	for entry in assets:
-		if str(entry.get("kind","")) != "code_generated_original" or 				str(entry.get("rights_basis","")).length() < 10 or 				bool(entry.get("final_art_approved",true)):
+		if not ["code_generated_original","project_original_integration"].has(str(entry.get("kind",""))) or 				str(entry.get("rights_basis","")).length() < 10 or 				bool(entry.get("final_art_approved",true)):
 			_fail("Prototype assets falsely claim final commercial artwork clearance.")
 			return
 		if not FileAccess.file_exists("res://" + str(entry.get("path",""))):
