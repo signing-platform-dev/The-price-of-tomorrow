@@ -95,7 +95,7 @@ func _render_review() -> void:
 		_fail("Front-facing Godot character render was missing or blank.")
 		return
 	var original_rig: RiggedCharacter = world.explorer.get_node_or_null("RiggedHumanoid")
-	if original_rig == null or not original_rig.garments_ready_to_play:
+	if original_rig == null or not original_rig.ready_to_play:
 		_fail("Stage 11 licensed skinned humanoid did not load for rendered proof.")
 		return
 	original_rig.locomotion(true,false)
