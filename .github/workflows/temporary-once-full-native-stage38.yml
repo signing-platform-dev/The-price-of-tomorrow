@@ -25,7 +25,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/zero_credit_preflight.py --staged
+          # This special one-off is the ONLY deliberate exception to the
+          # normal manual-only guard; audit the five persistent workflows.
+          for workflow in test.yml godot-smoke.yml visual-review.yml desktop-playtest.yml stage18-feedback.yml; do
+            grep -q 'workflow_dispatch:' ".github/workflows/$workflow"
+            if grep -Eq '^[[:space:]]*(push|pull_request|schedule):' ".github/workflows/$workflow"; then
+              echo "Unexpected automatic trigger in $workflow"; exit 1
+            fi
+          done
           npm test
           bash -n tools/bootstrap_godot_472_local.sh tools/validate_stage28_local.sh
       - name: Install SHA-verified Godot 4.7.2 with Actions cache
