@@ -1343,8 +1343,13 @@ func _complete_life(cause: String) -> void:
 	# not silently delivered goods or a phantom cash payment. A fully prepaid
 	# order awaiting delivery is not mislabeled as an unpaid creditor claim.
 	# The simulation ends with this life; no invented heirs receive goods.
-	var supplier_pending: Dictionary = MarketSupplierCommitment.record(self).get("pending",{})
+	var supplier_record: Dictionary = MarketSupplierCommitment.record(self)
+	var supplier_pending: Dictionary = supplier_record.get("pending",{})
+	var disputed_supplier: Dictionary = supplier_record.get("quarantined_pending",{}).duplicate(true)
 	var supplier_claim: Dictionary = {}
+	if not disputed_supplier.is_empty():
+		voices.append({"speaker":"The cooperative accounts archive",
+			"text":"An older supplier record contains unreadable contract terms. Its original disputed entry remains preserved without a guessed debt, paid receipt or delivered goods."})
 	if not supplier_pending.is_empty():
 		supplier_claim = {"order_id":int(supplier_pending.get("id",0)),
 			"goods":str(supplier_pending.get("quality","")),
@@ -1364,7 +1369,8 @@ func _complete_life(cause: String) -> void:
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
-		"outstanding_supplier_claim":supplier_claim}
+		"outstanding_supplier_claim":supplier_claim,
+		"disputed_supplier_record":disputed_supplier}
 
 func family_choice(kind: String) -> String:
 	if not is_alive() or str(s["district"]) != "home":
