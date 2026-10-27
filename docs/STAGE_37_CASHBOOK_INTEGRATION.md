@@ -18,12 +18,16 @@ python3 tools/zero_credit_preflight.py --staged
 npm test
 python3 -m unittest discover -s tests -p 'test_*.py'
 # When the actual 4.7.2 executable is available locally:
+bash tools/bootstrap_godot_472_local.sh --through37
+# Optional: run only the new accounting reconciliation test
+bash tools/bootstrap_godot_472_local.sh --stage37
+# Full historical native regression (separate, longer gate):
 bash tools/bootstrap_godot_472_local.sh --full
 ```
 
 The first three commands consume **zero** GitHub Actions minutes. The last command likewise uses **zero Actions minutes** when run on a local Linux computer; the first run requires an optional source-verified Godot binary download. `--full` includes Stage 37 because it enumerates actual native scripts from the checked-in `godot-smoke.yml`.
 
-If real local Godot cannot be installed, use a **single carefully scoped manual Actions run after all dependent PRs are ready**, or arrange a user-approved different computer/runner. The protected organization minutes are not spent merely by committing or opening this draft PR. Do not merge solely on successful syntax/preflight checks.
+If real local Godot cannot be installed, choose the already-existing `Godot 4.7.2 native acceptance gate` workflow and **manually dispatch** it on branch `stage37-cashbook-merged-stages35` with the `suite: market` input. This runs the real importer, startup smoke and Stage 28–35 + Stage 37 tests but **skips all 30 previously accepted legacy suites**. Reserve `suite: full` for a later integration/release checkpoint. Both choices still incur organization Actions minutes; no dispatch was triggered by these commits. When all dependent PRs are ready, use one carefully scoped manual Actions run, or arrange a user-approved different computer/runner. The protected organization minutes are not spent merely by committing or opening this draft PR. Do not merge solely on successful syntax/preflight checks.
 
 ## Remaining acceptance
 - [ ] Execute Godot 4.7.2 headless parser/import, native Stage 28–37 integration suite and original Stage 1–27 regression suite.
