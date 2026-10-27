@@ -19,3 +19,6 @@ Open native Godot 4.7.2, enter Old Market and Settings → Outfit accents. Inspe
 
 ## Next milestone
 Stage 13 should emphasize **distinct full outfits as skinned meshes** (not more accessories), motion-safe costume topology, credible mature human faces/hair/cloth, real-PC performance and final art-direction review for one neighborhood. The game's commercial artistic quality and substantive lifetime gameplay still require substantial work.
+
+## Actual rendered review
+The software-Mesa visual review in GitHub Actions outputs **nine actual 1280×800 Godot screenshots**, including separate `stage12_office_accent_idle.png` and `stage12_bone_attached_office_working.png`. They demonstrate the same actual imported skinned figure and palette/attachment transition under imported Idle and Working author clips. This still requires a human art review; the Work pose is crouched/bent and is not a substitute for bespoke cashier/teacher/journalist gestures.
