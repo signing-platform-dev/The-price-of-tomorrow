@@ -127,6 +127,8 @@ func show_forecast(data: Dictionary) -> void:
 		_add_line("ACTIVE MARKET STALL: next rent about NC %d, plus NC %d unpaid arrears. Estimate of total stall payment NC %d, separate from household bills. Missing two rent weeks can end tenancy." % [
 			int(data.get("estimated_stall_rent",0)),int(data.get("stall_arrears_before",0)),
 			int(data.get("estimated_stall_payment_including_arrears",0))],true)
+	if bool(data.get("supplier_historic_dispute",false)):
+		_add_line("SUPPLIER RECORD UNDER REVIEW: An incomplete historic contract remains preserved, with NO invented charge or delivery. Its unknown obligation cannot be estimated and new forward orders are paused.",true)
 	if bool(data.get("supplier_due_next",false)):
 		if int(data.get("supplier_balance_due",0)) == 0:
 			_add_line("FORWARD ORDER FULLY PREPAID: %d %s bundles are scheduled for delivery next week. No second supplier charge is due. The prior payment is unavailable for household or stall bills." % [
