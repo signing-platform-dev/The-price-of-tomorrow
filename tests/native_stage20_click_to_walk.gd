@@ -54,10 +54,12 @@ func _verify() -> void:
 		var origin: Vector3 = world.camera.project_ray_origin(screen)
 		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin,origin+direction*150.0)
 		var found: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(ray)
-		_fail("Screen-space ground ray rejected: screen=%s origin=%s direction=%s collider=%s normal=%s point=%s, nav=%s" % [
+		var route: PackedVector3Array = walking.nav.route(world.explorer.position,found.get("position",Vector3.ZERO))
+		_fail("Screen-space ground ray rejected: screen=%s origin=%s direction=%s collider=%s normal=%s point=%s player=%s, rawpath=%s, nav=%s" % [
 			str(screen),str(origin),str(direction),
 			str(found.get("collider",null)),str(found.get("normal",null)),
-			str(found.get("position",null)),str(walking.diagnostics())])
+			str(found.get("position",null)),str(world.explorer.position),
+			str(route),str(walking.diagnostics())])
 		return
 	if not walking.active or not walking.marker.visible or \
 			walking.path.size() < 2:
