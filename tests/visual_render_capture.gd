@@ -117,6 +117,22 @@ func _render_review() -> void:
 		_fail("Stage 12 wardrobe and source Work animation were not rendered.")
 		return
 	original_rig.advance_activity(5.0)
+	# The two new garment meshes MUST be actual weighted, separately
+	# skinned surfaces on the imported humanoid, not image-generation art.
+	if original_rig.costume == null or original_rig.costume.true_garments == null or 			not original_rig.costume.true_garments.ready:
+		_fail("Stage 13 fitted skinned jacket/trouser meshes are missing.")
+		return
+	original_rig.change_outfit("Trade")
+	await _stable_frame()
+	if not await _capture("stage13_source_skinned_jacket_and_trousers"):
+		_fail("Stage 13 actual weighted garment art was not rendered.")
+		return
+	original_rig.locomotion(true,false)
+	await _stable_frame()
+	if not await _capture("stage13_skinned_garments_in_walk"):
+		_fail("Stage 13 real skinned clothing while walking was not rendered.")
+		return
+	original_rig.locomotion(false,false)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
@@ -143,6 +159,7 @@ func _render_review() -> void:
 		"licensed_art":world.stage10_diagnostics(),
 		"skinned_character":(world.explorer.get_node_or_null("RiggedHumanoid") as RiggedCharacter).animation_info(),
 		"wardrobe_and_activity":world.stage12_diagnostics(),
+		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -152,6 +169,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE12 RENDERED REVIEW PASS: nine actual images and a runner-labelled metrics.json")
+	print("STAGE13 RENDERED REVIEW PASS: eleven actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
