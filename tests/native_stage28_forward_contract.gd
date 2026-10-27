@@ -59,7 +59,7 @@ func _verify() -> void:
 	if JSON.stringify(life.s) != before:
 		_fail("Reading supplier commitment used RNG, cash, focus or save writes.")
 		return
-	var liquidity: Dictionary = quote.get("liquidity",{})
+	var liquidity: Dictionary = SupplierDeskPanel.liquidity_snapshot(life,int(quote["cash_due_now"]))
 	var source_bills: Dictionary = WeekReckoning.preview(life)
 	if not bool(liquidity.get("available",false)) or \
 			not bool(liquidity.get("estimate_not_guaranteed",false)) or \
@@ -192,7 +192,7 @@ func _verify() -> void:
 	if not bool(terms.get("allowed",false)) or \
 			int(terms.get("cash_due_now",-1)) != fee_estimate or \
 			int(terms.get("new_due_week",-1)) != original_due_week+1 or \
-			int(terms.get("liquidity",{}).get("cash_after_payment",-1)) != int(extended.s["stats"]["money"])-fee_estimate or \
+			int(SupplierDeskPanel.liquidity_snapshot(extended,int(terms["cash_due_now"])).get("cash_after_payment",-1)) != int(extended.s["stats"]["money"])-fee_estimate or \
 			JSON.stringify(extended.s) != before_amend:
 		_fail("Supplier extension forecast consumed resources or gave the wrong terms.")
 		return
