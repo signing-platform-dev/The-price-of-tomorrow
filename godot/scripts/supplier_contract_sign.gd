@@ -61,7 +61,9 @@ func sync_state(life: LifeState) -> void:
 		"due_week":int(pending.get("due_week",0)),
 		"order_id":int(pending.get("id",0)),
 		"units":int(pending.get("units",0)),
-		"quality":str(pending.get("quality",""))}
+		"quality":str(pending.get("quality","")),
+		"extension_count":int(pending.get("extension_count",0)),
+		"extension_fee_paid":int(pending.get("extension_fee_paid",0))}
 	if not pending.is_empty():
 		if int(pending.get("balance",0)) == 0:
 			status_label.text = "COOPERATIVE · PREPAID ORDER\n#%d · %d %s bundles\nPAID IN FULL · WEEK %d DELIVERY\nBinding purchase; no refund" % [
@@ -73,6 +75,8 @@ func sync_state(life: LifeState) -> void:
 				int(pending.get("id",0)),int(pending.get("units",0)),
 				str(pending.get("quality","")).to_upper(),int(pending.get("balance",0)),
 				int(pending.get("due_week",0))]
+			if int(pending.get("extension_count",0)) > 0:
+				status_label.text += "\nEXTENDED ONCE · FEE PAID"
 			face_material.albedo_color = Color("#625039")
 	elif week < int(book.get("blocked_until_week",0)):
 		status_label.text = "COOPERATIVE · CONTRACT RESTRICTED\nMissed supplier balance\nNo forward orders until Week %d\nAsk the clerk about your account" % int(book["blocked_until_week"])
