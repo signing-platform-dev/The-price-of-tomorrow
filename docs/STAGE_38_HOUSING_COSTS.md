@@ -1,3 +1,8 @@
+## Full native and playable export evidence — 27 October 2026
+
+Beyond targeted Stage 38 native acceptance, official Godot 4.7.2 passed **all 40 declared native tests**, initial game startup and actual Mesa-rendered 3D capture ([full native/Mesa run](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591298034)); real Windows/Linux exports and standalone exported Linux runtime also passed ([desktop package run](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591829653)). The verified source was merged to `main` through PR #49 after Stages 28–37. **This does not certify subjective commercial graphics, real-PC player experience, a 3D home interior or the complete Stage 38 life/career/narrative scope.** The free-floating one-time test workflows have been removed; regular workflow triggers remain manual-only.
+
+
 # Stage 38 — Housing is a real economic and social choice (source implemented, verification open)
 
 ## What actually changed
