@@ -115,6 +115,61 @@ func _verify() -> void:
 				JSON.stringify(damaged.s) != damaged_before:
 			_fail("Damaged historic buyer record authorized money/stock transfers without a valid sale price.")
 			return
+	# A forged but plausible historic buyer price must not authorize
+	# a real refund or dispense owned replacement merchandise. Only the
+	# weighted paid share from the exact original sale ticket is valid.
+	var forged := LifeState.new()
+	forged.s = original.s.duplicate(true)
+	var forged_book: Dictionary = MarketCustomerReceipts.record(forged)
+	var forged_row: Dictionary = forged_book["claims"][0]
+	forged_row["paid_for_unit"] = int(paid_ticket["cash_received"])
+	var fake_original: String = JSON.stringify(forged.s)
+	for response in MarketCustomerReceipts.REMEDY_ACTIONS:
+		var blocked: Dictionary = MarketCustomerReceipts.quote(forged,response)
+		if bool(blocked.get("allowed",true)) or \
+				not str(blocked.get("reason","")).contains("conflicts") or \
+				JSON.stringify(forged.s) != fake_original:
+			_fail("Inflated consumer demand was accepted without the exact original paid sale share.")
+			return
+	# Ticket rollover must NEVER erase evidence supporting an unresolved
+	# claimant. Forty later real market sales can push old normal tickets
+	# off the bounded list, but the old still-open paid ticket stays.
+	var rollover := LifeState.new()
+	rollover.s = original.s.duplicate(true)
+	rollover.s["stats"]["money"] = 30000
+	var no_claim_seed := -1
+	for candidate in range(1,100):
+		var roll_check := LifeState.new()
+		roll_check.s = rollover.s.duplicate(true)
+		roll_check.s["seed"] = candidate
+		roll_check._roll()
+		var check_receipt: float = roll_check._roll()
+		if check_receipt > 0.30 and check_receipt < 0.85:
+			no_claim_seed = candidate
+			break
+	if no_claim_seed == -1:
+		_fail("Cannot find an unchanged market RNG seed without a new question.")
+		return
+	for i in range(45):
+		rollover.s["focus"] = 5
+		rollover.street_action("buy_basic")
+		rollover.s["focus"] = 5
+		rollover.s["seed"] = no_claim_seed
+		rollover.street_action("sell")
+	var rollover_book: Dictionary = MarketCustomerReceipts.record(rollover)
+	var evidence_before: Dictionary = MarketCustomerReceipts.active_claim(rollover)
+	if rollover_book["tickets"].size() > MarketCustomerReceipts.MAX_TICKETS+1 or \
+			int(rollover_book.get("total_real_tickets",0)) != 46 or \
+			int(evidence_before.get("id",0)) != int(old["id"]) or \
+			not bool(MarketCustomerReceipts.quote(rollover,"refund_customer").get("allowed",false)):
+		_fail("Ticket history rollover destroyed original paid evidence for an unresolved buyer.")
+		return
+	rollover.s["focus"] = 5
+	MarketCustomerReceipts.execute(rollover,"refund_customer")
+	if MarketCustomerReceipts.record(rollover)["tickets"].size() != MarketCustomerReceipts.MAX_TICKETS or \
+			int(MarketCustomerReceipts.snapshot(rollover).get("unresolved_claims",0)) != 0:
+		_fail("Resolved buyer ticket was not safely bounded after genuine refund.")
+		return
 	# Physical replacement must be one ACTUALLY OWNED parcel and write
 	# off its actual paid acquisition cost (separate from sales and spoilage).
 	var replace := LifeState.new()
