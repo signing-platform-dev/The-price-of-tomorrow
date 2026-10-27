@@ -49,6 +49,7 @@ var footstep_cooldown := 0.0
 var shift_button: Button
 var week_button: Button
 var week_reckoning_panel: WeekReckoningPanel
+var player_walk: PlayerWalkNavigator
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
 var resource_line: Label
@@ -119,6 +120,10 @@ func _ready() -> void:
 	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
 	_create_explorer()
 	_create_camera()
+	player_walk = PlayerWalkNavigator.new()
+	player_walk.name = "OutdoorPhysicalClickToWalk"
+	add_child(player_walk)
+	player_walk.setup(market_navigation)
 	visibility_controller = MarketCameraVisibility.new()
 	visibility_controller.name = "CameraOcclusionGuard"
 	add_child(visibility_controller)
@@ -321,6 +326,8 @@ func _scene_for_district(id: String) -> String:
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
+	if player_walk != null:
+		player_walk.stop("transport")
 	# Guard: physical interaction only, no free travel or teleport exploit.
 	if current_space != "outdoor" or explorer == null or life == null:
 		return "Travel from the shared transport interchange outside."
@@ -538,7 +545,7 @@ func _create_hud() -> void:
 	detail.position = Vector2(26, 58)
 	detail.add_theme_font_size_override("font_size", 15)
 	detail.add_theme_color_override("font_color", Color.WHITE)
-	detail.text = "WASD / stick: move   •   Shift / L3: run   •   Q/R / shoulders: orbit   •   Wheel: zoom   •   E / A: enter/interact"
+	detail.text = "WASD / stick: move   •   Left-click floor: walk outdoors   •   Q/R: orbit   •   Wheel: zoom   •   E / A: interact"
 	canvas.add_child(detail)
 	resource_line = Label.new()
 	resource_line.position = Vector2(26, 87)
@@ -752,6 +759,12 @@ func _physics_process(delta: float) -> void:
 		return
 	var axes := Input.get_vector("tpt_left", "tpt_right", "tpt_forward", "tpt_back")
 	var travel_direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, camera_pivot.rotation.y)
+	if player_walk != null and current_space == "outdoor":
+		if axes.length_squared() > 0.02:
+			if player_walk.active:
+				player_walk.stop("manual_override")
+		elif player_walk.active:
+			travel_direction = player_walk.heading(explorer.position)
 	if travel_direction.length_squared() > 1.0:
 		travel_direction = travel_direction.normalized()
 	var speed: float = RUN_SPEED if Input.is_action_pressed("tpt_run") else WALK_SPEED
@@ -761,7 +774,10 @@ func _physics_process(delta: float) -> void:
 		explorer.velocity.y = -0.2
 	else:
 		explorer.velocity.y -= GRAVITY * delta
+	var before_physical_move: Vector3 = explorer.position
 	explorer.move_and_slide()
+	if player_walk != null and player_walk.active:
+		player_walk.report_movement(before_physical_move,explorer.position,delta)
 	var walking: bool = travel_direction.length_squared() > 0.02 and explorer.is_on_floor()
 	footstep_cooldown = maxf(0.0,footstep_cooldown - delta)
 	if walking and footstep_cooldown <= 0.0:
@@ -799,8 +815,11 @@ func _process(delta: float) -> void:
 					fps_value,graphics_profile," · RECORDING" if metrics.active else ""]
 	if explorer != null:
 		stride_clock += delta
-		var moving: bool = Input.get_vector("tpt_left","tpt_right",
-			"tpt_forward","tpt_back").length_squared() > 0.02 and 			(dialogue == null or not dialogue.visible)
+		var moving: bool = (Input.get_vector("tpt_left","tpt_right",
+			"tpt_forward","tpt_back").length_squared() > 0.02 or \
+			(player_walk != null and player_walk.active)) and \
+			(dialogue == null or not dialogue.visible) and \
+			(week_reckoning_panel == null or not week_reckoning_panel.visible)
 		FigureMotion.animate(explorer,stride_clock,moving and not reduced_motion,
 			1.4 if Input.is_action_pressed("tpt_run") else 1.0)
 	if market_people != null and explorer != null and life != null and life.is_alive() and 			(dialogue == null or not dialogue.visible) and \
@@ -823,12 +842,54 @@ func _unhandled_input(event: InputEvent) -> void:
 	if camera == null:
 		return
 	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if event.button_index == MOUSE_BUTTON_LEFT and \
+				(dialogue == null or not dialogue.visible):
+			_request_click_walking(event.position)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.size = maxf(11.0, camera.size - 1.5)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.size = minf(34.0, camera.size + 1.5)
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_pivot.rotation.y -= event.relative.x * 0.008
+
+func _request_click_walking(screen_point: Vector2) -> bool:
+	# Do not use a projected ground plane: players must click a real
+	# collision-enabled floor rather than hidden space behind a solid wall.
+	if camera == null or explorer == null or player_walk == null or \
+			current_space != "outdoor" or life == null or not life.is_alive() or \
+			(dialogue != null and dialogue.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible):
+		return false
+	var origin: Vector3 = camera.project_ray_origin(screen_point)
+	var ray_direction: Vector3 = camera.project_ray_normal(screen_point)
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin,origin+ray_direction*150.0)
+	var collision: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	if collision.is_empty() or str((collision.get("collider") as Node).name) != "Ground Collision":
+		return false
+	var surface_normal: Vector3 = collision.get("normal",Vector3.ZERO)
+	if surface_normal.y < 0.85:
+		return false
+	var spot: Vector3 = collision.get("position",Vector3.ZERO)
+	return _request_world_walk(spot)
+
+
+func _request_world_walk(location: Vector3) -> bool:
+	# Canonical internal entry used by both real mouse ray and native tests.
+	if player_walk == null or explorer == null or life == null or not life.is_alive() or \
+			current_space != "outdoor" or \
+			(dialogue != null and dialogue.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible):
+		return false
+	var accepted: bool = player_walk.request(explorer.position,location)
+	if accepted and outcome_line != null:
+		outcome_line.text = "Walking to marked location. WASD / stick cancels the route; E interacts only when nearby."
+	return accepted
+
+
+func stage20_diagnostics() -> Dictionary:
+	return player_walk.diagnostics() if player_walk != null else {}
+
 
 func _update_proximity() -> void:
 	var previous_label: String = str(closest.get("label", ""))
@@ -877,6 +938,8 @@ func _activate_closest() -> void:
 func enter_room(room_id: String) -> bool:
 	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
 		return false
+	if player_walk != null:
+		player_walk.stop("enter_room")
 	outside_position = explorer.position
 	if camera != null:
 		outdoor_camera_zoom = camera.size if current_space == "outdoor" else outdoor_camera_zoom
@@ -896,6 +959,8 @@ func enter_room(room_id: String) -> bool:
 func leave_room() -> bool:
 	if current_space == "outdoor":
 		return false
+	if player_walk != null:
+		player_walk.stop("leave_room")
 	current_space = "outdoor"
 	if visibility_controller != null:
 		visibility_controller.clear()
@@ -954,6 +1019,8 @@ func _go_to_panel(tab: String) -> void:
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
+	if player_walk != null:
+		player_walk.stop("leaving_hub")
 	if metrics != null and metrics.active:
 		metrics.finish_and_save()
 	if playtest != null and playtest.active:
@@ -1021,6 +1088,8 @@ func _dialogue_button(body: String, action: String, disabled: bool = false) -> v
 func _open_actor_dialogue(actor: Dictionary) -> void:
 	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
 		return
+	if player_walk != null:
+		player_walk.stop("interaction")
 	selected_actor = actor.duplicate()
 	conversation_feedback = ""
 	if thread_panel != null:
@@ -1233,6 +1302,8 @@ func _refresh_resource_line() -> void:
 			int(life.s["stats"]["civic_experience"])]
 
 func _request_week_advance() -> void:
+	if player_walk != null:
+		player_walk.stop("week_review")
 	# Button/controller input never skips this deliberate finite-life choice.
 	if life == null or week_reckoning_panel == null or not life.is_alive():
 		return
