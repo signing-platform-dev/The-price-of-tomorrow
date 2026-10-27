@@ -72,7 +72,8 @@ func _render_review() -> void:
 		return
 	await _stable_frame()
 	if not world.player_walk.active or not world.player_walk.marker.visible:
-		_fail("Stage 20 destination marker vanished before screenshot.")
+		_fail("Stage 20 destination marker vanished before screenshot: %s / player %s" % [
+			str(world.stage20_diagnostics()),str(world.explorer.position)])
 		return
 	if not await _capture("stage20_real_3d_click_to_walk_target"):
 		_fail("Actual rendered Stage 20 physical route marker frame missing.")
