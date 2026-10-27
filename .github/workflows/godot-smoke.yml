@@ -1,13 +1,15 @@
 name: Godot 4.7.2 native acceptance gate
+# QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'godot/**'
-      - 'tests/**'
-      - 'project.godot'
-      - 'data/**'
-      - '.github/workflows/godot-smoke.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-godot-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   godot-headless:
     runs-on: ubuntu-latest
