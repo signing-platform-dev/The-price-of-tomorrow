@@ -137,6 +137,30 @@ func _verify() -> void:
 			int(life.s["street"]["inventory"]["basic"]) != 0:
 		_fail("Forward goods arrived before the locked settlement week.")
 		return
+	# Read-only financial preview: next week's still-unpaid supplier balance
+	# counts as a genuine existing liability. A hypothetical full payment
+	# or signed extension removes it from that week, but only the quote
+	# changes; no cash or date changes until the player confirms.
+	var due_preview_before: String = JSON.stringify(life.s)
+	var canonical_due: Dictionary = WeekReckoning.preview(life)
+	var original_due: int = int(order["balance"])
+	var simple_buffer: Dictionary = SupplierDeskPanel.liquidity_snapshot(life,0,"")
+	var extended_buffer: Dictionary = SupplierDeskPanel.liquidity_snapshot(life,25,"extend_order")
+	var prepaid_buffer: Dictionary = SupplierDeskPanel.liquidity_snapshot(life,original_due,"prepay_balance")
+	var base_without_supplier: int = int(life.s["stats"]["money"]) - \
+		int(canonical_due.get("estimated_household_cost",0)) - \
+		int(canonical_due.get("estimated_stall_payment_including_arrears",0))
+	if not bool(canonical_due.get("supplier_due_next",false)) or \
+			int(simple_buffer.get("next_supplier_balance_due",-1)) != original_due or \
+			int(simple_buffer.get("next_week_cash_only_buffer",0)) != base_without_supplier-original_due or \
+			int(extended_buffer.get("original_supplier_due",-1)) != original_due or \
+			int(extended_buffer.get("next_supplier_balance_due",-1)) != 0 or \
+			int(extended_buffer.get("next_week_cash_only_buffer",0)) != base_without_supplier-25 or \
+			int(prepaid_buffer.get("next_supplier_balance_due",-1)) != 0 or \
+			int(prepaid_buffer.get("next_week_cash_only_buffer",0)) != base_without_supplier-original_due or \
+			JSON.stringify(life.s) != due_preview_before:
+		_fail("Supplier cash-only preview hid real upcoming balances, treated a hypothetical extension as real, or mutated the life.")
+		return
 	var final_due: int = int(order["balance"])
 	var prior_stock: int = int(life.s["street"]["inventory"]["basic"])
 	# Ensure household and stall rent cannot consume the reserved balance
