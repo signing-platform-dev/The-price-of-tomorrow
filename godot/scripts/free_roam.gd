@@ -1049,6 +1049,8 @@ func _render_actor_dialogue() -> void:
 			var npc_id := str(selected_actor.get("npc_id",""))
 			if action == "reciprocate":
 				reason = life.reciprocity_availability(npc_id)
+			elif action == "request" and life.introduction_availability(npc_id) != "":
+				reason = life.introduction_availability(npc_id)
 			elif int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
 				reason = "You already spoke this week."
 			elif int(life.s["focus"]) < 1:
