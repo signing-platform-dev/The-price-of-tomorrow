@@ -116,6 +116,8 @@ func show_dashboard(life: LifeState) -> void:
 		_line("ACTIVE ORDER #%d · %d %s bundles · Week %d due · NC %d balance outstanding." % [
 			int(pending["id"]),int(pending["units"]),str(pending["quality"]),
 			int(pending["due_week"]),int(pending["balance"])],true)
+		if int(pending.get("extension_count",0)) > 0:
+			_line("A one-time supplier amendment moved delivery here; NC %d extension fee already spent. No second extension can be purchased." % int(pending.get("extension_fee_paid",0)))
 		if int(pending.get("balance",0)) == 0:
 			_line("FULLY PREPAID in Week %d. Cash is already committed. Goods arrive in Week %d; this binding order cannot be cancelled." % [
 				int(pending.get("prepaid_week",0)),int(pending["due_week"])],true)
@@ -126,7 +128,7 @@ func show_dashboard(life: LifeState) -> void:
 		int(book["delivered"]),int(book["defaulted"]),int(book["cancelled"])])
 	if int(life.s["week"]) < int(book.get("blocked_until_week",0)):
 		_line("COOPERATIVE CONTRACT SUSPENSION: New forward orders unavailable until Week %d after the unpaid settlement." % int(book["blocked_until_week"]),true)
-	for op in ["reserve_basic","reserve_quality","prepay_balance","cancel_order"]:
+	for op in ["reserve_basic","reserve_quality","prepay_balance","extend_order","cancel_order"]:
 		var data: Dictionary = MarketSupplierCommitment.quote(life,op)
 		var button := Button.new()
 		var label_text := ""
@@ -139,6 +141,8 @@ func show_dashboard(life: LifeState) -> void:
 					int(data["deposit"]),int(data["balance"]),int(data["due_week"])]
 			"prepay_balance":
 				label_text = "Pay remaining NC %d EARLY · 1 time; order becomes binding" % int(data["balance"])
+			"extend_order":
+				label_text = "Request ONE extra week · pay NC %d now · 1 time" % int(data.get("extension_fee",0))
 			"cancel_order":
 				label_text = "Cancel and forfeit deposit · 1 time"
 		button.text = label_text + (" — " + str(data["reason"]) if not bool(data["allowed"]) else "")
@@ -165,6 +169,12 @@ func _select(life: LifeState, action: String) -> void:
 	if str(action) == "cancel_order":
 		_line("CANCEL ORDER: permanently surrender NC %d paid deposit; no stock or refund is received." % int(quote["deposit"]),true)
 		_line("Any unpaid NC %d future balance is cancelled." % int(quote["balance"]))
+	elif str(action) == "extend_order":
+		_line("ONE-WEEK EXTENSION: Pay NC %d NONREFUNDABLE fee now, plus one time unit." % int(quote["extension_fee"]),true)
+		_line("Order #%d moves from Week %d to Week %d. The NC %d unpaid purchase balance is STILL due after that week\u0027s household and stall bills." % [
+			int(quote["pending"].get("id",0)),int(quote["due_week"]),int(quote["new_due_week"]),int(quote["balance"])],true)
+		_line("Extending leaves NC %d cash now, cannot be repeated, and does not guarantee stock sales or a future ability to pay." % [
+			int(quote["cash"])-int(quote["extension_fee"])])
 	elif str(action) == "prepay_balance":
 		_line("PAY NC %d NOW to clear the entire remaining balance for order #%d." % [
 			int(quote["cash_due_now"]),int(quote["pending"].get("id",0))],true)
