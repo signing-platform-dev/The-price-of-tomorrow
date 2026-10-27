@@ -19,7 +19,7 @@ jobs:
   real-godot-acceptance:
     if: ${{ github.head_ref == 'verify-one-shot-stage38-20261027' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Run all JavaScript simulation and narrative tests
@@ -35,11 +35,18 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp
           chmod +x /tmp/Godot_v4.7.2-stable_linux.x86_64
           /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --version
-      - name: Actually parse/import 3D project, assets and scripts
-        run: timeout 160s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
+      - name: Fail FAST on any native script import or compile errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 110s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit 2>&1 | tee /tmp/tpt_import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/tpt_import.log; then
+            echo "Godot returned import status 0 but native script compilation FAILED."
+            exit 1
+          fi
       - name: Actually test Stage 38 housing economy and relatives' agency
-        run: timeout 155s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage38_housing.gd
+        run: timeout 75s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage38_housing.gd
       - name: Actually test Stage 37 market cash-book accounting
-        run: timeout 155s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd
+        run: timeout 95s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd
       - name: Actually test Stage 35 customer remedies
-        run: timeout 155s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd
+        run: timeout 95s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd
