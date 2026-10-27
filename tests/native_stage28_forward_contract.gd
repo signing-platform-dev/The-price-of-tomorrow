@@ -67,6 +67,12 @@ func _verify() -> void:
 			int(order.get("balance",-1)) != price-deposit:
 		_fail("Forward reservation did not take exactly one real deposit and time with zero new goods.")
 		return
+	var loaded: LifeState = LifeState.new()
+	var restored: Dictionary = MarketSupplierCommitment.record(loaded).get("pending",{})
+	if restored.is_empty() or int(restored.get("id",-1)) != int(order["id"]) or \
+			int(restored.get("due_week",-1)) != int(order["due_week"]):
+		_fail("The irreversible forward contract was not saved and restored.")
+		return
 	var held: String = JSON.stringify(life.s)
 	if life.forward_order_action("reserve_quality").contains("Forward order #") or JSON.stringify(life.s) != held:
 		_fail("An active forward order allowed a second overlapping order.")
@@ -145,6 +151,20 @@ func _verify() -> void:
 			int(outcome.get("supplier_defaulted_change",0)) != 1 or \
 			not str(outcome.get("supplier_settlement_note","")).contains("defaulted"):
 		_fail("Unfunded order fabricated stock or hid nonpayment consequences.")
+		return
+	# Old save migration initializes a missing record without changing money,
+	# owned bundles, stock purchase receipts or the persisted RNG seed.
+	var migration_money: int = int(life.s["stats"]["money"])
+	var migration_seed: int = int(life.s["seed"])
+	var migration_inventory: String = JSON.stringify(life.s["street"]["inventory"])
+	life.s["street"].erase("supplier_commitment")
+	life.save_game()
+	var migrated: LifeState = LifeState.new()
+	if not migrated.s["street"].has("supplier_commitment") or \
+			int(migrated.s["stats"]["money"]) != migration_money or \
+			int(migrated.s["seed"]) != migration_seed or \
+			JSON.stringify(migrated.s["street"]["inventory"]) != migration_inventory:
+		_fail("Legacy save migration damaged previous cash, RNG or inventory.")
 		return
 	# Actual 3D character, physical room, confirmation modal and stale check.
 	life.new_game("STAGE28-NATIVE-SCENE","working")
