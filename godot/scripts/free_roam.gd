@@ -969,6 +969,10 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 		return
 	selected_actor = actor.duplicate()
 	last_actor_voice = ""
+	# Hide HUD action feedback while a full NPC conversation has its own
+	# visible response; real rendered QA showed otherwise illegible overlap.
+	if outcome_line != null:
+		outcome_line.visible = false
 	if thread_panel != null:
 		thread_panel.visible = false
 	dialogue.visible = true
@@ -979,6 +983,8 @@ func _close_actor_dialogue() -> void:
 	last_actor_voice = ""
 	if dialogue != null:
 		dialogue.visible = false
+	if outcome_line != null:
+		outcome_line.visible = true
 
 func _render_actor_dialogue() -> void:
 	if dialogue == null or not dialogue.visible:
@@ -1027,12 +1033,14 @@ func _render_actor_dialogue() -> void:
 			_dialogue_label(npc_dialogue.relationship_summary(id))
 		var open_offer: Dictionary = NPCReciprocity.pending(life.s,id)
 		if not open_offer.is_empty():
-			actions.append("reciprocate")
+			# Make a pending, affordable opportunity visible *above*
+			# disabled repeated meeting actions, without scrolling.
+			actions.insert(0,"reciprocate")
 		_dialogue_label("Introduction favors can create time-bound obligations. You may repay them or let them lapse.")
 	else:
 		_dialogue_label("No service is available from this contact.")
 	for action in actions:
-		var label_text := _action_display(action)
+		var label_text := "Help with correspondence (NC 45 + 1 time)" if action == "reciprocate" else _action_display(action)
 		var reason := ""
 		if ["buy_basic","buy_quality","sell","join_coop","canvass","petition"].has(action):
 			reason = life.street_availability(action)
