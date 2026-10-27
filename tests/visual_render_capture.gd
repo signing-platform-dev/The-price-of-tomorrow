@@ -34,7 +34,7 @@ func _capture(name_value: String) -> bool:
 	# A full-screen dark modal intentionally occludes the colorful 3D city.
 	# Its proof is live, readable UI and a real pixel change on settlement.
 	# Other outdoor/interior frames retain the stricter color diversity gate.
-	var palette_floor: int = 4 if name_value.begins_with("stage19_") else 7
+	var palette_floor: int = 4 if name_value.begins_with("stage19_") or name_value.begins_with("stage24_") else 7
 	if unique_buckets.size() < palette_floor:
 		push_error("The rendered screenshot contains too few distinct color regions ("+str(unique_buckets.size())+").")
 		return false
@@ -307,7 +307,37 @@ func _render_review() -> void:
 		_fail("Stage 23 real market without owned stock failed to render.")
 		return
 	world.call("_activate_closest")
-	world.call("_choose_actor_action","buy_basic")
+	# Stage 24: the real physical vendor's interactive button now opens
+	# a *read-only* exact current-price quote, and its consent button
+	# executes the original LifeState transaction precisely once.
+	var before_trade_week: int = int(world.life.s["week"])
+	var before_trade_cash: int = int(world.life.s["stats"]["money"])
+	world.call("_request_trade_action","buy_basic")
+	if world.trade_panel == null or not world.trade_panel.visible or \
+			world.trade_panel.mode != "preview" or \
+			int(world.life.s["stats"]["money"]) != before_trade_cash:
+		_fail("Stage 24 physical supplier never showed an unchanged-life quote.")
+		return
+	await _stable_frame()
+	if not await _capture("stage24_real_trade_terms_before_consent"):
+		_fail("Real supplier quote failed Godot GPU screenshot review.")
+		return
+	world.trade_panel.confirm_button.pressed.emit()
+	if world.trade_panel.mode != "receipt" or \
+			int(world.life.s["week"]) != before_trade_week or \
+			int(world.life.s["stats"]["money"]) >= before_trade_cash:
+		_fail("Stage 24 actual paid purchase did not show the right-life receipt.")
+		return
+	await _stable_frame()
+	if not await _capture("stage24_committed_paid_goods_receipt"):
+		_fail("Stage 24 committed economic receipt didn't render.")
+		return
+	var receipt_change: int = _changed_character_pixels(
+			"stage24_real_trade_terms_before_consent","stage24_committed_paid_goods_receipt")
+	if receipt_change < 180:
+		_fail("Stage 24 actual forecast and receipt pixels barely differ: %d" % receipt_change)
+		return
+	world.trade_panel.close_button.pressed.emit()
 	world.call("_close_actor_dialogue")
 	if int(world.stage23_diagnostics().get("visible_basic",-1)) != 8:
 		_fail("Real paid 3D trader purchase didn't make precisely eight bundles visible.")
@@ -399,6 +429,7 @@ func _render_review() -> void:
 		"stage21_citizen_approach":world.stage21_diagnostics(),
 		"stage22_real_daypart_lighting":world.stage22_diagnostics(),
 		"stage23_real_market_stock":world.stage23_diagnostics(),
+		"stage24_counter_decision":world.stage24_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -408,7 +439,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE23 RENDERED REVIEW PASS: true purchased stock visible in 3D, dusk pixel changes and physical life economy")
+	print("STAGE24 RENDERED REVIEW PASS: true quoted-and-paid counter, owned 3D stock, dusk and economic life")
 	world.free()
 	quit(0)
 

@@ -88,3 +88,16 @@ Low/Balanced/High. Software-rendered CI images are not physical PC results.
 ### Stage 23 — real owned stock rendered in the 3D market
 
 In Old Market, approach the **seller** and actually purchase stock in dialogue. The stall now displays one visible bundle for each real owned unit (up to 24 shown per type, with an exact total label if more). Pay for quality bundles at the **cooperative clerk inside the actual room**; on return, the other display visibly changes. Real sales remove parcels; every fourth week may spoil some unsold everyday bundles. Use **E / gamepad A** at the nearby physical stock audit marker for a free read-only account of holdings, receipts and conditional spoilage exposure. Report misleading layouts, occlusion or unreadable labels on your real screen; software-rendered CI is not real-player hardware approval.
+
+
+### Stage 24 — Trade with informed consent
+
+At the real outdoor trader or indoor cooperative clerk, select a legitimate
+purchase, sale or cooperative action. The market displays a full-screen,
+keyboard/controller-accessible **before-trade quote**: current cash, remaining
+time, real inventory, exact inflation-adjusted purchasing expense or clearly
+uncertain sale volume. **Not yet** costs nothing. **Commit this trade** executes
+one canonical paid action and shows your real cash, stock and time changes.
+Try to confirm stale prices, move away from the counter, switch a room or
+open the week-review modal: no stale merchant quote should execute. Report
+accessibility, framing, controller tab-order and economic clarity problems.
