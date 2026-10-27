@@ -77,6 +77,29 @@ func _verify() -> void:
 			int(restored.get("due_week",-1)) != int(order["due_week"]):
 		_fail("The irreversible forward contract was not saved and restored.")
 		return
+	# A finite life can end before its deferred order matures. The estate
+	# must record a real unpaid claim without inventing payment or delivery.
+	var deceased := LifeState.new()
+	deceased.s = life.s.duplicate(true)
+	var before_death_cash: int = int(deceased.s["stats"]["money"])
+	var before_death_stock: String = JSON.stringify(deceased.s["street"]["inventory"])
+	var before_death_pending: String = JSON.stringify(MarketSupplierCommitment.record(deceased).get("pending",{}))
+	deceased._complete_life("test of an interrupted finite life")
+	var estate: Dictionary = deceased.s["life"].get("legacy",{})
+	var claim: Dictionary = estate.get("outstanding_supplier_claim",{})
+	var has_creditor_voice := false
+	for voice in estate.get("voices",[]):
+		if str(voice.get("speaker","")) == "The cooperative accounts register":
+			has_creditor_voice = true
+	if deceased.is_alive() or claim.is_empty() or \
+			int(claim.get("outstanding_balance",-1)) != int(order["balance"]) or \
+			not bool(claim.get("not_settled",false)) or not has_creditor_voice or \
+			int(deceased.s["stats"]["money"]) != before_death_cash or \
+			JSON.stringify(deceased.s["street"]["inventory"]) != before_death_stock or \
+			JSON.stringify(MarketSupplierCommitment.record(deceased).get("pending",{})) != before_death_pending or \
+			bool(MarketSupplierCommitment.quote(deceased,"cancel_order").get("allowed",true)):
+		_fail("Death erased a true unpaid supplier claim or minted estate cash or goods.")
+		return
 	var held: String = JSON.stringify(life.s)
 	if life.forward_order_action("reserve_quality").contains("Forward order #") or JSON.stringify(life.s) != held:
 		_fail("An active forward order allowed a second overlapping order.")
@@ -221,6 +244,15 @@ func _verify() -> void:
 	root.add_child(world)
 	for i in range(8):
 		await physics_frame
+	var start_world: String = JSON.stringify(world.life.s)
+	var start_sign: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
+	if not bool(start_sign.get("installed",false)) or bool(start_sign.get("pending",true)) or \
+			not str(start_sign.get("status_text","")).contains("No outstanding forward order") or \
+			JSON.stringify(world.life.s) != start_world or \
+			not bool(start_sign.get("read_only",false)) or \
+			not bool(start_sign.get("adds_collision",true)) == false:
+		_fail("The actual 3D cooperative sign is absent, misleading or mutates economic state.")
+		return
 	if world.supplier_panel == null or world.supplier_panel.visible or \
 			world.current_space != "outdoor" or world.call("_at_supplier_clerk"):
 		_fail("Supplier desk can be accessed without physically entering its room.")
@@ -268,6 +300,13 @@ func _verify() -> void:
 			int(world.life.s["stats"]["money"]) != money-locked_deposit or \
 			MarketSupplierCommitment.record(world.life).get("pending",{}).is_empty():
 		_fail("Physical confirmation failed to collect the one real supplier deposit.")
+		return
+	var order_visual: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
+	if not bool(order_visual.get("pending",false)) or \
+			int(order_visual.get("balance",-1)) != int(panel.proposal.get("balance",order_visual.get("balance",-1))) or \
+			int(order_visual.get("order_id",0)) < 1 or \
+			not str(order_visual.get("status_text","")).contains("SIGNED ORDER"):
+		_fail("3D cooperative sign did not reflect the actual committed obligation.")
 		return
 	var settled_ui: String = JSON.stringify(world.life.s)
 	panel.confirm_button.pressed.emit()
