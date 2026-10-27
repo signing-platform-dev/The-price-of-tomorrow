@@ -87,3 +87,6 @@ jobs:
 
       - name: Stage 17 voluntary local PC diagnostics, cross-hub restart and privacy
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage17_playtest_acceptance.gd
+
+      - name: Stage 19 non-mutating week forecast, explicit one-way confirmation and factual receipt
+        run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage19_week_reckoning.gd
