@@ -107,10 +107,10 @@ func observe_week(previous: Dictionary) -> int:
 			if _insert(state,action):
 				additions += 1
 	var society: Dictionary = life.s.get("city",{}).get("market_society",{})
-	for signal in society.get("signals",[]):
-		if int(signal.get("week",0)) != week:
+	for report in society.get("signals",[]):
+		if int(report.get("week",0)) != week:
 			continue
-		var note: String = str(signal.get("text",""))
+		var note: String = str(report.get("text",""))
 		var implicated := []
 		# Match explicit canonical actor names in the generated signal.
 		# Do not infer someone took part merely from their current district.
