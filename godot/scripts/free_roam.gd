@@ -50,6 +50,7 @@ var shift_button: Button
 var week_button: Button
 var week_reckoning_panel: WeekReckoningPanel
 var player_walk: PlayerWalkNavigator
+var citizen_approach: CitizenApproach
 var pending_walk_screen := Vector2(-1,-1)
 var dialogue: PanelContainer
 var dialogue_body: VBoxContainer
@@ -125,6 +126,10 @@ func _ready() -> void:
 	player_walk.name = "OutdoorPhysicalClickToWalk"
 	add_child(player_walk)
 	player_walk.setup(market_navigation,explorer)
+	citizen_approach = CitizenApproach.new()
+	citizen_approach.name = "VisibleCitizenApproach"
+	add_child(citizen_approach)
+	citizen_approach.setup(explorer,camera,market_navigation,market_people,player_walk)
 	visibility_controller = MarketCameraVisibility.new()
 	visibility_controller.name = "CameraOcclusionGuard"
 	add_child(visibility_controller)
@@ -327,6 +332,8 @@ func _scene_for_district(id: String) -> String:
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
+	if citizen_approach != null:
+		citizen_approach.clear("transport")
 	if player_walk != null:
 		player_walk.stop("transport")
 	# Guard: physical interaction only, no free travel or teleport exploit.
@@ -546,7 +553,7 @@ func _create_hud() -> void:
 	detail.position = Vector2(26, 58)
 	detail.add_theme_font_size_override("font_size", 15)
 	detail.add_theme_color_override("font_color", Color.WHITE)
-	detail.text = "WASD / stick: move   •   Left-click floor: walk outdoors   •   Q/R: orbit   •   Wheel: zoom   •   E / A: interact"
+	detail.text = "WASD / stick: move   •   Left-click floor: walk / person: approach   •   Q/R: orbit   •   E / A: interact"
 	canvas.add_child(detail)
 	resource_line = Label.new()
 	resource_line.position = Vector2(26, 87)
@@ -765,6 +772,9 @@ func _physics_process(delta: float) -> void:
 		pending_walk_screen = Vector2(-1,-1)
 		_request_click_walking(queued_screen)
 	var axes := Input.get_vector("tpt_left", "tpt_right", "tpt_forward", "tpt_back")
+	if axes.length_squared() > 0.02 and citizen_approach != null and \
+			citizen_approach.current_id != "":
+		citizen_approach.clear("manual_override")
 	var travel_direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, camera_pivot.rotation.y)
 	if player_walk != null and current_space == "outdoor":
 		if axes.length_squared() > 0.02:
@@ -785,6 +795,8 @@ func _physics_process(delta: float) -> void:
 	explorer.move_and_slide()
 	if player_walk != null and player_walk.active:
 		player_walk.report_movement(before_physical_move,explorer.position,delta)
+	if citizen_approach != null:
+		citizen_approach.update_approach(delta)
 	var walking: bool = travel_direction.length_squared() > 0.02 and explorer.is_on_floor()
 	footstep_cooldown = maxf(0.0,footstep_cooldown - delta)
 	if walking and footstep_cooldown <= 0.0:
@@ -868,6 +880,13 @@ func _request_click_walking(screen_point: Vector2) -> bool:
 			(dialogue != null and dialogue.visible) or \
 			(week_reckoning_panel != null and week_reckoning_panel.visible):
 		return false
+	# Actor hit-testing uses the actual visible body segment and a real
+	# occlusion ray before the ordinary Stage 20 ground-walking click.
+	if citizen_approach != null:
+		var selected: Dictionary = citizen_approach.screen_pick(
+			screen_point,get_world_3d().direct_space_state)
+		if not selected.is_empty():
+			return _request_actor_approach(selected)
 	var origin: Vector3 = camera.project_ray_origin(screen_point)
 	var ray_direction: Vector3 = camera.project_ray_normal(screen_point)
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
@@ -882,6 +901,24 @@ func _request_click_walking(screen_point: Vector2) -> bool:
 	return _request_world_walk(spot)
 
 
+func _request_actor_approach(actor: Dictionary) -> bool:
+	if current_space != "outdoor" or citizen_approach == null or life == null or \
+			not life.is_alive() or (dialogue != null and dialogue.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible):
+		return false
+	var accepted: bool = citizen_approach.begin(actor)
+	if outcome_line != null:
+		outcome_line.text = ("Approaching %s in the world. Press E / A when nearby; no conversation starts automatically." % [
+			str(actor.get("name","citizen"))]) if accepted else \
+			"No safe public path to this contact right now. Move closer and try again."
+	_update_proximity()
+	return accepted
+
+
+func stage21_diagnostics() -> Dictionary:
+	return citizen_approach.diagnostics() if citizen_approach != null else {}
+
+
 func _request_world_walk(location: Vector3) -> bool:
 	# Canonical internal entry used by both real mouse ray and native tests.
 	if player_walk == null or explorer == null or life == null or not life.is_alive() or \
@@ -889,6 +926,8 @@ func _request_world_walk(location: Vector3) -> bool:
 			(dialogue != null and dialogue.visible) or \
 			(week_reckoning_panel != null and week_reckoning_panel.visible):
 		return false
+	if citizen_approach != null and citizen_approach.current_id != "":
+		citizen_approach.clear("ground_destination")
 	var accepted: bool = player_walk.request(explorer.position,location)
 	if accepted and outcome_line != null:
 		outcome_line.text = "Walking to marked location. WASD / stick cancels the route; E interacts only when nearby."
@@ -914,6 +953,12 @@ func _update_proximity() -> void:
 		if dist < nearest:
 			nearest = dist
 			closest = marker
+	# A deliberate click on a citizen always keeps the SAME specific
+	# person selected for E/A, even beside another nearer staff member.
+	if citizen_approach != null:
+		var chosen: Dictionary = citizen_approach.usable_contact()
+		if not chosen.is_empty():
+			closest = chosen
 	_update_wayfinding_labels()
 	if prompt != null and interact_button != null:
 		interact_button.disabled = closest.is_empty()
@@ -924,6 +969,12 @@ func _update_proximity() -> void:
 			prompt.text = str(closest["label"]) + "   •   E / A to interact"
 
 func _activate_closest() -> void:
+	# Reconfirm current live actor position. No NPC is auto-contacted from
+	# a previously clicked screen coordinate or stale staff shift.
+	if citizen_approach != null and citizen_approach.current_id != "":
+		var focused: Dictionary = citizen_approach.usable_contact()
+		if not focused.is_empty():
+			closest = focused
 	if closest.is_empty():
 		return
 	var kind: String = str(closest.get("kind", "activity"))
@@ -946,6 +997,8 @@ func _activate_closest() -> void:
 func enter_room(room_id: String) -> bool:
 	if current_space != "outdoor" or kit == null or not kit.has_room(room_id):
 		return false
+	if citizen_approach != null:
+		citizen_approach.clear("enter_room")
 	if player_walk != null:
 		player_walk.stop("enter_room")
 	outside_position = explorer.position
@@ -967,6 +1020,8 @@ func enter_room(room_id: String) -> bool:
 func leave_room() -> bool:
 	if current_space == "outdoor":
 		return false
+	if citizen_approach != null:
+		citizen_approach.clear("leave_room")
 	if player_walk != null:
 		player_walk.stop("leave_room")
 	current_space = "outdoor"
@@ -1027,6 +1082,8 @@ func _go_to_panel(tab: String) -> void:
 func _leave_world(return_tab: String = "city") -> void:
 	if life == null or explorer == null:
 		return
+	if citizen_approach != null:
+		citizen_approach.clear("leaving_hub")
 	if player_walk != null:
 		player_walk.stop("leaving_hub")
 	if metrics != null and metrics.active:
@@ -1096,6 +1153,8 @@ func _dialogue_button(body: String, action: String, disabled: bool = false) -> v
 func _open_actor_dialogue(actor: Dictionary) -> void:
 	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
 		return
+	if citizen_approach != null:
+		citizen_approach.clear("interaction")
 	if player_walk != null:
 		player_walk.stop("interaction")
 	selected_actor = actor.duplicate()
@@ -1310,6 +1369,8 @@ func _refresh_resource_line() -> void:
 			int(life.s["stats"]["civic_experience"])]
 
 func _request_week_advance() -> void:
+	if citizen_approach != null:
+		citizen_approach.clear("week_review")
 	if player_walk != null:
 		player_walk.stop("week_review")
 	# Button/controller input never skips this deliberate finite-life choice.
@@ -1401,6 +1462,8 @@ func actor_count() -> int:
 func _change_market_shift() -> void:
 	if market_people == null or not life.is_alive():
 		return
+	if citizen_approach != null:
+		citizen_approach.clear("staff_shift")
 	_close_actor_dialogue()
 	market_people.set_shift((market_people.shift_index + 1) % 3)
 	_update_shift_caption()
