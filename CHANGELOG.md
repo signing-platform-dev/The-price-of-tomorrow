@@ -1,3 +1,12 @@
+# Stage 11 — Quaternius CC0 Skinned Humanoid and Native Animation (October 27, 2026)
+
+- Integrated genuine externally authored Quaternius CC0 original 698,560-byte GLB binary, intact from public UMRAM-Bilkent original source. Actual 41-joint skin and eight imported source clips, not fake pivot-animation substitutes.
+- New `RiggedCharacter` finds Skeleton3D/AnimationPlayer, normalizes authored mesh to adult scale, and changes authored Idle/Walk/Run clips with guarded blending without restarting on every frame.
+- Protagonist and pilot named-market NPCs (Nia, Tarek) use the imported skinned rig; original clothing-differentiated procedural characters stay as fallback, limiting uncritical visual homogenization.
+- Source and exact Git blob SHA, CC0 commercial license and non-final artistic status recorded in machine-readable art manifest and detailed source handoff.
+- Native CI tests source scene, skeleton, skinned mesh, all eight animations, actual state shifts, independent NPC animation players, money/time invariants, doors and rights. A new real Godot screenshot visualizes the source walking rig.
+- No false completion claim for the rest of the cast, animation retargeting, dialogue faces, tailored clothing, human quality review or device-level GPU profiling.
+
 # Stage 10 — Actual Kenney Licensed 3D Models (October 27, 2026)
 
 - Imported four original **Kenney City Kit (Suburban) CC0** authored OBJ models with source topology, UVs and normals preserved; replaced missing external MTL texture references with project-assigned tints. No third-party image/material binaries required.

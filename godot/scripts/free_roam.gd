@@ -445,6 +445,15 @@ func _create_explorer() -> void:
 	var actor_art := CharacterArt.new()
 	actor_art.build("player",true,"resident")
 	explorer.add_child(actor_art)
+	# Imported Quaternius genuine skinned mesh + 8 professionally authored
+	# animation clips. Original clothed body remains a fallback and still
+	# supports legacy articulation tests.
+	var licensed := RiggedCharacter.new()
+	licensed.name = "RiggedHumanoid"
+	explorer.add_child(licensed)
+	if licensed.construct():
+		actor_art.visible = false
+		licensed.locomotion(false,false)
 	for existing in explorer.get_children():
 		if existing is MeshInstance3D:
 			existing.visible = false

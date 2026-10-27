@@ -94,6 +94,16 @@ func _render_review() -> void:
 	if not await _capture("articulated_character_portrait"):
 		_fail("Front-facing Godot character render was missing or blank.")
 		return
+	var original_rig: RiggedCharacter = world.explorer.get_node_or_null("RiggedHumanoid")
+	if original_rig == null or not original_rig.ready_to_play:
+		_fail("Stage 11 licensed skinned humanoid did not load for rendered proof.")
+		return
+	original_rig.locomotion(true,false)
+	await _stable_frame()
+	if not await _capture("stage11_real_quaternius_rig_walk"):
+		_fail("Stage 11 genuine skinned/animated character is not visually capturable.")
+		return
+	original_rig.locomotion(false,false)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
@@ -118,6 +128,7 @@ func _render_review() -> void:
 		"character_art":"Stage 8 generated adult character with articulated hierarchy, no external models",
 		"market_surfaces":world.stage9_diagnostics(),
 		"licensed_art":world.stage10_diagnostics(),
+		"skinned_character":(world.explorer.get_node_or_null("RiggedHumanoid") as RiggedCharacter).animation_info(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -127,6 +138,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE10 RENDERED REVIEW PASS: six actual images and a runner-labelled metrics.json")
+	print("STAGE11 RENDERED REVIEW PASS: seven actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)

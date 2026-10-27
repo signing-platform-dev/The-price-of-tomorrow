@@ -6,6 +6,11 @@ class_name FigureMotion
 static func animate(figure: Node3D, elapsed: float, walking: bool, speed: float = 1.0) -> void:
 	if figure == null:
 		return
+	# The real CC0 skinned humanoid has actual imported keyframed
+	# locomotion clips. Do not restart AnimationPlayer on every frame.
+	var licensed: RiggedCharacter = figure.get_node_or_null("RiggedHumanoid")
+	if licensed != null:
+		licensed.locomotion(walking,speed > 1.1)
 	var art_rig: Node = figure.get_node_or_null("ArtRig")
 	if art_rig != null and art_rig.has_method("pose"):
 		art_rig.call("pose",elapsed,walking,speed)

@@ -98,6 +98,15 @@ func _add_actor(info: Dictionary) -> void:
 	var person_art := CharacterArt.new()
 	person_art.build(str(info["id"]),false,str(info["kind"]))
 	center.add_child(person_art)
+	# A small pilot subset deliberately reuses the authentic imported
+	# skin/animation rig; the wider cast keeps varied original clothing.
+	# This avoids pretending one generic imported mesh depicts all citizens.
+	if ["nia","tarek"].has(str(info["id"])):
+		var licensed := RiggedCharacter.new()
+		licensed.name = "RiggedHumanoid"
+		center.add_child(licensed)
+		if licensed.construct():
+			person_art.visible = false
 	# Original primitive character proxy until a licensed animated model ships.
 	_part(center,"Body",_capsule(0.30, 0.92),Vector3(0,1.00,0),tint)
 	_part(center,"Head",_sphere(0.24),Vector3(0,1.74,0),Color("#795941"))
