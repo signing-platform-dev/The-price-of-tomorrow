@@ -243,11 +243,17 @@ func _verify() -> void:
 	var rng_now: int = int(world.life.s["seed"])
 	panel.confirm_button.pressed.emit()
 	var selected: Dictionary = StallEconomy.record(world.life)
+	var sign_state: Dictionary = world.stage29_diagnostics()
 	if panel.mode != "receipt" or \
 			int(world.life.s["stats"]["money"]) != cash_now or \
 			int(world.life.s["focus"]) != focus_now-1 or \
 			int(world.life.s["seed"]) != rng_now or \
 			str(selected.get("pricing","")) != "premium" or \
+			not bool(sign_state.get("installed",false)) or \
+			not bool(sign_state.get("read_only",false)) or \
+			str(sign_state.get("pricing","")) != "premium" or \
+			absf(float(sign_state.get("receipt_factor",0.0))-1.22) > 0.0001 or \
+			int(sign_state.get("demand_shift",99)) != -2 or \
 			not str(world.stall_sign.details.text).contains("PRICE: PREMIUM"):
 		_fail("A real signed price policy failed to update the owned public 3D stall sign.")
 		return
