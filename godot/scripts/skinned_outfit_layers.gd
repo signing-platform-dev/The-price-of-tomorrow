@@ -10,6 +10,10 @@ const REGIONS := {
 }
 const OFFSETS := {"UpperGarment":0.009,"LowerGarment":0.012}
 
+## Reuse one immutable generated mesh per body zone across all copies of the
+## identical imported CC0 humanoid; leave each actor's Skin/material separate.
+static var SHARED_SHELL_MESHES: Dictionary = {}
+
 var garments: Dictionary = {}
 var originals: Array[MeshInstance3D] = []
 var triangles: Dictionary = {}
@@ -39,70 +43,77 @@ func build(source_parts: Array[MeshInstance3D]) -> bool:
 	for region in REGIONS.keys():
 		var built_mesh := ArrayMesh.new()
 		var count := 0
-		var template: MeshInstance3D
-		for part in source_parts:
-			if part.mesh == null:
-				continue
-			for surface in range(part.mesh.get_surface_count()):
-				var data: Array = part.mesh.surface_get_arrays(surface)
-				if data.size() <= Mesh.ARRAY_WEIGHTS:
+		var template: MeshInstance3D = source_parts[0]
+		if SHARED_SHELL_MESHES.has(region):
+			var cache: Dictionary = SHARED_SHELL_MESHES[region]
+			built_mesh = cache["mesh"]
+			count = int(cache["triangles"])
+		else:
+			for part in source_parts:
+				if part.mesh == null:
 					continue
-				var verts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-				var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
-				var joints: PackedInt32Array = data[Mesh.ARRAY_BONES]
-				var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
-				var faces: PackedInt32Array = data[Mesh.ARRAY_INDEX]
-				if verts.is_empty() or joints.is_empty() or weights.is_empty():
-					continue
-				if normals.size() != verts.size():
-					continue
-				var influences: int = int(joints.size()/verts.size())
-				if influences != 4 and influences != 8:
-					continue
-				if weights.size() != joints.size():
-					continue
-				var lower: float = (REGIONS[region] as Vector2).x
-				var upper: float = (REGIONS[region] as Vector2).y
-				var coords := PackedVector3Array()
-				var out_normal := PackedVector3Array()
-				var out_joints := PackedInt32Array()
-				var out_weights := PackedFloat32Array()
-				var face_count := faces.size() if not faces.is_empty() else verts.size()
-				for idx in range(0,face_count-2,3):
-					var ids := [
-						faces[idx] if not faces.is_empty() else idx,
-						faces[idx+1] if not faces.is_empty() else idx+1,
-						faces[idx+2] if not faces.is_empty() else idx+2
-					]
-					var allowed := true
-					for vertex_id in ids:
-						var ny := (verts[vertex_id].y-ymin)/source_height
-						if ny < lower or ny > upper:
-							allowed = false
-							break
-					if not allowed:
+				for surface in range(part.mesh.get_surface_count()):
+					var data: Array = part.mesh.surface_get_arrays(surface)
+					if data.size() <= Mesh.ARRAY_WEIGHTS:
 						continue
-					for vertex_id in ids:
-						var displacement: Vector3 = normals[vertex_id].normalized() * (
-							float(OFFSETS[region])*source_height)
-						coords.append(verts[vertex_id]+displacement)
-						out_normal.append(normals[vertex_id])
-						for b in range(influences):
-							out_joints.append(joints[vertex_id*influences+b])
-							out_weights.append(weights[vertex_id*influences+b])
-					count += 1
-				if coords.size() < 3:
-					continue
-				var layout: Array = []
-				layout.resize(Mesh.ARRAY_MAX)
-				layout[Mesh.ARRAY_VERTEX] = coords
-				layout[Mesh.ARRAY_NORMAL] = out_normal
-				layout[Mesh.ARRAY_BONES] = out_joints
-				layout[Mesh.ARRAY_WEIGHTS] = out_weights
-				var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if influences == 8 else 0
-				built_mesh.add_surface_from_arrays(
-					Mesh.PRIMITIVE_TRIANGLES,layout,[],{},flags)
-				template = part
+					var verts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+					var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+					var joints: PackedInt32Array = data[Mesh.ARRAY_BONES]
+					var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
+					var faces: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+					if verts.is_empty() or joints.is_empty() or weights.is_empty():
+						continue
+					if normals.size() != verts.size():
+						continue
+					var influences: int = int(joints.size()/verts.size())
+					if influences != 4 and influences != 8:
+						continue
+					if weights.size() != joints.size():
+						continue
+					var lower: float = (REGIONS[region] as Vector2).x
+					var upper: float = (REGIONS[region] as Vector2).y
+					var coords := PackedVector3Array()
+					var out_normal := PackedVector3Array()
+					var out_joints := PackedInt32Array()
+					var out_weights := PackedFloat32Array()
+					var face_count := faces.size() if not faces.is_empty() else verts.size()
+					for idx in range(0,face_count-2,3):
+						var ids := [
+							faces[idx] if not faces.is_empty() else idx,
+							faces[idx+1] if not faces.is_empty() else idx+1,
+							faces[idx+2] if not faces.is_empty() else idx+2
+						]
+						var allowed := true
+						for vertex_id in ids:
+							var ny := (verts[vertex_id].y-ymin)/source_height
+							if ny < lower or ny > upper:
+								allowed = false
+								break
+						if not allowed:
+							continue
+						for vertex_id in ids:
+							var displacement: Vector3 = normals[vertex_id].normalized() * (
+								float(OFFSETS[region])*source_height)
+							coords.append(verts[vertex_id]+displacement)
+							out_normal.append(normals[vertex_id])
+							for b in range(influences):
+								out_joints.append(joints[vertex_id*influences+b])
+								out_weights.append(weights[vertex_id*influences+b])
+						count += 1
+					if coords.size() < 3:
+						continue
+					var layout: Array = []
+					layout.resize(Mesh.ARRAY_MAX)
+					layout[Mesh.ARRAY_VERTEX] = coords
+					layout[Mesh.ARRAY_NORMAL] = out_normal
+					layout[Mesh.ARRAY_BONES] = out_joints
+					layout[Mesh.ARRAY_WEIGHTS] = out_weights
+					var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if influences == 8 else 0
+					built_mesh.add_surface_from_arrays(
+						Mesh.PRIMITIVE_TRIANGLES,layout,[],{},flags)
+					template = part
+			if built_mesh.get_surface_count() > 0:
+				SHARED_SHELL_MESHES[region] = {"mesh":built_mesh,"triangles":count}
 		if built_mesh.get_surface_count() < 1 or template == null:
 			warnings.append("Body region has no usable skinned triangles: "+region)
 			continue
