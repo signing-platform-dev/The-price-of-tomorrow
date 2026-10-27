@@ -1,13 +1,15 @@
 name: Stage 7 rendered visual review (software Mesa)
+# QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'godot/**'
-      - 'tests/visual_render_capture.gd'
-      - 'tests/native_visual_quality_smoke.gd'
-      - 'project.godot'
-      - '.github/workflows/visual-review.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-render-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   render-review:
     runs-on: ubuntu-latest
@@ -44,4 +46,4 @@ jobs:
           name: godot-stage7-render-review
           path: artifacts/stage7/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
