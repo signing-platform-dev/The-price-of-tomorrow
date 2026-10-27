@@ -99,3 +99,6 @@ jobs:
 
       - name: Stage 22 real sunlight, outdoor/indoor lamps, GPU profiles, saved hub daypart
         run: timeout --signal=TERM 110s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage22_daypart_lighting.gd
+
+      - name: Stage 23 real market stock meshes follow paid sales, inventory spoilage and saved life
+        run: timeout --signal=TERM 120s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage23_market_stock.gd
