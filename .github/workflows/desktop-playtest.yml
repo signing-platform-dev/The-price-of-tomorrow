@@ -1,26 +1,14 @@
 name: Stage 18 closed desktop playtest packages + offline feedback (Godot 4.7.2)
+# QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'export_presets.cfg'
-      - 'godot/**'
-      - 'data/**'
-      - 'tests/native_stage17_playtest_acceptance.gd'
-      - 'tests/native_stage19_week_reckoning.gd'
-      - 'tests/native_stage20_click_to_walk.gd'
-      - 'tests/native_stage21_citizen_approach.gd'
-      - 'tests/native_stage22_daypart_lighting.gd'
-      - 'tests/native_stage23_market_stock.gd'
-      - 'tests/native_stage24_counter_quote.gd'
-      - 'tests/native_stage25_stall_tenancy.gd'
-      - 'tests/native_stage26_merchandising.gd'
-      - 'tests/native_stage27_footfall.gd'
-      - 'release/**'
-      - '.github/workflows/desktop-playtest.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: tpt-desktop-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   export-desktop:
@@ -121,4 +109,4 @@ jobs:
             dist/ThePriceOfTomorrow-Windows-Stage18.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
