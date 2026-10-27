@@ -106,7 +106,9 @@ func _verify() -> void:
 	# Rent billed at each actual canonical weekly settlement, not on
 	# opening a physical inventory UI, working, or leaving the market.
 	world.call("_request_week_advance")
-	if not world.week_reckoning_panel.visible or not world.week_reckoning_panel.explanation.text.contains("finite"):
+	if not world.week_reckoning_panel.visible or \
+			world.week_reckoning_panel.mode != "preview" or \
+			int(world.life.s["week"]) != 1:
 		_fail("Historical mandatory one-way weekly confirmation was bypassed.")
 		return
 	world.week_reckoning_panel.confirm_button.pressed.emit()
