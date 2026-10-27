@@ -79,6 +79,15 @@ func _verify() -> void:
 	# Isolate the source-driven delayed objection from unrelated stochastic
 	# NPC, household, interest or city effects of a full end_week draw.
 	life.s["week"] = 2
+	var before_warning: String = JSON.stringify(life.s)
+	var next_week_warning: Dictionary = WeekReckoning.preview(life)
+	if not bool(next_week_warning.get("allowed",false)) or \
+			not bool(next_week_warning.get("buyer_relationship_warning_next",false)) or \
+			int(next_week_warning.get("buyer_unanswered_count",0)) != 1 or \
+			int(next_week_warning.get("buyer_oldest_claim_id",0)) != 1 or \
+			JSON.stringify(life.s) != before_warning:
+		_fail("Read-only week preview concealed the buyer's scheduled objection or mutated funds.")
+		return
 	var first_letter: String = MarketCustomerReceipts.advance_week(life)
 	var once: Dictionary = MarketCustomerReceipts.snapshot(life)
 	if not first_letter.is_empty() or \
