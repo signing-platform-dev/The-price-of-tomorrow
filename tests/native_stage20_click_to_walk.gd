@@ -61,9 +61,15 @@ func _verify() -> void:
 			str(found.get("position",null)),str(world.explorer.position),
 			str(route),str(walking.diagnostics())])
 		return
+	# The navigation server may need a few more physics ticks to publish
+	# newly created region polygons even after the map iteration becomes >0.
+	for readiness_frame in range(40):
+		if walking.active or not walking.pending:
+			break
+		await physics_frame
 	if not walking.active or not walking.marker.visible or \
 			walking.path.size() < 2:
-		_fail("Click didn't create real obstruction-aware NavMesh route and visible target.")
+		_fail("Click didn't eventually create obstruction-aware NavMesh route: " + str(walking.diagnostics()))
 		return
 	# Explicit live preview does not advance life time or grant money.
 	if int(world.life.s["week"]) != old_week or \
@@ -88,7 +94,7 @@ func _verify() -> void:
 		return
 	for frame in range(235):
 		await physics_frame
-		if not walking.active:
+		if not walking.active and not walking.pending:
 			break
 	if walking.status != "arrived" or walking.active or walking.marker.visible:
 		_fail("Real physical player did not finish navigation safely: " + walking.status)
