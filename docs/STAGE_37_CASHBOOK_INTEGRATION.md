@@ -1,3 +1,10 @@
+## FINAL ENGINE/RENDER/EXPORT CHECKPOINT — 27 October 2026
+
+The latest combined Stage 38 source passed **all 40 declared Godot native acceptance scripts**, native startup/import and actual Mesa visual screenshot QA ([full run 40591298034](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591298034)). The same source also passed official Linux and Windows x86_64 export, binary format/manifest checks, Linux **exported** executable launch from a clean folder and offline feedback-package integrity ([desktop run 40591829653](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591829653)). Stage 28's original migration test compared serialized integer and floating-point JSON output verbatim; that test was corrected to compare exact numeric owned quantities, not weaken the conservation requirement. Stage 32 now reports genuine unpaid worker wage claims before lost-stall tenancy when attempting to rehire. Both corrections were rerun in the 40-test passing suite.
+
+All Stages 28–35 and 36/37/38 source was merged to **main** through the original stacked PRs after QA. The independent cashbook draft PR #36 was closed as superseded, avoiding obsolete conflicting logic. Remaining commercial gates: real hardware gameplay, professional asset/character signoff and complete lifetime/story content. All five permanent Actions workflows remain manual-only.
+
+
 # Stage 37 — source-reconciled 3D market cash book (draft, native verification pending)
 
 **Branch relationship:** this implementation is intentionally stacked on the completed *source code* of Stage 35 (`stage35-real-customer-remedies`). It does not merge or deploy untested work to `main`.
