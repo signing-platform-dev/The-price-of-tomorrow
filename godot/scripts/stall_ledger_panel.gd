@@ -142,6 +142,8 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		StallEconomy.EVICTION_MISSED_WEEKS])
 	_line("Registered rent actually paid: NC %d  •  Evictions: %d" % [
 		int(stall["lifetime_rent"]),int(stall["evictions"])])
+	_line("Display priority: %s (changes cost one time unit, at most once per week)." % \
+		("QUALITY FIRST" if str(stall.get("display_priority","basic")) == "quality" else "EVERYDAY FIRST"))
 	_line("Owned stock: %d everyday, %d quality bundles." % [
 		int(life.s["street"]["inventory"]["basic"]),
 		int(life.s["street"]["inventory"]["quality"])])
@@ -149,7 +151,7 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
 	_line("A leased stall can attract at most one extra interested customer per selling attempt, not guarantee receipts.")
-	for operation in ["lease","sell_stall","close","settle"]:
+	for operation in ["lease","sell_stall","display_quality","display_basic","close","settle"]:
 		var data: Dictionary = StallEconomy.quote(life,operation)
 		var title: String = ""
 		match operation:
@@ -157,6 +159,10 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 				title = "Lease stall · NC %d registration + first rent · 1 time" % int(data["initial_payment"])
 			"sell_stall":
 				title = "Sell from your own stall · uncertain demand · 1 time"
+			"display_quality":
+				title = "Merchandise QUALITY bundles first · 1 time"
+			"display_basic":
+				title = "Merchandise EVERYDAY bundles first · 1 time"
 			"close":
 				title = "End tenancy · prevent future rent · 1 time"
 			"settle":
@@ -193,6 +199,11 @@ func _choose(action: String) -> void:
 	elif action == "sell_stall":
 		_line("One real selling attempt costs one time unit, and may attract at most one extra customer under an ACTIVE lease.")
 		_line("Demand, cash receipts and next week's rent are uncertain. Your goods may remain unsold.")
+	elif action == "display_quality" or action == "display_basic":
+		_line("Rearranging your actual owned goods costs ONE finite time unit, with no cash debit.",true)
+		_line("The next real selling attempt serves %s bundles first, only while the lease is active." % \
+			("QUALITY" if action == "display_quality" else "EVERYDAY"))
+		_line("Total customer demand and its random roll are unchanged. This can leave other goods unsold and exposed to spoilage. Only one layout change per week.")
 	elif action == "close":
 		_line("Ending the tenancy costs one time unit; it prevents the next rent bill.")
 		_line("No registration or unused rent is refunded; outstanding arrears remain payable.")
