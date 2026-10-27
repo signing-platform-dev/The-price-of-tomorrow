@@ -237,7 +237,7 @@ static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
 				kind = "cooperative"
 		# Stage 28 deposits and final payments are actual supplier cash outflow.
 		# Do not treat an outstanding balance as already paid or as profit.
-		if description.begins_with("Forward ") and (description.ends_with(" stock deposit") or description.ends_with(" stock balance")):
+		if description == "Forward supplier extension fee" or (description.begins_with("Forward ") and (description.ends_with(" stock deposit") or description.ends_with(" stock balance"))):
 			kind = "supplier"
 		if kind == "":
 			continue
