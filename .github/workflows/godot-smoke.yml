@@ -2,6 +2,15 @@ name: Godot 4.7.2 native acceptance gate
 # QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Choose a cheap market-only check or the complete native regression suite'
+        type: choice
+        default: market
+        required: true
+        options:
+          - market
+          - full
 
 permissions:
   contents: read
@@ -16,105 +25,148 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Download the official 4.7.2 engine build
+      - name: Cache official Godot 4.7.2 (avoid repeated engine downloads)
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Fetch and verify the official Godot 4.7.2 engine build
         run: |
-          curl --fail --location --retry 3 --silent --show-error \
-            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
-            --output /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          if [ ! -f /tmp/godot.zip ]; then
+            curl --fail --location --retry 3 --silent --show-error \
+              https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip" | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
       - name: Import project and parse all GDScript source
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
       - name: Run native game for 20 frames
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 20
       - name: Native Stage 5B career and mortality acceptance
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_street_smoke.gd
 
       - name: Native Stage 5C power and commitments acceptance
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_power_smoke.gd
 
       - name: Native Stage 5D city travel and conversations
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_city_smoke.gd
 
       - name: 3D Stage 1 native free-roam controls and camera
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_free_roam_smoke.gd
 
       - name: 3D Stage 2 market entrances, walkable interiors, and save restoration
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_market_interiors_smoke.gd
 
       - name: 3D Stage 3 living people, real wages, stock, NPC memory and weekly routes
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_living_market_smoke.gd
 
       - name: 3D Stage 4 navigation, daypart staff and autonomous NPC consequences
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_market_society_smoke.gd
 
       - name: 3D Stage 5 three-hub transit, petitions, tuition, work and persistence
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_three_hubs_smoke.gd
 
       - name: 3D Stage 6 authored visuals, character motion and opt-in generated sound
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_audiovisual_smoke.gd
 
       - name: 3D Stage 7 original batch art, contextual camera and resource integrity
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_visual_quality_smoke.gd
 
       - name: Stage 8 character rigs, accessibility and on-device diagnostics integrity
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage8_art_accessibility.gd
 
       - name: Stage 8 four-year finite-life and autonomous NPC economy soak
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage8_life_soak.gd
 
       - name: Stage 9 PBR-style market materials, collision-safe camera and state feedback
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage9_material_interactions.gd
 
       - name: Stage 10 licensed Kenney models, Low graphics and preserved finance/market interiors
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage10_cc0_models.gd
 
       - name: Stage 11 actual CC0 skin, bones, eight animation clips and player/NPC locomotion
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage11_skinned_humanoid.gd
 
       - name: Stage 12 bone wardrobe, persisted appearance and real Work animation
+        if: ${{ inputs.suite == 'full' }}
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage12_wardrobe_activity.gd
 
       - name: Stage 13 separately skinned garment shells, NPC casting and lifetime safety
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 95s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage13_skinned_clothes.gd
 
       - name: Stage 14 real 3D economic, delayed civic and relationship-life threads
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 105s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage14_life_threads.gd
 
       - name: Stage 15 distinctive canonical NPC voices and true relationship consequences
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage15_dialogue_consequences.gd
 
       - name: Stage 16 authentic social aftermath, F4 city echoes and untouched NPC privacy
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage16_social_aftermath.gd
 
       - name: Stage 17 voluntary local PC diagnostics, cross-hub restart and privacy
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage17_playtest_acceptance.gd
 
       - name: Stage 19 non-mutating week forecast, explicit one-way confirmation and factual receipt
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage19_week_reckoning.gd
 
       - name: Stage 20 actual NavMesh click-to-walk collision, outdoor route, no economy exploit
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage20_click_to_walk.gd
 
       - name: Stage 21 visible-NPC screen hit, physical approach, dialogue consent and shift safety
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage21_citizen_approach.gd
 
       - name: Stage 22 real sunlight, outdoor/indoor lamps, GPU profiles, saved hub daypart
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 110s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage22_daypart_lighting.gd
 
       - name: Stage 23 real market stock meshes follow paid sales, inventory spoilage and saved life
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 120s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage23_market_stock.gd
 
       - name: Stage 24 actual physical-trader quote, safe commit, canonical receipt and no double sale
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 130s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage24_counter_quote.gd
 
       - name: Stage 25 actual market lease, rent, eviction and migration acceptance
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage25_stall_tenancy.gd
 
       - name: Stage 26 physical merchandising, conserved demand and finite time
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage26_merchandising.gd
 
       - name: Stage 27 non-economic market footfall and accessibility
+        if: ${{ inputs.suite == 'full' }}
         run: timeout --signal=TERM 90s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd
 
       - name: Stage 28 actual forward contracts, delayed stock, physical counter and source-ledger conservation
@@ -140,3 +192,6 @@ jobs:
 
       - name: Stage 35 physical cash refunds, sourced warranty replacements and buyer agency
         run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd
+
+      - name: Stage 37 read-only ledger, supplier obligation, wage and refunded-sale reconciliation
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd

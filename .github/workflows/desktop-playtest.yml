@@ -2,6 +2,15 @@ name: Stage 18 closed desktop playtest packages + offline feedback (Godot 4.7.2)
 # QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
+    inputs:
+      regression_suite:
+        description: 'Smoke skips duplicate historic native tests; full runs all native release checks'
+        type: choice
+        required: true
+        default: smoke
+        options:
+          - smoke
+          - full
 
 permissions:
   contents: read
@@ -16,15 +25,28 @@ jobs:
     timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
-      - name: Download official Godot 4.7.2 editor
+      - name: Restore official editor cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Acquire checksum-verified official Godot 4.7.2 editor
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --silent --show-error \
-            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
-            --output /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          if [ ! -s /tmp/godot.zip ]; then
+            curl --fail --location --retry 3 --silent --show-error \
+              https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip" | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --version
       - name: Install only the official desktop RELEASE templates
         shell: bash
@@ -47,23 +69,25 @@ jobs:
           set -euo pipefail
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage17_playtest_acceptance.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage19_week_reckoning.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage20_click_to_walk.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage21_citizen_approach.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage22_daypart_lighting.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage23_market_stock.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage24_counter_quote.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage25_stall_tenancy.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage26_merchandising.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage28_forward_contract.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage29_pricing.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage30_fifo_stock_cost.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage31_physical_stocktake.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage32_worker_contracts.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage33_worker_agency.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage34_customer_receipts.gd
-          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage19_week_reckoning.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage20_click_to_walk.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage21_citizen_approach.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage22_daypart_lighting.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage23_market_stock.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage24_counter_quote.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage25_stall_tenancy.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage26_merchandising.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage28_forward_contract.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage29_pricing.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage30_fifo_stock_cost.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage31_physical_stocktake.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage32_worker_contracts.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage33_worker_agency.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage34_customer_receipts.gd; fi
+          if [ "${{ inputs.regression_suite }}" = "full" ]; then /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd; fi
+          # The integrated cashbook must pass before distribution, even in smoke mode.
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd
       - name: Export native Linux and Windows x86_64 playtest binaries
         shell: bash
         run: |

@@ -218,6 +218,40 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
 	_line("A leased stall can attract at most one extra interested customer per selling attempt, not guarantee receipts.")
+	# Stage 37: the actual 8-week cash statement shares the SAME saved
+	# finance ledger as receipts, payroll and rent. Reads never write state.
+	var books: Dictionary = StallEconomy.market_books(life)
+	var totals: Dictionary = books["totals"]
+	_line("MARKET CASH BOOK · recorded Weeks %d–%d (NOT a complete profit and loss statement)" % [
+		int(books["from_week"]),int(books["to_week"])],true)
+	_line("ACTUAL SALES RECEIVED: NC %+d · OWNED STOCK PAID: NC %d · BUYER REFUNDS PAID: NC %d." % [
+		int(totals["sales"]),-int(totals["purchases"]),
+		-int(totals["customer_refunds"])])
+	_line("PAID STALL REGISTRATION: NC %d · PAID RENT/ARREARS: NC %d · PAID COOPERATIVE DUES: NC %d." % [
+		-int(totals["registration"]),-int(totals["rent"]),
+		-int(totals["cooperative"])])
+	_line("PAID FORWARD SUPPLIER DEPOSITS, BALANCES & EXTENSIONS: NC %d. No delivery or future revenue is assumed." %
+		-int(totals["supplier"]))
+	_line("ACTUAL EMPLOYEE WAGES, WAGE-ARREARS SETTLEMENTS & SEPARATION PAY: NC %d. Unpaid promises are not recorded as cash." %
+		-int(totals["payroll"]))
+	_line("RECORDED MARKET CASH MOVEMENT: NC %+d. This is NOT profit, verified margin or total household cash." %
+		int(books["market_cash_movement"]),true)
+	if int(books["unpaid_worker_wages"]) > 0:
+		_line("OUTSTANDING WORKER WAGES: NC %d still owed, excluded from paid outflows." %
+			int(books["unpaid_worker_wages"]),true)
+	if bool(books["supplier_contract_pending"]):
+		_line("OUTSTANDING SUPPLIER BALANCE: NC %d due Week %d for %s goods; not yet paid and no delivery promised." % [
+			int(books["unpaid_supplier_balance"]),int(books["supplier_due_week"]),
+			str(books["supplier_order_quality"])],true)
+	_line("Held goods: %d everyday and %d quality bundles; unpaid rent NC %d is NOT recorded as paid cash." % [
+		int(books["owned_basic"]),int(books["owned_quality"]),
+		int(books["unpaid_arrears"])])
+	if bool(books["ledger_capped"]):
+		_line("RECORD LIMIT: the financial ledger only retains up to 80 transactions. Older movements may be missing.",true)
+	for row in books["entries"]:
+		_line("W%d  %s  NC %+d" % [
+			int(row["week"]),str(row["name"]),int(row["amount"])])
+
 	for operation in ["lease","sell_stall","display_quality","display_basic","price_value","price_standard","price_premium","stocktake","close","settle"]:
 		var data: Dictionary = StallEconomy.quote(life,operation)
 		var title: String = ""
