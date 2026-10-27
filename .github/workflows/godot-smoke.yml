@@ -122,3 +122,6 @@ jobs:
 
       - name: Stage 29 physical stall pricing and conserved real customer sales
         run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage29_pricing.gd
+
+      - name: Stage 30 exact FIFO paid stock costs, legacy unknown basis, and source-led spoilage
+        run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage30_fifo_stock_cost.gd

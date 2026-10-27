@@ -77,7 +77,8 @@ func new_game(player_name: String, background_id: String) -> void:
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
-			"supplier_commitment":MarketSupplierCommitment.initial()},
+			"supplier_commitment":MarketSupplierCommitment.initial(),
+			"stock_cost_basis":MarketStockCost.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -178,6 +179,7 @@ func _migrate_street() -> void:
 			"supplier_commitment":MarketSupplierCommitment.initial()}
 	StallEconomy.migrate(s["street"])
 	MarketSupplierCommitment.migrate(s["street"])
+	MarketStockCost.migrate(s["street"])
 	s["schema_version"] = 6
 
 func forward_order_quote(operation: String) -> Dictionary:
@@ -1094,7 +1096,9 @@ func street_action(op: String) -> String:
 	var message := ""
 	if op == "buy_basic" or op == "buy_quality":
 		var quality := "basic" if op == "buy_basic" else "quality"
+		MarketStockCost.prepare(self)
 		t["inventory"][quality] += 8
+		MarketStockCost.add_batch(self,quality,8,fee,op)
 		t["orders"] += 1
 		s["stats"]["enterprise_experience"] += 1
 		s["flags"]["street_stocked"] = true
@@ -1122,6 +1126,7 @@ func street_action(op: String) -> String:
 		else:
 			regular = mini(demand,int(t["inventory"]["basic"]))
 			quality_count = mini(demand-regular,int(t["inventory"]["quality"]))
+		MarketStockCost.prepare(self)
 		t["inventory"]["basic"] -= regular
 		t["inventory"]["quality"] -= quality_count
 		# Scarcer contractor-linked credit depresses customer turnover locally.
@@ -1136,6 +1141,7 @@ func street_action(op: String) -> String:
 		t["sales_income"] += receipts
 		_effects({"money":receipts,"energy":-1,"stress":1,"enterprise_experience":1})
 		_ledger("Stall receipts",receipts)
+		MarketStockCost.consume(self,regular,quality_count,"sale",receipts)
 		message = "Sold %d goods bundles for NC %d under %s prices. %d everyday + %d quality bundles sold; unsold stock remains at risk." % [
 			regular+quality_count,receipts,StallEconomy.pricing_mode(self).to_upper(),regular,quality_count]
 	elif op == "join_coop":
@@ -1203,7 +1209,11 @@ func _process_street() -> void:
 	var t: Dictionary = s["street"]
 	if int(s["week"])%4 == 0 and int(t["inventory"]["basic"]) > 0:
 		var lost := int(floor(float(t["inventory"]["basic"])*0.12))
+		if lost > 0:
+			MarketStockCost.prepare(self)
 		t["inventory"]["basic"] -= lost
+		if lost > 0:
+			MarketStockCost.consume(self,lost,0,"waste")
 		if lost > 0: _street_record("waste","%d everyday bundles deteriorated without sale." % lost)
 	var waiting: Array = []
 	for item in t["civic"]["pending"]:
