@@ -1,7 +1,15 @@
 name: The Price of Tomorrow — narrative and simulation checks
+# QUOTA GUARD: intentional manual dispatch only; automated PR/push runs disabled.
+# Running this still uses billed Actions minutes; review available budget first.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-core-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   core:
     runs-on: ubuntu-latest
