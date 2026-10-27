@@ -39,6 +39,10 @@ static func preview(state: LifeState) -> Dictionary:
 	var staff_active: bool = bool(employee.get("active",false))
 	var staff_wage: int = maxi(1,roundi(float(int(employee.get("base_wage",0)))*forecast_index)) if staff_active else 0
 	var staff_arrears: int = int(employee.get("arrears",0))
+	var buyer_book: Dictionary = MarketCustomerReceipts.snapshot(state)
+	var oldest_buyer: Dictionary = buyer_book.get("oldest_unresolved",{})
+	var buyer_due: bool = not oldest_buyer.is_empty() and not bool(oldest_buyer.get("warned",false)) and \
+		coming_week >= int(oldest_buyer.get("week_opened",0))+2
 	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
 	var supplier_pending: Dictionary = supplier_book.get("pending",{})
 	var supplier_due_next: bool = not supplier_pending.is_empty() and int(supplier_pending.get("due_week",0)) <= coming_week
@@ -57,6 +61,10 @@ static func preview(state: LifeState) -> Dictionary:
 		"worker_requests_rest":staff_active and int(employee.get("strain",0)) >= StallWorkforce.REST_REQUEST_STRAIN,
 		"worker_service_bonus":StallWorkforce.customer_service_bonus(state),
 		"worker_stockcare_multiplier":StallWorkforce.spoilage_multiplier(state),
+		"buyer_unanswered_count":int(buyer_book.get("unresolved_claims",0)),
+		"buyer_oldest_claim_id":int(oldest_buyer.get("id",0)),
+		"buyer_relationship_warning_next":buyer_due,
+		"buyer_remarks_are_not_proven":true,
 		"expected_payroll_before_supplier":staff_wage,
 		"wage_arrears_before":staff_arrears,
 		"estimated_worker_payment":staff_wage+staff_arrears if staff_active else 0,
