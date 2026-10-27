@@ -1120,8 +1120,12 @@ func street_action(op: String) -> String:
 		# price can attract at most one extra interested buyer, whereas a
 		# premium price can deter two. Never sell more than actual owned stock.
 		var pricing_shift: int = StallEconomy.demand_shift(self) if formal_stall else 0
+		# A real paid assistant on COUNTER duty can bring more interested
+		# customers, but the SAME source RNG draw decides actual demand.
+		# Rest, wage arrears, safety refusal or no lease means NO bonus.
+		var assistant_bonus: int = StallWorkforce.customer_service_bonus(self)
 		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate))+
-			(1 if formal_stall else 0)+pricing_shift,1,7)
+			(1 if formal_stall else 0)+pricing_shift+assistant_bonus,1,7)
 		# Stage 26: a leased stall may put purchased quality stock first.
 		# Only the allocation of the SAME stochastic customer demand changes;
 		# no extra customers, bonus price, RNG reroll or phantom stock.
@@ -1135,6 +1139,7 @@ func street_action(op: String) -> String:
 			regular = mini(demand,int(t["inventory"]["basic"]))
 			quality_count = mini(demand-regular,int(t["inventory"]["quality"]))
 		MarketStockCost.prepare(self)
+		StallWorkforce.note_actual_counter_sale(self,regular+quality_count)
 		t["inventory"]["basic"] -= regular
 		t["inventory"]["quality"] -= quality_count
 		# Scarcer contractor-linked credit depresses customer turnover locally.
@@ -1216,7 +1221,11 @@ func street_action(op: String) -> String:
 func _process_street() -> void:
 	var t: Dictionary = s["street"]
 	if int(s["week"])%4 == 0 and int(t["inventory"]["basic"]) > 0:
-		var lost := int(floor(float(t["inventory"]["basic"])*0.12))
+		# A genuinely paid, non-exhausted assistant on STOCKCARE duty
+		# reduces the original 12% physical spoilage rate; this is never
+		# passive income, extra stock, or a second RNG draw.
+		var care_factor: float = StallWorkforce.spoilage_multiplier(self)
+		var lost := int(floor(float(t["inventory"]["basic"])*0.12*care_factor))
 		if lost > 0:
 			MarketStockCost.prepare(self)
 		t["inventory"]["basic"] -= lost
