@@ -77,7 +77,7 @@ static func _trim_tickets(book: Dictionary) -> void:
 		var oldest_safe := -1
 		for i in range(book["tickets"].size()-1,-1,-1):
 			var row: Variant = book["tickets"][i]
-			if row is Dictionary and not _is_unresolved_ticket(book,int(row.get("id",0))):
+			if not row is Dictionary or not _is_unresolved_ticket(book,int(row.get("id",0))):
 				oldest_safe = i
 				break
 		if oldest_safe < 0:
@@ -215,6 +215,9 @@ static func availability(state: LifeState, action: String) -> String:
 		return "There is no documented unresolved buyer question."
 	# Never debit unknown money or dispense merchandise against malformed
 	# consumer claims from a damaged older save.
+	for field in ["id","units","paid_for_unit"]:
+		if not (claim.get(field) is int or claim.get(field) is float):
+			return "Historic consumer claim has invalid recorded field types; no cash or goods may be transferred."
 	if int(claim.get("id",0)) < 1 or \
 			int(claim.get("units",0)) != 1 or \
 			int(claim.get("paid_for_unit",0)) < 1 or \
@@ -222,8 +225,14 @@ static func availability(state: LifeState, action: String) -> String:
 		return "Historic consumer claim terms are incomplete. No cash or goods may be created or charged without reconciliation."
 	var original_ticket: Dictionary = _ticket_for_claim(record(state),int(claim["id"]))
 	var kind: String = str(claim["kind"])
-	if original_ticket.is_empty() or int(original_ticket.get("cash_received",0)) <= 0 or \
-			int(original_ticket.get("units",0)) <= 0 or \
+	if original_ticket.is_empty():
+		return "The original actual paid ticket is not available. Keep this unresolved concern for reconciliation, not automatic payment."
+	for field in ["id","units","basic","quality","cash_received"]:
+		if not (original_ticket.get(field) is int or original_ticket.get(field) is float):
+			return "The original buyer ticket has invalid monetary or quantity field types."
+	if int(original_ticket.get("cash_received",0)) <= 0 or \
+			int(original_ticket.get("units",0)) != (
+				int(original_ticket.get("basic",0))+int(original_ticket.get("quality",0))) or \
 			int(original_ticket.get(kind,0)) < 1 or \
 			int(claim["paid_for_unit"]) > int(original_ticket["cash_received"]):
 		return "The original paid ticket cannot verify this historic complaint. Preserve the claim, but do not transfer money or goods until reconciled."
