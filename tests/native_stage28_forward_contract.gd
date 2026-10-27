@@ -156,6 +156,111 @@ func _verify() -> void:
 			not MarketSupplierCommitment.record(life).get("pending",{}).is_empty():
 		_fail("Cancelling an order refunded nonrefundable money or created goods.")
 		return
+	# Renegotiating once buys ONE additional settlement week with paid
+	# money and time. It does not mint inventory, cancel the final balance,
+	# generate a random customer, or allow indefinite rollover.
+	var extended := LifeState.new()
+	extended.new_game("Stage28 Supplier Amendment","working")
+	extended.travel("market")
+	extended.s["stats"]["money"] = 2000
+	if not extended.street_action("join_coop").contains("joined"):
+		_fail("Supplier extension test could not open a genuine cooperative account.")
+		return
+	extended.forward_order_action("reserve_basic")
+	var original_forward: Dictionary = MarketSupplierCommitment.record(extended).get("pending",{})
+	var original_due_week: int = int(original_forward.get("due_week",-1))
+	var outstanding: int = int(original_forward.get("balance",-1))
+	var fee_estimate: int = maxi(MarketSupplierCommitment.EXTENSION_MIN_FEE,
+		ceili(float(outstanding)*MarketSupplierCommitment.EXTENSION_FEE_SHARE))
+	var before_amend: String = JSON.stringify(extended.s)
+	var terms: Dictionary = extended.forward_order_quote("extend_order")
+	if not bool(terms.get("allowed",false)) or \
+			int(terms.get("cash_due_now",-1)) != fee_estimate or \
+			int(terms.get("new_due_week",-1)) != original_due_week+1 or \
+			JSON.stringify(extended.s) != before_amend:
+		_fail("Supplier extension forecast consumed resources or gave the wrong terms.")
+		return
+	var ext_cash: int = int(extended.s["stats"]["money"])
+	var ext_focus: int = int(extended.s["focus"])
+	var ext_seed: int = int(extended.s["seed"])
+	var ext_inventory: String = JSON.stringify(extended.s["street"]["inventory"])
+	var amendment: String = extended.forward_order_action("extend_order")
+	var amended: Dictionary = MarketSupplierCommitment.record(extended).get("pending",{})
+	if not amendment.contains("postpone") or \
+			int(extended.s["stats"]["money"]) != ext_cash-fee_estimate or \
+			int(extended.s["focus"]) != ext_focus-1 or \
+			int(extended.s["seed"]) != ext_seed or \
+			JSON.stringify(extended.s["street"]["inventory"]) != ext_inventory or \
+			int(amended.get("extension_count",0)) != 1 or \
+			int(amended.get("extension_fee_paid",0)) != fee_estimate or \
+			int(amended.get("balance",-1)) != outstanding or \
+			int(amended.get("due_week",-1)) != original_due_week+1:
+		_fail("One-week supplier amendment changed stock/RNG/balance or mischarged cash/time.")
+		return
+	var amended_snapshot: String = JSON.stringify(extended.s)
+	if bool(extended.forward_order_quote("extend_order").get("allowed",true)) or \
+			extended.forward_order_action("extend_order").contains("postpone") or \
+			JSON.stringify(extended.s) != amended_snapshot:
+		_fail("The same contract could be indefinitely extended or billed twice.")
+		return
+	var reloaded_amend := LifeState.new()
+	var restored_amend: Dictionary = MarketSupplierCommitment.record(reloaded_amend).get("pending",{})
+	if int(restored_amend.get("due_week",-1)) != original_due_week+1 or \
+			int(restored_amend.get("extension_count",0)) != 1:
+		_fail("Supplier payment extension did not survive save/reload.")
+		return
+	# The original delivery date passes without granting even one bundle.
+	extended.end_week()
+	var amended_preview: Dictionary = WeekReckoning.preview(extended)
+	if bool(amended_preview.get("supplier_due_next",true)):
+		_fail("Week review still claims payment on the old supplier due date.")
+		return
+	extended.end_week()
+	if MarketSupplierCommitment.record(extended).get("pending",{}).is_empty() or \
+			int(extended.s["street"]["inventory"]["basic"]) != 0:
+		_fail("Amended supplier contract delivered on the obsolete date.")
+		return
+	var extended_due_preview: Dictionary = WeekReckoning.preview(extended)
+	if not bool(extended_due_preview.get("supplier_due_next",false)) or \
+			int(extended_due_preview.get("supplier_balance_due",-1)) != outstanding:
+		_fail("Renegotiated future supplier bill was concealed before its actual due week.")
+		return
+	extended.s["stats"]["money"] = 2000
+	extended.end_week()
+	var amended_book: Dictionary = MarketSupplierCommitment.record(extended)
+	var extension_ledger_rows: int = 0
+	var balance_ledger_rows: int = 0
+	for row in extended.s["finance"]["ledger"]:
+		if str(row.get("text","")) == "Forward supplier extension fee" and int(row.get("amount",0)) == -fee_estimate:
+			extension_ledger_rows += 1
+		elif str(row.get("text","")) == "Forward basic stock balance" and int(row.get("amount",0)) == -outstanding:
+			balance_ledger_rows += 1
+	if not amended_book.get("pending",{}).is_empty() or \
+			int(amended_book.get("delivered",0)) != 1 or \
+			int(extended.s["street"]["inventory"]["basic"]) != 8 or \
+			extension_ledger_rows != 1 or balance_ledger_rows != 1:
+		_fail("Paid amendment did not preserve the single future payment and single real delivery.")
+		return
+	# Trust and cooperative membership both have concrete effects on
+	# whether a counterparty agrees to a *new* amendment.
+	var trust_case := LifeState.new()
+	trust_case.new_game("Stage28 Counterparty Trust","working")
+	trust_case.travel("market")
+	trust_case.s["stats"]["money"] = 1800
+	trust_case.street_action("join_coop")
+	trust_case.forward_order_action("reserve_quality")
+	trust_case.s["stats"]["trust"] = 0
+	var denied: Dictionary = trust_case.forward_order_quote("extend_order")
+	if bool(denied.get("allowed",true)) or not str(denied.get("reason","")).contains("trust"):
+		_fail("Supplier approval ignores real counterparty trust.")
+		return
+	trust_case.s["stats"]["trust"] = 1
+	trust_case.s["street"]["cooperative_until"] = 0
+	denied = trust_case.forward_order_quote("extend_order")
+	if bool(denied.get("allowed",true)) or not str(denied.get("reason","")).contains("expired"):
+		_fail("An expired buying agreement can renegotiate supply terms for free.")
+		return
+
 	# Early payment is a genuine second economic choice. A buyer can secure
 	# delivery by using scarce cash NOW, but may then incur household debt.
 	var early := LifeState.new()
