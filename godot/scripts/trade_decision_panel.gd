@@ -168,6 +168,15 @@ func show_receipt(data: Dictionary) -> void:
 		_line("ACTUAL SALE: %d owned bundles sold · NC %d receipts at %s posted prices. This is turnover, NOT business profit." % [
 			int(data.get("this_sale_units",0)),int(data.get("this_sale_receipts",0)),
 			str(data.get("posted_pricing_on_sale","standard")).to_upper()],true)
+		var ticket: Dictionary = data.get("customer_ticket",{})
+		if not ticket.is_empty():
+			_line("SOURCE-BACKED CUSTOMER TICKET #%d: %d basic + %d quality bundles. Exactly NC %d was received. This is a sale record, not a promise of future spending." % [
+				int(ticket.get("id",0)),int(ticket.get("basic",0)),
+				int(ticket.get("quality",0)),int(ticket.get("cash_received",0))],true)
+		var claim: Dictionary = data.get("customer_open_claim",{})
+		if not claim.is_empty():
+			_line("A buyer has raised a QUESTION about paid ticket #%d (%s). This is not proof of fault; the physical stall desk records outstanding claims." % [
+				int(claim.get("id",0)),str(claim.get("kind",""))],true)
 	_line("What actually happened: "+str(data["response"]))
 	_line("Unsold stock, next household settlement and future citizen demand remain uncertain.")
 	_buttons()

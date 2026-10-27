@@ -134,3 +134,6 @@ jobs:
 
       - name: Stage 33 real worker service demand, paid rest, stockcare and voluntary unsafe-rota exit
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage33_worker_agency.gd
+
+      - name: Stage 34 real paid-customer tickets, claims and source-led 3D notice
+        run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage34_customer_receipts.gd
