@@ -94,6 +94,8 @@ func _verify() -> void:
 	if not bool(care_offer.get("allowed",false)) or JSON.stringify(family.s) != frozen:
 		_fail("Voluntary family care quote was unavailable or mutated the life.")
 		return
+	var mira_relation_before: int = int(family.s["relations"].get("mira",0))
+	var mira_memories_before: int = family.s["npcs"]["mira"]["memories"].size()
 	var care_cash: int = int(family.s["stats"]["money"])
 	var care_focus: int = int(family.s["focus"])
 	var care_seed: int = int(family.s["seed"])
@@ -102,7 +104,9 @@ func _verify() -> void:
 			int(family.s["focus"]) != care_focus-1 or \
 			int(family.s["stats"]["money"]) != care_cash or \
 			int(family.s["seed"]) != care_seed or \
-			bool(family.housing_quote("provide_care").get("allowed",false)):
+			bool(family.housing_quote("provide_care").get("allowed",false)) or \
+			int(family.s["relations"].get("mira",0)) != mini(20,mira_relation_before+1) or \
+			family.s["npcs"]["mira"]["memories"].size() != mira_memories_before+1:
 		_fail("Family care was not a single conserved voluntary time decision.")
 		return
 	var preview_done: Dictionary = WeekReckoning.preview(family)
@@ -136,6 +140,11 @@ func _verify() -> void:
 	neglect.housing_action("share_family")
 	for i in range(7):
 		neglect.end_week()
+	var neglected_memories: Array = neglect.s["npcs"]["mira"]["memories"]
+	if neglected_memories.size() < 3 or \
+			not str(neglected_memories[0].get("text","")).contains("withdrew shelter"):
+		_fail("The family's refusal was not remembered by a named NPC.")
+		return
 	var withdrawn: Dictionary = HouseholdHousing.record(neglect)
 	if str(withdrawn["mode"]) != "shared" or \
 			int(withdrawn.get("family_invitation_withdrawn",0)) != 1 or \
