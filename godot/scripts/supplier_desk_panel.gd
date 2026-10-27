@@ -132,6 +132,12 @@ func show_dashboard(life: LifeState) -> void:
 		int(book["delivered"]),int(book["defaulted"]),int(book["cancelled"])])
 	if int(life.s["week"]) < int(book.get("blocked_until_week",0)):
 		_line("COOPERATIVE CONTRACT SUSPENSION: New forward orders unavailable until Week %d after the unpaid settlement." % int(book["blocked_until_week"]),true)
+	var recorded: Array = book.get("history",[])
+	if not recorded.is_empty():
+		_line("RECENT DOCUMENTED SUPPLIER ACCOUNT EVENTS (latest first)",true)
+		for index in range(mini(recorded.size(),4)):
+			var entry: Dictionary = recorded[index]
+			_line("Week %d: %s" % [int(entry.get("week",0)),str(entry.get("text",""))])
 	for op in ["reserve_basic","reserve_quality","prepay_balance","extend_order","cancel_order"]:
 		var data: Dictionary = MarketSupplierCommitment.quote(life,op)
 		var button := Button.new()
@@ -170,6 +176,17 @@ func _select(life: LifeState, action: String) -> void:
 	_erase(option_buttons)
 	_line("Your cash NC %d · Remaining time %d. This decision costs 1 time unit." % [
 		int(quote["cash"]),int(quote["focus"])],true)
+	if str(action) != "cancel_order":
+		var liquidity: Dictionary = quote.get("liquidity",{})
+		if bool(liquidity.get("available",false)):
+			_line("ILLUSTRATIVE CASH BUFFER (not a forecast of earnings): pay NC %d now → NC %d remains; next week's estimated household NC %d + existing stall obligation NC %d → NC %+d left if there is NO other income or expense." % [
+				int(liquidity.get("paid_today",0)),
+				int(liquidity.get("cash_after_payment",0)),
+				int(liquidity.get("next_household_estimate",0)),
+				int(liquidity.get("next_stall_payment_estimate",0)),
+				int(liquidity.get("next_week_cash_only_buffer",0))],
+				int(liquidity.get("next_week_cash_only_buffer",0)) < 0)
+			_line("The actual settlement can differ: wages, sales, chance events, inflation, rent and debt may change.")
 	if str(action) == "cancel_order":
 		_line("CANCEL ORDER: permanently surrender NC %d paid deposit; no stock or refund is received." % int(quote["deposit"]),true)
 		_line("Any unpaid NC %d future balance is cancelled." % int(quote["balance"]))
