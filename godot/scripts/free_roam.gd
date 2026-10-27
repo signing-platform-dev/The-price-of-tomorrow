@@ -10,6 +10,8 @@ const GRAVITY := 22.0
 
 var life: LifeState
 var life_threads: LifeThreads
+var conversations: NpcConversations
+var conversation_feedback := ""
 var thread_panel: LifeThreadsPanel
 var thread_button: Button
 var kit: MarketKit
@@ -65,6 +67,7 @@ func _ready() -> void:
 		get_tree().call_deferred("change_scene_to_file", MAIN_SCENE)
 		return
 	life_threads = LifeThreads.new(life)
+	conversations = NpcConversations.new(life)
 	life_threads.refresh()
 	_create_environment()
 	_create_market()
@@ -965,6 +968,7 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
 		return
 	selected_actor = actor.duplicate()
+	conversation_feedback = ""
 	if thread_panel != null:
 		thread_panel.visible = false
 	dialogue.visible = true
@@ -1012,9 +1016,16 @@ func _render_actor_dialogue() -> void:
 	elif kind == "person":
 		actions = ["listen","request","challenge"]
 		var id: String = str(selected_actor.get("npc_id",""))
-		_dialogue_label("Relationship: %d. Conversations cost one time unit and may change trust." %
-			int(life.s["relations"].get(id,0)))
-		_dialogue_label("People may refuse favors, remember conversations, or be elsewhere next week.")
+		var social: Dictionary = conversations.context(id) if conversations != null else {}
+		_dialogue_label("“%s”" % str(social.get("opening","")))
+		_dialogue_label(str(social.get("conflict","")))
+		_dialogue_label("This week: " + str(social.get("context","")))
+		_dialogue_label("Relationship: %d (%s). Conversations cost one time unit." % [
+			int(social.get("relationship",0)),str(social.get("relationship_word","cautious"))])
+		_dialogue_label(str(social.get("last_exchange","No previous exchange.")))
+		if conversation_feedback != "":
+			_dialogue_label("CONSEQUENCE RECORDED\n"+conversation_feedback)
+		_dialogue_label("Each approach has different risks. Their words are not a promise of cooperation.")
 	else:
 		_dialogue_label("No service is available from this contact.")
 	for action in actions:
@@ -1033,10 +1044,15 @@ func _render_actor_dialogue() -> void:
 			reason = "Need two time units and NC 100."
 		elif kind == "person":
 			var npc_id := str(selected_actor.get("npc_id",""))
+			var detail: Dictionary = conversations.context(npc_id) if conversations != null else {}
 			if int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
 				reason = "You already spoke this week."
 			elif int(life.s["focus"]) < 1:
 				reason = "No time remaining this week."
+			elif action == "request" and bool(detail.get("requires_network_for_favor",false)):
+				reason = "Need at least two contacts for a favor."
+			if conversations != null:
+				label_text += " • " + conversations.forecast(npc_id,action)
 		_dialogue_button(label_text + (" — " + reason if reason != "" else ""),action,reason != "")
 	var close := Button.new()
 	close.text = "Finish conversation / return to walking"
@@ -1068,7 +1084,11 @@ func _action_display(action: String) -> String:
 func _choose_actor_action(action: String) -> void:
 	var before: Dictionary = life_threads._snapshot() if life_threads != null else {}
 	var actor_id: String = str(selected_actor.get("npc_id",""))
+	var social_before: Dictionary = conversations.memory_before(actor_id) if conversations != null and actor_id != "" else {}
 	var message: String = perform_world_action(action)
+	if conversations != null and not social_before.is_empty() and ["listen","request","challenge"].has(action):
+		var actual: Dictionary = conversations.record_result(actor_id,action,social_before,message)
+		conversation_feedback = conversations.formatted_result(actual)
 	if life_threads != null:
 		life_threads.action_result(action,actor_id,before,message)
 	_update_life_thread_hud()
@@ -1446,3 +1466,11 @@ func stage14_diagnostics() -> Dictionary:
 		"real_week":int(life.s.get("week",0)) if life != null else 0,
 		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
 		"real_time":int(life.s.get("focus",0)) if life != null else 0}
+
+func stage15_diagnostics() -> Dictionary:
+	return {"dialogue_editorial":conversations.diagnostics() if conversations != null else {},
+		"visible_feedback":conversation_feedback,
+		"selected_actor":str(selected_actor.get("npc_id","")),
+		"real_week":int(life.s.get("week",0)) if life != null else 0,
+		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
+		"real_focus":int(life.s.get("focus",0)) if life != null else 0}
