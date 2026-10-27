@@ -76,7 +76,8 @@ func new_game(player_name: String, background_id: String) -> void:
 			"market_society":{"last_week":0,"credit_terms":"ordinary","signals":[]}},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()},
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
+			"supplier_commitment":MarketSupplierCommitment.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -173,9 +174,17 @@ func _migrate_street() -> void:
 	if not s.has("street"):
 		s["street"] = {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()}
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
+			"supplier_commitment":MarketSupplierCommitment.initial()}
 	StallEconomy.migrate(s["street"])
+	MarketSupplierCommitment.migrate(s["street"])
 	s["schema_version"] = 6
+
+func forward_order_quote(operation: String) -> Dictionary:
+	return MarketSupplierCommitment.quote(self,operation)
+
+func forward_order_action(operation: String) -> String:
+	return MarketSupplierCommitment.execute(self,operation)
 
 func stall_quote(operation: String) -> Dictionary:
 	return StallEconomy.quote(self,operation)
@@ -1242,6 +1251,9 @@ func end_week() -> String:
 	# Physical stall occupancy bills even outside Old Market and preserves
 	# arrears/eviction in the canonical finite-life save.
 	StallEconomy.charge_week(self)
+	# Forward contracts settle once, AFTER household costs and stall rent:
+	# never create paid inventory from an unaffordable remaining balance.
+	MarketSupplierCommitment.settle_week(self)
 	_process_consequences()
 	_process_npcs()
 	_process_market_society()
