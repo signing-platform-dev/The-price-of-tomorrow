@@ -17,7 +17,7 @@ The earlier life engine already deducted a generic weekly household bill. This s
 - `godot/scripts/life_state.gd`: canonical new-game record, old-save migration, week and menu action accessors.
 - `godot/scripts/main.gd`: user-visible Home decisions and obligations.
 - `godot/scripts/week_reckoning.gd` and `godot/scripts/week_reckoning_panel.gd`: read-only pre-commit estimates and saved actual settlement receipts.
-- `tests/native_stage38_housing.gd`: native acceptance written for no-mutating quote, true upfront cash/time, duplicate-settlement idempotence, uninsured rent arrears/eviction, real debt discharge, family relief and player-chosen caregiving, repeated neglect/relative withdrawal, invitation cooldown and legacy save migration. **Writing this file does NOT mean Godot has run.**
+- `tests/native_stage38_housing.gd`: native acceptance written for no-mutating quote, true upfront cash/time, duplicate-settlement idempotence, uninsured rent arrears/eviction, real debt discharge, family relief and player-chosen caregiving, repeated neglect/relative withdrawal, invitation cooldown and legacy save migration. **This source was executed and passed in official Godot 4.7.2 on the combined branch; see the dated evidence section.**
 - Manual-only native smoke workflow, cheaper desktop export smoke and local no-Actions Godot bootstrap now include this acceptance; no automatic CI trigger has been added.
 
 ### Cheapest validation route
@@ -31,7 +31,21 @@ bash tools/bootstrap_godot_472_local.sh --stage38
 bash tools/bootstrap_godot_472_local.sh --through38
 ```
 
-Those commands do not consume GitHub Actions minutes. If the developer does not have a usable Linux machine, use the organization account's *manual* native `suite: market` workflow selectively, **only after reviewing the budget and testing the highest-risk source first**. All actual native Godot tests, Mesa rendered 3D QA, export packages and external full-life playtesting remain unfinished until executed.
+## Actual native test evidence (27 October 2026)
+
+A single **strict eight-minute maximum** GitHub-hosted Linux job on the newest combined Stage 38 branch completed **SUCCESSFULLY**, after identifying and fixing a GDScript duplicate-local-variable parser error in the inherited Stage 35 customer-remedies source:
+
+- Godot **4.7.2.stable.official.ed1daf0bf** import and GDScript class resolution: **PASSED** with fail-fast compiler-log inspection.
+- `tests/native_stage38_housing.gd`: **STAGE38 PASS** (voluntary care, relatives' withdrawal, conserved paid rent, arrears, migration).
+- `tests/native_stage37_market_cashbook.gd`: **STAGE37 PASS** (genuine source-led cash and obligations).
+- `tests/native_stage35_customer_remedies.gd`: **STAGE35 PASS** (actual buyer refunds, replacement and preserved claims).
+- `npm test`: **PASSED** on the same checkout.
+
+Evidence: [Actual GitHub Actions run #40578722398](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40578722398). Two prior intentionally budget-capped diagnostics runs found the compiler blocker; the final passing run completed in about 22 seconds. The temporary PR-triggered workflow has been **deleted from main and Stage 38**, with only the five ordinary manual-dispatch workflows retained. No further automatic CI trigger was left enabled.
+
+**Acceptance boundary:** This confirms *these native and JS tests only* on the combined code; it does not confirm real Mesa 3D renders, Windows/Linux export, all historical native regression checks, subjective narrative quality, art, physical-device gameplay, or commercial release. Stages 36–38 remain open for those gates.
+
+Those commands do not consume GitHub Actions minutes. If the developer does not have a usable Linux machine, use the organization account's *manual* native `suite: market` workflow selectively, **only after reviewing the budget and testing the highest-risk source first**. The specifically listed Stage 35/37/38 native Godot tests now passed on the combined branch. The remaining older native suites, Mesa rendered 3D QA, exported desktop packages and full-life human playtesting remain unfinished.
 
 ## What remains within the *larger* Stage 38
 
