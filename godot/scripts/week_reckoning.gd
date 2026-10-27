@@ -31,11 +31,22 @@ static func preview(state: LifeState) -> Dictionary:
 	var next_age: int = 22 + int((coming_week-1)/52)
 	var civic: Dictionary = state.s.get("street",{}).get("civic",{})
 	var pending: Array = civic.get("pending",[])
+	var stall: Dictionary = StallEconomy.record(state)
+	var stall_active: bool = bool(stall.get("active",false))
+	var tentative_stall_rent: int = StallEconomy.weekly_rent(forecast_index) if stall_active else 0
+	var due_stall: int = tentative_stall_rent+int(stall.get("arrears",0)) if stall_active else 0
 	return {
 		"allowed":true,"week_before":before_week,"week_after":coming_week,
 		"age_before":current_age,"age_after":next_age,
 		"cash_before":cash,"debt_before":debt,"focus_before":int(state.s.get("focus",0)),
 		"estimated_household_cost":estimated_expenses,
+		"stall_active":stall_active,
+		"estimated_stall_rent":tentative_stall_rent,
+		"estimated_stall_payment_including_arrears":due_stall,
+		"stall_arrears_before":int(stall.get("arrears",0)),
+		"stall_lifetime_rent_before":int(stall.get("lifetime_rent",0)),
+		"stall_missed_weeks_before":int(stall.get("missed_weeks",0)),
+		"stall_evictions_before":int(stall.get("evictions",0)),
 		"estimated_cash_after_household_only":cash-estimated_expenses,
 		"estimated_interest_added_to_debt":interest,
 		"dependent_count":dependents,"pending_petitions":pending.size(),
@@ -52,6 +63,7 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 	var after_debt: int = int(state.s["stats"]["debt"])
 	var after_age: int = int(state.s["player"]["age"])
 	var actual_expense: int = int(state.s["economy"].get("weekly_household_cost",0))
+	var current_stall: Dictionary = StallEconomy.record(state)
 	return {
 		"advanced":true,"week_after":after_week,"age_after":after_age,
 		"cash_before":int(before["cash_before"]),"cash_after":after_cash,
@@ -59,6 +71,10 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 		"debt_before":int(before["debt_before"]),"debt_after":after_debt,
 		"debt_change":after_debt-int(before["debt_before"]),
 		"actual_household_cost":actual_expense,
+		"actual_stall_rent_paid":int(current_stall.get("lifetime_rent",0))-int(before.get("stall_lifetime_rent_before",0)),
+		"actual_stall_arrears_change":int(current_stall.get("arrears",0))-int(before.get("stall_arrears_before",0)),
+		"actual_stall_evictions_change":int(current_stall.get("evictions",0))-int(before.get("stall_evictions_before",0)),
+		"stall_still_active":bool(current_stall.get("active",false)),
 		"focus_after":int(state.s.get("focus",0)),
 		"player_alive":state.is_alive(),"message":outcome,
 		"ledger_is_not_identical_to_household_only":true

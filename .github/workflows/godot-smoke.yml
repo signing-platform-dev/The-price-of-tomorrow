@@ -105,3 +105,6 @@ jobs:
 
       - name: Stage 24 actual physical-trader quote, safe commit, canonical receipt and no double sale
         run: timeout --signal=TERM 130s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage24_counter_quote.gd
+
+      - name: Stage 25 actual market lease, rent, eviction and migration acceptance
+        run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage25_stall_tenancy.gd

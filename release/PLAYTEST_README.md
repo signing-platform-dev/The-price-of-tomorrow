@@ -101,3 +101,17 @@ one canonical paid action and shows your real cash, stock and time changes.
 Try to confirm stale prices, move away from the counter, switch a room or
 open the week-review modal: no stale merchant quote should execute. Report
 accessibility, framing, controller tab-order and economic clarity problems.
+
+
+### Stage 25 — Public market stall rental (optional, actual weekly obligation)
+
+At Old Market, stand beside your physical stock stall and press **E / A** at
+**Manage public market stall lease and weekly rent**. Inspect the displayed
+registration fee, indexed weekly rent, cash, goods and outstanding arrears.
+Consider paying for a lease, selling owned goods from your occupied stall,
+closing it, or settling rent debt. Each commitment shows a separate confirm
+screen. **Not yet** must leave money and time unchanged. Weekly rent is in
+addition to household costs, even if the player travels to another district.
+Two consecutive unpaid rent weeks can terminate occupancy without confiscating
+remaining owned bundles, while rent debt survives. Report any sign or UI
+visibility issues, balance/fairness concerns and real-PC performance results.

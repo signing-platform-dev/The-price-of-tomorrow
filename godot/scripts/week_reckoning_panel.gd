@@ -123,6 +123,10 @@ func show_forecast(data: Dictionary) -> void:
 	_add_line("CURRENT  •  Week %d  •  Age %d  •  NC %d  •  Time %d" % [
 		int(data["week_before"]),int(data["age_before"]),int(data["cash_before"]),int(data["focus_before"])],true)
 	_add_line("Estimated next household bill: NC %d." % int(data["estimated_household_cost"]),true)
+	if bool(data.get("stall_active",false)):
+		_add_line("ACTIVE MARKET STALL: next rent about NC %d, plus NC %d unpaid arrears. Estimate of total stall payment NC %d, separate from household bills. Missing two rent weeks can end tenancy." % [
+			int(data.get("estimated_stall_rent",0)),int(data.get("stall_arrears_before",0)),
+			int(data.get("estimated_stall_payment_including_arrears",0))],true)
 	_add_line("Cash after that bill ALONE: NC %d (not a final balance)." % int(data["estimated_cash_after_household_only"]))
 	if int(data["debt_before"]) > 0:
 		_add_line("Outstanding debt NC %d; estimated additional interest NC %d (added to debt, not deducted from cash immediately)." % [
@@ -152,6 +156,13 @@ func show_receipt(data: Dictionary) -> void:
 		heading.text = "Week %d · consequences recorded" % int(data["week_after"])
 		explanation.text = "This is the committed outcome, taken from your actual saved life — not a forecast."
 		_add_line("Actual household bill: NC %d" % int(data["actual_household_cost"]),true)
+		if bool(data.get("stall_active",false)) or int(data.get("actual_stall_rent_paid",0)) > 0 or \
+				int(data.get("actual_stall_arrears_change",0)) != 0:
+			_add_line("Actual separate stall rent/arrears paid: NC %d. Change in unpaid arrears %+d. Lease now %s." % [
+				int(data.get("actual_stall_rent_paid",0)),int(data.get("actual_stall_arrears_change",0)),
+				"ACTIVE" if bool(data.get("stall_still_active",false)) else "CLOSED"])
+			if int(data.get("actual_stall_evictions_change",0)) > 0:
+				_add_line("Stall tenancy ended after repeated unpaid rent. Goods remain owned; arrears remain owed.",true)
 		_add_line("Cash: NC %d → NC %d  (net change %+d)" % [
 			int(data["cash_before"]),int(data["cash_after"]),int(data["cash_change"])])
 		_add_line("Debt: NC %d → NC %d  (net change %+d)" % [

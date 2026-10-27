@@ -76,7 +76,7 @@ func new_game(player_name: String, background_id: String) -> void:
 			"market_society":{"last_week":0,"credit_terms":"ordinary","signals":[]}},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]},
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -173,8 +173,15 @@ func _migrate_street() -> void:
 	if not s.has("street"):
 		s["street"] = {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[]}
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()}
+	StallEconomy.migrate(s["street"])
 	s["schema_version"] = 6
+
+func stall_quote(operation: String) -> Dictionary:
+	return StallEconomy.quote(self,operation)
+
+func stall_action(operation: String) -> String:
+	return StallEconomy.execute(self,operation)
 
 func _initial_power() -> Dictionary:
 	var links: Dictionary = {}
@@ -1085,7 +1092,11 @@ func street_action(op: String) -> String:
 		message = "Eight goods bundles bought; their eventual demand is uncertain."
 	elif op == "sell":
 		var climate := 0.79 if s["economy"]["phase"] == "tight" else (1.16 if s["economy"]["phase"] == "expanding" else 1.0)
-		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate)),1,6)
+		# A licensed stall can increase interested customers by at most one;
+		# rent remains a weekly liability and real demand stays stochastic.
+		var formal_stall: bool = bool(StallEconomy.record(self).get("active",false))
+		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate))+
+			(1 if formal_stall else 0),1,7)
 		var regular: int = mini(demand,int(t["inventory"]["basic"]))
 		var quality_count: int = mini(demand-regular,int(t["inventory"]["quality"]))
 		t["inventory"]["basic"] -= regular
@@ -1218,6 +1229,9 @@ func end_week() -> String:
 			_effects({"stress":7,"trust":-2,"network":-1})
 			_remember("Insolvency restructured NC %d in obligations. Credit and wages remain restricted." % outstanding, "finance")
 	_business_week()
+	# Physical stall occupancy bills even outside Old Market and preserves
+	# arrears/eviction in the canonical finite-life save.
+	StallEconomy.charge_week(self)
 	_process_consequences()
 	_process_npcs()
 	_process_market_society()
