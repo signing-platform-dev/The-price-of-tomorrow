@@ -60,3 +60,6 @@ jobs:
 
       - name: Stage 8 four-year finite-life and autonomous NPC economy soak
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage8_life_soak.gd
+
+      - name: Stage 9 PBR-style market materials, collision-safe camera and state feedback
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage9_material_interactions.gd

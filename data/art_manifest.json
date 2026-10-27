@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "project": "The Price of Tomorrow",
-  "reviewed_on": "2026-10-26",
+  "reviewed_on": "2026-10-27",
   "policy": "External art may be committed only after file-by-file origin, author, redistribution license, attribution, modification and permission review.",
   "runtime_assets": [
     {
@@ -38,9 +38,30 @@
       "kind": "code_generated_original",
       "rights_basis": "Original synthesized PCM generated at runtime; no external sound samples",
       "final_art_approved": false
+    },
+    {
+      "id": "market_surfaces",
+      "path": "godot/scripts/market_surface_pass.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original generated 48x48 tonal PBR-style image maps; deterministic runtime pixels, no external art",
+      "final_art_approved": false
+    },
+    {
+      "id": "market_bulletin",
+      "path": "godot/scripts/market_bulletin.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original geometric in-world physical economic information display; real game state text",
+      "final_art_approved": false
+    },
+    {
+      "id": "market_occlusion",
+      "path": "godot/scripts/market_camera_visibility.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original camera-to-wall occlusion fading logic; no external visual assets",
+      "final_art_approved": false
     }
   ],
   "outside_assets": [],
   "no_final_art_claim": true,
-  "rights_review_status": "Prototype assets reviewed for provenance only, not final commercial visual quality."
+  "rights_review_status": "All Stage 9 material pixels, status signs and fade controls are original code; professional released art, cultural review and licensed third-party 3D packs remain unresolved."
 }

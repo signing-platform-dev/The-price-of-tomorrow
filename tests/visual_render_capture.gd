@@ -59,6 +59,15 @@ func _render_review() -> void:
 	if not await _capture("old_market_exterior"):
 		_fail("Actual external 3D frame capture unavailable or visually blank.")
 		return
+	world.explorer.position = Vector3(-7.9,0.2,-5.05)
+	world.camera.size = 15.0
+	world.call("_sync_camera")
+	await _stable_frame()
+	if not await _capture("stage9_textured_shopfront_and_policy"):
+		_fail("Stage 9 textured facade & market notice capture unavailable.")
+		return
+	world.explorer.position = Vector3(0,0.2,-3)
+	world.call("_sync_camera")
 	world.camera.size = 11.0
 	world.call("_sync_camera")
 	await _stable_frame()
@@ -97,6 +106,7 @@ func _render_review() -> void:
 		"draw_calls_last_frame":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		"geometry":world.stage7_metrics(),
 		"character_art":"Stage 8 generated adult character with articulated hierarchy, no external models",
+		"market_surfaces":world.stage9_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -106,6 +116,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE8 RENDERED REVIEW PASS: four actual images and a runner-labelled metrics.json")
+	print("STAGE9 RENDERED REVIEW PASS: five actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
