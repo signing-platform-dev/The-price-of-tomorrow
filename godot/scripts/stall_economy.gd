@@ -213,7 +213,7 @@ static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
 		return {}
 	var to_week: int = int(state.s.get("week",1))
 	var from_week: int = maxi(1,to_week-maxi(1,weeks)+1)
-	var totals: Dictionary = {"sales":0,"purchases":0,"registration":0,"rent":0,"cooperative":0,"supplier":0}
+	var totals: Dictionary = {"sales":0,"purchases":0,"registration":0,"rent":0,"cooperative":0,"supplier":0,"payroll":0}
 	var entries: Array = []
 	var raw_ledger: Array = state.s.get("finance",{}).get("ledger",[])
 	for record_line in raw_ledger:
@@ -235,6 +235,8 @@ static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
 				kind = "rent"
 			"Street: join_coop":
 				kind = "cooperative"
+			"Stall worker payroll and arrears","Unpaid stall worker wages settled","Stall assistant separation payment":
+				kind = "payroll"
 		# Stage 28 deposits and final payments are actual supplier cash outflow.
 		# Do not treat an outstanding balance as already paid or as profit.
 		if description == "Forward supplier extension fee" or (description.begins_with("Forward ") and (description.ends_with(" stock deposit") or description.ends_with(" stock balance"))):
@@ -252,6 +254,7 @@ static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
 	var street: Dictionary = state.s.get("street",{})
 	var inventory: Dictionary = street.get("inventory",{})
 	var stall: Dictionary = street.get("market_stall",{})
+	var personnel: Dictionary = street.get("stall_workforce",{})
 	var supplier: Dictionary = street.get("supplier_commitment",{})
 	var pending: Dictionary = supplier.get("pending",{})
 	return {"from_week":from_week,"to_week":to_week,"totals":totals,
@@ -259,6 +262,8 @@ static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
 		"ledger_capped":raw_ledger.size() >= 80,
 		"unpaid_arrears":int(stall.get("arrears",0)),
 		"unpaid_supplier_balance":int(pending.get("balance",0)),
+		"unpaid_worker_wages":int(personnel.get("arrears",0)),
+		"worker_contract_active":bool(personnel.get("active",false)),
 		"supplier_due_week":int(pending.get("due_week",0)),
 		"supplier_order_quality":str(pending.get("quality","")),
 		"supplier_contract_pending":not pending.is_empty(),
