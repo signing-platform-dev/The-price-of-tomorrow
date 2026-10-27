@@ -48,6 +48,11 @@ func _verify() -> void:
 		_fail("Worker contract did not use exactly one finite time unit or allowed second hire.")
 		return
 	var after_hire: String = JSON.stringify(life.s)
+	if bool(life.stall_quote("close").get("allowed",true)) or \
+			not life.stall_action("close").contains("employee contract") or \
+			JSON.stringify(life.s) != after_hire:
+		_fail("Voluntary market closure bypassed real employee wages and fair separation.")
+		return
 	if not StallWorkforce.charge_week(life).is_empty() or JSON.stringify(life.s) != after_hire:
 		_fail("Employee received an invented payroll in the hiring week.")
 		return
