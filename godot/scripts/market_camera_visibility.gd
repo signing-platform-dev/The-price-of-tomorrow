@@ -53,6 +53,9 @@ func update_camera(camera: Camera3D, avatar: CharacterBody3D) -> void:
 		var collider: Object = hit.get("collider")
 		if collider is CollisionObject3D:
 			chosen = _candidate_from_body(collider as CollisionObject3D)
+	show_through(chosen)
+
+func show_through(chosen: MeshInstance3D) -> void:
 	if chosen == active_mesh:
 		return
 	clear()
