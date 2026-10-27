@@ -1,3 +1,8 @@
+## Verified completion checkpoint — 27 October 2026
+
+The requested real-machine checks have now been run in an organization's tightly guarded temporary Actions jobs, **not** silently marked passed. The 40 declared native acceptance scripts passed on official Godot 4.7.2; software Mesa captured genuine 3D render evidence; the official Windows/Linux desktop exporter and a clean-folder Linux runtime passed. See [full native + Mesa success](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591298034) and [Windows/Linux export success](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40591829653). The temporary PR-trigger workflows and verification PRs have been removed/closed without merge. Permanent workflows remain manual-only. Stage 36 technical acceptance is complete for native and CI infrastructure; actual Windows physical-device gameplay, art/cultural signoff and commercial V1 acceptance are separate later stages. This verification covered the Stage 38 source eventually merged to main; [GitHub compare shows only documentation additions/notes between tested source and final main](https://github.com/signing-platform-dev/The-price-of-tomorrow/compare/stage38-household-housing-obligations...main).
+
+
 # Stage 36 — Credit-safe test recovery (27 October 2026)
 
 The repository now lives under `signing-platform-dev`. The personal-account Actions budget was exhausted; at transfer the organization screenshot showed 1,645 of 2,000 monthly minutes unused. **That is a snapshot, not a promise of the current balance.**
