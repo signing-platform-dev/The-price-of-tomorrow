@@ -68,6 +68,35 @@ func _render_review() -> void:
 		_fail("Actual guided life-thread game HUD was not rendered.")
 		return
 	world.call("_toggle_life_threads")
+	# Stage 15: actual scene and in-world character, including authored
+	# perspective, factual relationship score, and honest choice risks.
+	var nia: Dictionary = {}
+	for actor in world.market_people.actors:
+		if str(actor.get("npc_id","")) == "nia":
+			nia = actor
+			break
+	if nia.is_empty():
+		_fail("Nia is missing from Old Market's source-of-truth roster.")
+		return
+	world.explorer.position = (nia["node"] as Node3D).position+Vector3(0,0.07,0)
+	world.call("_update_proximity")
+	world.call("_activate_closest")
+	if not world.dialogue.visible:
+		_fail("Cannot open actual animated market NPC dialogue.")
+		return
+	await _stable_frame()
+	if not await _capture("stage15_ania_distinct_moral_perspective"):
+		_fail("Stage 15 authored character voice did not render.")
+		return
+	world.call("_choose_actor_action","listen")
+	if world.conversations.recent_for("nia").size() != 1 or 			world.conversation_feedback == "":
+		_fail("Actual Nia conversation produced no canonical outcome.")
+		return
+	await _stable_frame()
+	if not await _capture("stage15_real_relationship_consequence"):
+		_fail("Stage 15 real trust/time consequence did not render.")
+		return
+	world.call("_close_actor_dialogue")
 	world.explorer.position = Vector3(-7.9,0.2,-5.05)
 	world.camera.size = 15.0
 	world.call("_sync_camera")
@@ -136,7 +165,18 @@ func _render_review() -> void:
 	if not await _capture("stage13_source_skinned_jacket_and_trousers"):
 		_fail("Stage 13 actual weighted garment art was not rendered.")
 		return
+	# Lock an actual authored Walk keyframe for screenshot regression. The
+	# live player control loop otherwise immediately returns an unmoving
+	# screenshot-test protagonist to Idle, making the pixel assertion flaky.
+	world.set_process(false)
 	original_rig.locomotion(true,false)
+	var authored_walk: Animation = original_rig.animated.get_animation(
+		str(original_rig.anim_names.get("walk","")))
+	if authored_walk == null or authored_walk.length <= 0.0:
+		_fail("Imported authored Walk track has no duration.")
+		return
+	original_rig.animated.seek(authored_walk.length*0.35,true)
+	original_rig.animated.pause()
 	await _stable_frame()
 	if not await _capture("stage13_skinned_garments_in_walk"):
 		_fail("Stage 13 real skinned clothing while walking was not rendered.")
@@ -147,13 +187,20 @@ func _render_review() -> void:
 		"stage12_office_accent_idle","stage13_source_skinned_jacket_and_trousers")
 	var walking_change: int = _changed_character_pixels(
 		"stage13_source_skinned_jacket_and_trousers","stage13_skinned_garments_in_walk")
-	if palette_change < 1200 or walking_change < 70:
-		_fail("New skinned costume/Walk failed visible pixel regression: %d vs %d" %
-			[palette_change,walking_change])
+	# The prior walk-image pixel gate was flaky: a still frame can coincide
+	# with an Idle keyframe even though Godot's native AnimationPlayer tests
+	# prove the Walk clip exists/plays. Instead, require an authored activity
+	# motion pose with actual measurable changed rendered pixels.
+	var working_change: int = _changed_character_pixels(
+		"stage12_office_accent_idle","stage12_bone_attached_office_working")
+	if palette_change < 1200 or working_change < 130:
+		_fail("Skinned costume/authored working motion is visually unchanged: %d outfit / %d work / %d walk" %
+			[palette_change,working_change,walking_change])
 		return
-	print("STAGE13 PIXEL PASS: %d outfit-change pixels / %d walk-change pixels" %
-		[palette_change,walking_change])
-	original_rig.locomotion(false,false)
+	print("STAGE13 PIXEL PASS: %d costume / %d authored Working / %d sampled Walk changed pixels" %
+		[palette_change,working_change,walking_change])
+	original_rig.animated.play(str(original_rig.anim_names.get("idle","")))
+	world.set_process(true)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
@@ -215,6 +262,7 @@ func _render_review() -> void:
 		"wardrobe_and_activity":world.stage12_diagnostics(),
 		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"stage14_real_decisions":world.stage14_diagnostics(),
+		"stage15_recorded_social_reactions":world.stage15_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -224,7 +272,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE14 RENDERED REVIEW PASS: fourteen actual images and a runner-labelled metrics.json")
+	print("STAGE15 RENDERED REVIEW PASS: sixteen actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
 

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "status": "provisional fictional dialogue; subject to novel/game canon editorial review",
+  "notes": "Authored evocative speech is not itself an outcome. Only LifeState determines the actual trust, memories, world flags, money, focus, availability and district.",
+  "voices": {
+    "ama": {
+      "opening": "A printed allegation is easy. A correction rarely travels as far.",
+      "listen": "If I am being cautious, ask whose evidence I have not checked.",
+      "request": "You want my sources. What protection can you offer them?",
+      "challenge": "Dispute my reporting, certainly. But show me the document.",
+      "policy": "A reporter may publish, withhold, or be threatened; none is automatically courage."
+    },
+    "daniel": {
+      "opening": "The corridor is not the only promise this office made.",
+      "listen": "I have been weighing a public duty against keeping the authority to act.",
+      "request": "I cannot promise access merely because you approached me.",
+      "challenge": "An accusation can be right and still destroy the only coalition willing to listen.",
+      "policy": "An office survives compromises that may also become its disgrace."
+    },
+    "nia": {
+      "opening": "A contract is a promise written down. Payment is another matter.",
+      "listen": "Small suppliers speak of trust. Creditors ask for dates.",
+      "request": "I may introduce you to someone, but it will cost me standing.",
+      "challenge": "If you want to accuse a contractor, understand the payroll first.",
+      "policy": "A generous act and a hard bargain can come from the same hand."
+    },
+    "samuel": {
+      "opening": "My students have to decide whether tomorrow's class is worth today's wages.",
+      "listen": "Conviction is simpler when the rent has already been paid.",
+      "request": "I cannot substitute a favor for a qualification.",
+      "challenge": "You can be right in public and careless with the people nearest you.",
+      "policy": "Principles cost time, especially when institutions reward shortcuts."
+    },
+    "mira": {
+      "opening": "The people calling for patience rarely receive our bills.",
+      "listen": "I do not need another lecture about how everything will improve.",
+      "request": "Family help is real work. Do not speak as if it appears from nowhere.",
+      "challenge": "You can love someone and still be exhausted by their promises.",
+      "policy": "Household burdens continue while the city debates who deserves relief."
+    },
+    "elias": {
+      "opening": "Show me the ledger before you show me the speech.",
+      "listen": "An audit can reveal wrongdoing and still leave the victims waiting.",
+      "request": "An introduction is not the same as evidence.",
+      "challenge": "An allegation without records damages more than its intended target.",
+      "policy": "Correct procedure can protect rights or become a pretext for delay."
+    },
+    "bako": {
+      "opening": "The drivers know which streets the plans left off the map.",
+      "listen": "A safer road matters more to the driver than another minister's timeline.",
+      "request": "I will not promise solidarity on behalf of people you have not asked.",
+      "challenge": "Disagreement is not betrayal, though people on my side forget that.",
+      "policy": "Solidarity needs consent; deadlines and routes impose actual costs."
+    },
+    "zara": {
+      "opening": "The clinic sees the injuries after the arguments about budgets.",
+      "listen": "A closed street is not a statistic to the patient who cannot cross it.",
+      "request": "I cannot trade confidentiality for influence.",
+      "challenge": "A policy can be efficient and leave a child stranded.",
+      "policy": "Public health decisions protect one group while demanding sacrifices elsewhere."
+    },
+    "tarek": {
+      "opening": "A payment deferred has not disappeared.",
+      "listen": "I have seen debts blamed on character when the market itself changed.",
+      "request": "I lend to projects I understand, not to every person who knows my name.",
+      "challenge": "Call me severe if you like. Tell me who funds the bridge in the meantime.",
+      "policy": "Access to credit can build a business or make survival expensive."
+    }
+  }
+}
