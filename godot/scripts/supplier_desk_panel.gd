@@ -162,6 +162,27 @@ func show_dashboard(life: LifeState) -> void:
 		option_buttons.add_child(button)
 	back_button.grab_focus()
 
+## Read-only, non-binding cash-only stress view. Kept in UI rather than
+## the economic model to avoid circular GDScript dependencies:
+## WeekReckoning already reads MarketSupplierCommitment, not vice versa.
+static func liquidity_snapshot(life: LifeState, payment_now: int) -> Dictionary:
+	if life == null:
+		return {"available":false}
+	var current_cash: int = int(life.s["stats"].get("money",0))
+	var cash_payment: int = maxi(0,payment_now)
+	var weekly: Dictionary = WeekReckoning.preview(life)
+	if not bool(weekly.get("allowed",false)):
+		return {"available":false,"cash_before":current_cash,
+			"paid_today":cash_payment,"cash_after_payment":current_cash-cash_payment}
+	var household: int = int(weekly.get("estimated_household_cost",0))
+	var stall: int = int(weekly.get("estimated_stall_payment_including_arrears",0))
+	return {"available":true,"cash_before":current_cash,"paid_today":cash_payment,
+		"cash_after_payment":current_cash-cash_payment,
+		"next_household_estimate":household,
+		"next_stall_payment_estimate":stall,
+		"next_week_cash_only_buffer":current_cash-cash_payment-household-stall,
+		"estimate_not_guaranteed":true,"future_income_not_included":true}
+
 func _select(life: LifeState, action: String) -> void:
 	var quote: Dictionary = MarketSupplierCommitment.quote(life,action)
 	if not bool(quote.get("allowed",false)):
@@ -177,7 +198,7 @@ func _select(life: LifeState, action: String) -> void:
 	_line("Your cash NC %d · Remaining time %d. This decision costs 1 time unit." % [
 		int(quote["cash"]),int(quote["focus"])],true)
 	if str(action) != "cancel_order":
-		var liquidity: Dictionary = quote.get("liquidity",{})
+		var liquidity: Dictionary = liquidity_snapshot(life,int(quote.get("cash_due_now",0)))
 		if bool(liquidity.get("available",false)):
 			_line("ILLUSTRATIVE CASH BUFFER (not a forecast of earnings): pay NC %d now → NC %d remains; next week's estimated household NC %d + existing stall obligation NC %d → NC %+d left if there is NO other income or expense." % [
 				int(liquidity.get("paid_today",0)),
