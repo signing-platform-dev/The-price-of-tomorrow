@@ -6,7 +6,7 @@
 
 - At the **physical cooperative clerk inside the cooperative room**, open a full-screen financial dashboard. Only a nearby currently visible clerk can authorize opening and committing. Quote, cancel and confirmation are separately guarded; a stale quote fails before any money or time moves.
 - Existing cooperative membership is required and retains its published 12% buying discount. An order locks **the actual current discounted eight-bundle price**; a 25% rounded-up, nonrefundable deposit consumes one real time unit. At most one unfulfilled contract exists at a time.
-- On the **second weekly transition** after signing, the remaining balance is assessed **after household expenses and any real market-stall rent/arrears**, before other stochastic weekly events. If cash covers the balance, exactly eight actually paid bundles enter inventory and the balance is recorded in the canonical finance ledger; otherwise there is **no stock**, the deposit is lost, and saved trust/stress are affected. No phantom customers, earnings, RNG quote draws or duplicate settlements.
+- On the **second weekly transition** after signing, the remaining balance is assessed **after household expenses and any real market-stall rent/arrears**, before other stochastic weekly events. If cash covers the balance, exactly eight actually paid bundles enter inventory and the balance is recorded in the canonical finance ledger; otherwise there is **no stock**, the deposit is lost, saved trust/stress are affected, and **new cooperative forward orders are suspended for four weeks**. This restriction is persisted and automatically expires at the stated week. No phantom customers, earnings, RNG quote draws or duplicate settlements.
 - Voluntary cancellation before settlement costs one time unit, forfeits the deposit, frees the slot, and terminates the remaining obligation with no refund.
 - The irreversible Week Reckoning panel alerts the player when a deferred balance falls due next week. On settlement, its receipt shows the **actual delivery or default**, not a promised outcome.
 - The contract, defaults, cancellations and bounded notes persist in the existing finite-life save and are migrated safely from older saves.
@@ -29,3 +29,7 @@ This is a **one-contract, fixed two-week** pilot, not a simulated nationwide sup
 6. Compare successful delivery, default and voluntary cancellation in separate saves. Sales are not guaranteed.
 
 **No real-money payment or production commerce integration is connected.**
+
+## Concurrent accounting integration
+
+The separate compact Phase A market cash-book PR #36 is being prepared to distinguish **actual supplier deposits and paid final balances** from **unpaid forward-contract amounts**. The latter must never be added to settled cash movements. PR #36 must not be merged without its independent native validation, and both PRs must retain the manual-only Actions quota guard. A past GitHub Actions failure in which no job steps started is a billing/runner-blockage signal, **not** an executed Godot test result.
