@@ -184,6 +184,13 @@ static func availability(state: LifeState, action: String) -> String:
 	var claim: Dictionary = active_claim(state)
 	if claim.is_empty():
 		return "There is no documented unresolved buyer question."
+	# Never debit unknown money or dispense merchandise against malformed
+	# consumer claims from a damaged older save.
+	if int(claim.get("id",0)) < 1 or \
+			int(claim.get("units",0)) != 1 or \
+			int(claim.get("paid_for_unit",0)) < 1 or \
+			not ["basic","quality"].has(str(claim.get("kind",""))):
+		return "Historic consumer claim terms are incomplete. No cash or goods may be created or charged without reconciliation."
 	if action == "refund_customer":
 		if int(state.s["stats"]["money"]) < int(claim.get("paid_for_unit",0)):
 			return "NC %d is required to return the documented paid item share." % int(claim.get("paid_for_unit",0))
