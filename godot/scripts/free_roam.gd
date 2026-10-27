@@ -9,6 +9,9 @@ const RUN_SPEED := 6.9
 const GRAVITY := 22.0
 
 var life: LifeState
+var life_threads: LifeThreads
+var thread_panel: LifeThreadsPanel
+var thread_button: Button
 var kit: MarketKit
 var market_navigation: MarketNavigation
 var market_people: MarketActors
@@ -61,6 +64,8 @@ func _ready() -> void:
 		# The old save and entry gate cannot be bypassed to gain free travel.
 		get_tree().call_deferred("change_scene_to_file", MAIN_SCENE)
 		return
+	life_threads = LifeThreads.new(life)
+	life_threads.refresh()
 	_create_environment()
 	_create_market()
 	dressing = SceneDressing.new()
@@ -525,6 +530,21 @@ func _create_hud() -> void:
 	resource_line.add_theme_color_override("font_color", Color("#fff0d4"))
 	canvas.add_child(resource_line)
 	_refresh_resource_line()
+	thread_button = Button.new()
+	thread_button.name = "LifeThreadShortcut"
+	thread_button.text = "Life threads  [F2]"
+	thread_button.offset_left = 18.0
+	thread_button.offset_right = 286.0
+	thread_button.offset_top = 129.0
+	thread_button.offset_bottom = 170.0
+	thread_button.pressed.connect(_toggle_life_threads)
+	canvas.add_child(thread_button)
+	thread_panel = LifeThreadsPanel.new()
+	thread_panel.construct()
+	thread_panel.selected.connect(_choose_life_thread)
+	thread_panel.dismissed.connect(_toggle_life_threads)
+	canvas.add_child(thread_panel)
+	_update_life_thread_hud()
 	var exit_button := Button.new()
 	exit_button.text = "Back to life dashboard  [Esc / B]"
 	exit_button.anchor_left = 1.0
@@ -945,6 +965,8 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
 		return
 	selected_actor = actor.duplicate()
+	if thread_panel != null:
+		thread_panel.visible = false
 	dialogue.visible = true
 	_render_actor_dialogue()
 
@@ -1044,7 +1066,12 @@ func _action_display(action: String) -> String:
 	return str(captions.get(action,action))
 
 func _choose_actor_action(action: String) -> void:
+	var before: Dictionary = life_threads._snapshot() if life_threads != null else {}
+	var actor_id: String = str(selected_actor.get("npc_id",""))
 	var message: String = perform_world_action(action)
+	if life_threads != null:
+		life_threads.action_result(action,actor_id,before,message)
+	_update_life_thread_hud()
 	# Only real, permitted successful actions get authored activity motion.
 	# An animation has no economic effect: money/time was already handled.
 	if not _action_failed(message) and [
@@ -1126,7 +1153,11 @@ func _advance_week() -> void:
 	if life == null or not life.is_alive():
 		return
 	_close_actor_dialogue()
+	var previous: Dictionary = life_threads._snapshot() if life_threads != null else {}
 	var message: String = life.end_week()
+	if life_threads != null:
+		life_threads.week_result(previous,message)
+	_update_life_thread_hud()
 	market_people.set_shift(0)
 	_update_shift_caption()
 	var society: Dictionary = life.s.get("city",{}).get("market_society",{})
@@ -1270,7 +1301,9 @@ func _update_metrics_caption() -> void:
 
 func _unhandled_key_accessibility(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_F3:
+		if event.keycode == KEY_F2:
+			_toggle_life_threads()
+		elif event.keycode == KEY_F3:
 			_cycle_graphics_profile()
 		elif event.keycode == KEY_F5:
 			_toggle_device_capture()
@@ -1375,3 +1408,41 @@ func stage12_diagnostics() -> Dictionary:
 		"player_style_saved":str(life.s.get("visual_preferences",{}).get("avatar_style","Everyday")) if life != null else "",
 		"animated_npc_pilots":animated_npcs,
 		"real_animation_imported":rig != null and rig.ready_to_play}
+
+func _choose_life_thread(track_id: String) -> void:
+	if life_threads == null:
+		return
+	life_threads.select_track(track_id)
+	_update_life_thread_hud()
+	if outcome_line != null:
+		outcome_line.text = "Life thread: %s. Existing financial and relationship costs still apply." % track_id
+
+func _toggle_life_threads() -> void:
+	if thread_panel == null:
+		return
+	if dialogue != null and dialogue.visible:
+		return
+	thread_panel.visible = not thread_panel.visible
+	_update_life_thread_hud()
+
+func _update_life_thread_hud() -> void:
+	if life_threads == null:
+		return
+	if thread_panel != null:
+		thread_panel.show_report(life_threads.guidance())
+	if thread_button != null:
+		var progress: Dictionary = life_threads.active()
+		var caption := "Life threads [F2]"
+		if not progress.is_empty():
+			caption = "Life thread: %s · %d/3 [F2]" % [
+				str(progress.get("track","")),int(progress.get("stage",0))]
+		thread_button.text = caption
+
+func stage14_diagnostics() -> Dictionary:
+	return {"hub":hub_id,
+		"player_choice_journal":life_threads.active() if life_threads != null else {},
+		"guided_choice_panel":thread_panel != null,
+		"panel_visible":thread_panel != null and thread_panel.visible,
+		"real_week":int(life.s.get("week",0)) if life != null else 0,
+		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
+		"real_time":int(life.s.get("focus",0)) if life != null else 0}
