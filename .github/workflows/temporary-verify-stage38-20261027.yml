@@ -3,7 +3,7 @@ name: TEMPORARY one-shot market + housing acceptance — remove after run
 # This one-off exception to manual-only CI MUST be removed after evaluation.
 on:
   pull_request:
-    types: [opened, edited]
+    types: [opened]
     branches: [stage38-household-housing-obligations]
     paths:
       - docs/VERIFY_ONE_SHOT_STAGE38_20261027.md
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   real-godot-acceptance:
-    if: ${{ github.head_ref == 'verify-one-shot-stage38-20261027' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-one-shot-stage38-20261027-fresh' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
