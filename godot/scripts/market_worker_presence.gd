@@ -34,11 +34,20 @@ func sync_state(life: LifeState) -> void:
 	var labor: Dictionary = StallWorkforce.snapshot(life)
 	var stall: Dictionary = StallEconomy.record(life)
 	var eligible: bool = bool(labor.get("active",false)) and bool(stall.get("active",false))
+	var duty: String = str(labor.get("work_mode","counter"))
+	var working_now: bool = eligible and duty != "rest" and StallWorkforce.can_work(life)
 	visible = eligible
 	var id: String = str(labor.get("id",""))
 	var name_text: String = str(labor.get("name",""))
 	if eligible:
-		caption.text = name_text+"\nEMPLOYED · WAGES DUE WEEKLY"
+		if int(labor.get("arrears",0)) > 0:
+			caption.text = name_text+"\nWITHHOLDING WORK · UNPAID NC %d" % int(labor["arrears"])
+		elif bool(labor.get("rest_requested",false)) and duty != "rest":
+			caption.text = name_text+"\nREST REQUESTED · NO SHOP BONUS"
+		elif duty == "rest":
+			caption.text = name_text+"\nPAID REST · NOT WORKING COUNTER"
+		else:
+			caption.text = name_text+"\nON DUTY · "+duty.to_upper()
 		if actor_art != null and id != str(last_state.get("id","")):
 			# Replace, don't append a second articulated model when a
 			# different person signs a later contract.
@@ -50,8 +59,15 @@ func sync_state(life: LifeState) -> void:
 			actor_art.build(id,false,"person")
 	else:
 		caption.text = ""
-	last_state = {"active":eligible,"id":id,"name":name_text,
+	# Keep the player's awareness of the signed labour contract visible
+	# on the nameboard, but hide the person on real paid rest/strike.
+	if actor_art != null:
+		actor_art.visible = working_now
+	last_state = {"active":eligible,"working_on_floor":working_now,
+		"id":id,"name":name_text,"work_mode":duty,
+		"strain":int(labor.get("strain",0)),
 		"arrears":int(labor.get("arrears",0)),
+		"service_bonus":int(labor.get("service_bonus",0)),
 		"no_passive_sales":true}
 	refreshes += 1
 
