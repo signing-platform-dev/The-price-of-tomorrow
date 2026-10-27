@@ -195,3 +195,5 @@ jobs:
 
       - name: Stage 37 read-only ledger, supplier obligation, wage and refunded-sale reconciliation
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd
+      - name: Stage 38 real household sharing, rent obligations, care time and legacy migration
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage38_housing.gd
