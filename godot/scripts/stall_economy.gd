@@ -100,7 +100,7 @@ static func signature(state: LifeState) -> String:
 		"phase":s["economy"].get("phase"),
 		"credit":s["city"].get("market_society",{}).get("credit_terms")})
 
-static func log(stall: Dictionary, week: int, message: String) -> void:
+static func _record_note(stall: Dictionary, week: int, message: String) -> void:
 	stall["history"].push_front({"week":week,"text":message})
 	if stall["history"].size() > 36:
 		stall["history"].resize(36)
@@ -149,7 +149,7 @@ static func execute(state: LifeState, operation: String) -> String:
 		# the lease is active.
 		return state.street_action("sell")
 	s["focus"] = int(s["focus"])-1
-	log(stall,week,message)
+	_record_note(stall,week,message)
 	state._remember(message,"career")
 	state.save_game()
 	return message
@@ -183,6 +183,6 @@ static func charge_week(state: LifeState) -> String:
 			stall["evictions"] = int(stall["evictions"])+1
 			state._effects({"stress":3,"trust":-1})
 			message += " Occupancy terminated after repeated missed rent; goods remain yours, and arrears remain owed."
-	log(stall,week,message)
+	_record_note(stall,week,message)
 	state._remember(message,"finance")
 	return message
