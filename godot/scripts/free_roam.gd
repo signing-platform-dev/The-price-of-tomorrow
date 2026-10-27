@@ -1320,6 +1320,26 @@ func stage25_diagnostics() -> Dictionary:
 		"panel_mode":stall_panel.mode if stall_panel != null else ""}
 
 
+
+func stage29_diagnostics() -> Dictionary:
+	# Read-only native QA of the ACTUAL leased-stall sign and saved posted
+	# price strategy. Never returns speculative sales or a profit forecast.
+	if life == null:
+		return {"installed":false}
+	var stall: Dictionary = StallEconomy.record(life)
+	return {"installed":stall_sign != null,
+		"active":bool(stall.get("active",false)),
+		"pricing":StallEconomy.pricing_mode(life),
+		"receipt_factor":StallEconomy.price_factor(life),
+		"demand_shift":StallEconomy.demand_shift(life),
+		"last_pricing_week":int(stall.get("last_pricing_week",0)),
+		"changes":int(stall.get("pricing_changes",0)),
+		"sign":stall_sign.diagnostics() if stall_sign != null else {},
+		"owned_basic":int(life.s["street"]["inventory"].get("basic",0)),
+		"owned_quality":int(life.s["street"]["inventory"].get("quality",0)),
+		"read_only":true}
+
+
 func _request_trade_action(action: String) -> void:
 	# Only the *current* physical vendor/cooperative clerk may quote.
 	if not TradeCounterQuote.ACTIONS.has(action) or selected_actor.is_empty() or \
