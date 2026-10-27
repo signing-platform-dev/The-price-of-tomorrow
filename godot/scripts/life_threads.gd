@@ -144,6 +144,15 @@ func week_result(before: Dictionary, response: String) -> void:
 	_advance()
 	life.save_game()
 
+func refresh() -> void:
+	var current := active()
+	if current.is_empty():
+		return
+	var prior: int = int(current.get("stage",0))
+	_advance()
+	if int(active().get("stage",0)) != prior:
+		life.save_game()
+
 func _location_hint(district: String) -> String:
 	return "Here in %s." % district if str(life.s.get("district","")) == district else 		"Travel to %s (real travel fare/time applies)." % district.capitalize()
 
