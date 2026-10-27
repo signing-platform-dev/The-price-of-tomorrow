@@ -136,7 +136,11 @@ func _render_review() -> void:
 	if not await _capture("stage13_source_skinned_jacket_and_trousers"):
 		_fail("Stage 13 actual weighted garment art was not rendered.")
 		return
-	original_rig.locomotion(true,false)
+	# Hold a real imported Walk source clip for a stable screenshot. In
+	# normal gameplay FigureMotion returns an idle character to Idle on
+	# subsequent frames, which made this pixel comparison nondeterministic.
+	original_rig.activity_seconds = 4.0
+	original_rig.transition("walk")
 	await _stable_frame()
 	if not await _capture("stage13_skinned_garments_in_walk"):
 		_fail("Stage 13 real skinned clothing while walking was not rendered.")
@@ -153,7 +157,7 @@ func _render_review() -> void:
 		return
 	print("STAGE13 PIXEL PASS: %d outfit-change pixels / %d walk-change pixels" %
 		[palette_change,walking_change])
-	original_rig.locomotion(false,false)
+	original_rig.advance_activity(10.0)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
