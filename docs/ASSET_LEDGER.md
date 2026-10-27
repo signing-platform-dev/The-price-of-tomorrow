@@ -103,3 +103,8 @@ No downloaded third-party art assets are included in this stage.
 - `godot/assets/quaternius_humanoid/human.glb`: unmodified 698,560-byte original skinned/animated GLB attributed to original artist **Quaternius**, obtained from https://github.com/UMRAM-Bilkent/supine-human-model (assets/human.glb), exact Git blob de56d83cdcd5d741955fe6acd983a61e50e367c3, source repo LICENSE CC0 1.0 and README explicitly identifying Quaternius original source. Original 41 joints and eight source animation clips embedded.
 - `godot/scripts/rigged_character.gd`: original Godot integration and blend-state routing for the imported `Skeleton3D` and `AnimationPlayer`; not originally sculpted or mocapped by our team.
 - Only protagonist and named pilot NPCs visibly use source art; original `CharacterArt` remains as an actual visual fallback for cast variety. No final character art approval or costume realism claim. `data/art_manifest.json` contains exact license/provenance per file.
+
+## Stage 12 — Original costume accent geometry (October 27, 2026)
+- New godot/scripts/character_wardrobe.gd: original Godot BoneAttachment3D accessories on actual imported Quaternius skin bones, and role/identity color accents. No new external model/texture packs. This **does not** make the source mesh a separately skinned coat/trouser set.
+- The Working animation is already embedded in the Stage 11 Quaternius CC0 GLB (source SHA and original artist tracked); Stage 12 only calls that existing authored animation through runtime controllers.
+- No final clothing/cultural style/rig approval. All existing external sources retain their original CC0 licensing records and final_art_approved=false flags.

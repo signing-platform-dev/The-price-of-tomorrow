@@ -1,3 +1,11 @@
+# Stage 12 — Bone Costume Accents and Imported Activity Animation (October 27, 2026)
+
+- Added original bone-following costume accents, four identity-stable role palettes, in-world Outfit accents selector and saved avatar_style setting.
+- The Quaternius-authored original Working keyframes play during successful trading, civic, classroom and paid work actions and return to Idle; failed actions grant no visual labor response.
+- Existing cash/time, autonomous NPC, collision, and finite-life progression remain canonical and unchanged.
+- Official native Godot 4.7.2 acceptance covers real bone attachments, saved cosmetics, economic spending and genuine source Work animation. Actual Mesa-rendered screenshot added.
+- Not full professional wardrobe assets, bespoke facial hair, authentic cultural art approval or real device graphical performance sign-off.
+
 # Stage 11 — Quaternius CC0 Skinned Humanoid and Native Animation (October 27, 2026)
 
 - Integrated genuine externally authored Quaternius CC0 original 698,560-byte GLB binary, intact from public UMRAM-Bilkent original source. Actual 41-joint skin and eight imported source clips, not fake pivot-animation substitutes.

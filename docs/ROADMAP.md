@@ -138,3 +138,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 **3D Stage 11 (CC0 humanoid rig and keyframed locomotion imported):** actual Quaternius public-domain rigged GLB (41 skinned joints and 8 authored clips) visibly replaces player and named pilot NPC proxy meshes. Native Godot imports and plays real idle, walk and run, keeping the Stage 8 articulated clothed fallback and all finances/social simulation. Exact source hash/license under `docs/3D_STAGE_11_RIGGED_ASSET_LICENSE.md`. **No** release-quality attire or diverse full-cast rigging claimed.
 
 **3D Stage 12 (next):** model-sheet-driven, contextually appropriate clothed characters and per-role customization, more animation state use for conversation/work gestures, measure real-device performance and run multi-hour player experience acceptance before more city expansion.
+
+**3D Stage 12 (implemented):** actual source-skeleton-bound accessories, identity-stable wardrobe accent palettes, saved avatar appearance controls and source Quaternius Working clip tied to successful economic actions. This is a role/animation technical slice, not finished tailored clothing or artist-approved NPC diversity. See docs/3D_STAGE_12_WARDROBE_ACTIVITY.md.
+
+**3D Stage 13 (next):** professionally skinned garments and alternate faces/hairstyles, a richer activity/dialogue animation graph, target-PC audiovisual QA and longer real playtesting before city expansion.
