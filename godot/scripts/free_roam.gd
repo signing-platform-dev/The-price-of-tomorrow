@@ -1265,6 +1265,7 @@ func _at_stall_desk() -> bool:
 
 func _open_stall_desk() -> void:
 	if not _at_stall_desk() or stall_panel == null or \
+			(supplier_panel != null and supplier_panel.visible) or \
 			(trade_panel != null and trade_panel.visible) or \
 			(week_reckoning_panel != null and week_reckoning_panel.visible):
 		return
@@ -1318,6 +1319,7 @@ func _request_trade_action(action: String) -> void:
 	# Only the *current* physical vendor/cooperative clerk may quote.
 	if not TradeCounterQuote.ACTIONS.has(action) or selected_actor.is_empty() or \
 			life == null or trade_panel == null or not life.is_alive() or \
+			(supplier_panel != null and supplier_panel.visible) or \
 			(dialogue == null or not dialogue.visible) or \
 			(week_reckoning_panel != null and week_reckoning_panel.visible):
 		return
