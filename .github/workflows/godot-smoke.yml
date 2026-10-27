@@ -69,3 +69,6 @@ jobs:
 
       - name: Stage 11 actual CC0 skin, bones, eight animation clips and player/NPC locomotion
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage11_skinned_humanoid.gd
+
+      - name: Stage 12 bone wardrobe, persisted appearance and real Work animation
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage12_wardrobe_activity.gd
