@@ -123,7 +123,7 @@ func _verify() -> void:
 	var settled_sale: String = JSON.stringify(world.life.s)
 	if panel.mode != "receipt" or int(world.life.s["street"]["units_sold"]) < 1 or \
 			int(world.stage23_diagnostics().get("owned_basic",-1)) >= actual_stock or \
-			not panel.message.text.contains("actual"):
+			not panel.message.text.to_lower().contains("actual"):
 		_fail("Only a true once-committed sale may generate receipts and remove goods.")
 		return
 	world.call("_confirm_trade_action")
