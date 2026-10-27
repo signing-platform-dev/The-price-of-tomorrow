@@ -87,6 +87,9 @@ func _verify() -> void:
 	if int(world.life.s["stats"]["money"]) != before_cash-NPCReciprocity.COST_NC or 			int(world.life.s["focus"]) != before_repay-1 or 			int(world.life.s["relations"]["nia"]) != before_relation+2:
 		_fail("Reciprocity must cost actual time/money and affect only authentic relationships.")
 		return
+	if NPCReciprocity.request_availability(world.life.s,"nia") == "":
+		_fail("Repaid NPC can be repeatedly farmed for introductions without cooldown.")
+		return
 	var recent: Array = world.life.s["social_reciprocity"]["history"]
 	if recent.is_empty() or str(recent[0].get("status","")) != "repaid":
 		_fail("Reciprocated introduction was not saved in bounded social history.")
@@ -122,6 +125,9 @@ func _verify() -> void:
 		return
 	if not NPCReciprocity.pending(world.life.s,"tarek").is_empty() or 			int(world.life.s["relations"]["tarek"]) != lender_trust-1:
 		_fail("Expired introduction did not result in one specific delayed trust consequence.")
+		return
+	if NPCReciprocity.request_availability(world.life.s,"tarek") == "":
+		_fail("Expired NPC introduction allows immediate repeated network farming.")
 		return
 	var elapsed: int = 0
 	for item in world.life.s["social_reciprocity"]["history"]:
