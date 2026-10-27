@@ -185,8 +185,7 @@ func _verify() -> void:
 	if panel.visible or not world.week_reckoning_panel.visible:
 		_fail("Week advance didn't cancel a live financial trade proposal.")
 		return
-	if world.call("_request_trade_action","buy_quality") != null:
-		pass # void; ensure the modal remains solely the week panel.
+	world.call("_request_trade_action","buy_quality") # must be blocked by week modal
 	if panel.visible:
 		_fail("Player can transact behind the irreversible week confirmation.")
 		return
