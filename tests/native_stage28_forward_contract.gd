@@ -250,7 +250,7 @@ func _verify() -> void:
 			not str(start_sign.get("status_text","")).contains("No outstanding forward order") or \
 			JSON.stringify(world.life.s) != start_world or \
 			not bool(start_sign.get("read_only",false)) or \
-			not bool(start_sign.get("adds_collision",true)) == false:
+			bool(start_sign.get("adds_collision",true)):
 		_fail("The actual 3D cooperative sign is absent, misleading or mutates economic state.")
 		return
 	if world.supplier_panel == null or world.supplier_panel.visible or \
@@ -303,7 +303,7 @@ func _verify() -> void:
 		return
 	var order_visual: Dictionary = world.stage28_diagnostics().get("supplier_sign",{})
 	if not bool(order_visual.get("pending",false)) or \
-			int(order_visual.get("balance",-1)) != int(panel.proposal.get("balance",order_visual.get("balance",-1))) or \
+			int(order_visual.get("balance",-1)) != int(MarketSupplierCommitment.record(world.life).get("pending",{}).get("balance",-2)) or \
 			int(order_visual.get("order_id",0)) < 1 or \
 			not str(order_visual.get("status_text","")).contains("SIGNED ORDER"):
 		_fail("3D cooperative sign did not reflect the actual committed obligation.")
