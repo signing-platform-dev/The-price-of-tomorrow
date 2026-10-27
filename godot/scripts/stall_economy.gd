@@ -204,3 +204,65 @@ static func charge_week(state: LifeState) -> String:
 	_record_note(stall,week,message)
 	state._remember(message,"finance")
 	return message
+
+
+## Stage 27 / compact Phase A: source-bound, read-only market cash book.
+## This is NOT net profit; stock purchased and held is not a settled expense.
+static func market_books(state: LifeState, weeks: int = 8) -> Dictionary:
+	if state == null:
+		return {}
+	var to_week: int = int(state.s.get("week",1))
+	var from_week: int = maxi(1,to_week-maxi(1,weeks)+1)
+	var totals: Dictionary = {"sales":0,"purchases":0,"registration":0,"rent":0,"cooperative":0,"supplier":0}
+	var entries: Array = []
+	var raw_ledger: Array = state.s.get("finance",{}).get("ledger",[])
+	for record_line in raw_ledger:
+		if not record_line is Dictionary:
+			continue
+		var at_week: int = int(record_line.get("week",0))
+		if at_week < from_week or at_week > to_week:
+			continue
+		var description: String = str(record_line.get("text",""))
+		var kind: String = ""
+		match description:
+			"Stall receipts":
+				kind = "sales"
+			"Street: buy_basic","Street: buy_quality":
+				kind = "purchases"
+			"Market stall registration":
+				kind = "registration"
+			"First market stall rent","Market stall rent and arrears","Market stall arrears settled":
+				kind = "rent"
+			"Street: join_coop":
+				kind = "cooperative"
+		# Stage 28 deposits and final payments are actual supplier cash outflow.
+		# Do not treat an outstanding balance as already paid or as profit.
+		if description.begins_with("Forward ") and (description.ends_with(" stock deposit") or description.ends_with(" stock balance")):
+			kind = "supplier"
+		if kind == "":
+			continue
+		var value: int = int(record_line.get("amount",0))
+		# Never estimate receipts or invent book entries from current stock.
+		totals[kind] = int(totals[kind])+value
+		if entries.size() < 8:
+			entries.append({"week":at_week,"name":description,"amount":value})
+	var cash_movement: int = 0
+	for category in totals:
+		cash_movement += int(totals[category])
+	var street: Dictionary = state.s.get("street",{})
+	var inventory: Dictionary = street.get("inventory",{})
+	var stall: Dictionary = street.get("market_stall",{})
+	var supplier: Dictionary = street.get("supplier_commitment",{})
+	var pending: Dictionary = supplier.get("pending",{})
+	return {"from_week":from_week,"to_week":to_week,"totals":totals,
+		"market_cash_movement":cash_movement,"entries":entries,
+		"ledger_capped":raw_ledger.size() >= 80,
+		"unpaid_arrears":int(stall.get("arrears",0)),
+		"unpaid_supplier_balance":int(pending.get("balance",0)),
+		"supplier_due_week":int(pending.get("due_week",0)),
+		"supplier_order_quality":str(pending.get("quality","")),
+		"supplier_contract_pending":not pending.is_empty(),
+		"owned_basic":int(inventory.get("basic",0)),
+		"owned_quality":int(inventory.get("quality",0)),
+		"active_lease":bool(stall.get("active",false)),
+		"cash_not_profit":true}

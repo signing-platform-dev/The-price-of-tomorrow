@@ -114,5 +114,5 @@ jobs:
       - name: Stage 26 physical merchandising, conserved demand and finite time
         run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage26_merchandising.gd
 
-      - name: Stage 27 non-economic market footfall and accessibility
-        run: timeout --signal=TERM 90s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd
+      - name: Stage 27 market cash book audited against real ledger, no phantom profit or RNG
+        run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_market_books.gd

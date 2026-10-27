@@ -151,6 +151,30 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
 	_line("A leased stall can attract at most one extra interested customer per selling attempt, not guarantee receipts.")
+
+	var books: Dictionary = StallEconomy.market_books(life)
+	var totals: Dictionary = books["totals"]
+	_line("MARKET CASH BOOK  •  Weeks %d–%d (recorded entries)" % [
+		int(books["from_week"]),int(books["to_week"])],true)
+	_line("Actual sales +NC %d  •  stock purchased NC %d" % [
+		int(totals["sales"]),-int(totals["purchases"])])
+	_line("Registration NC %d  •  paid rent NC %d  •  cooperative dues NC %d" % [
+		-int(totals["registration"]),-int(totals["rent"]),
+		-int(totals["cooperative"])])
+	_line("Recorded supplier deposits/balances paid: NC %d. These are actual cash outflows, not guaranteed inventory or sales." % -int(totals.get("supplier",0)))
+	if bool(books.get("supplier_contract_pending",false)):
+		_line("UNPAID FORWARD OBLIGATION: NC %d due Week %d for %s stock; this amount is NOT yet in paid cash totals. Delivery can default after household/rent bills." % [
+			int(books.get("unpaid_supplier_balance",0)),int(books.get("supplier_due_week",0)),
+			str(books.get("supplier_order_quality",""))],true)
+	_line("Recorded market cash movement: NC %+d. This is NOT profit or total household balance." % 		int(books["market_cash_movement"]),true)
+	_line("Held goods: %d everyday, %d quality. Unpaid rent NC %d is still owed, not a paid cash entry." % [
+		int(books["owned_basic"]),int(books["owned_quality"]),
+		int(books["unpaid_arrears"])])
+	if bool(books["ledger_capped"]):
+		_line("Older transactions may be absent: the canonical financial ledger retains at most 80 entries.")
+	for entry in books["entries"]:
+		_line("W%d  %s  NC %+d" % [
+			int(entry["week"]),str(entry["name"]),int(entry["amount"])])
 	for operation in ["lease","sell_stall","display_quality","display_basic","close","settle"]:
 		var data: Dictionary = StallEconomy.quote(life,operation)
 		var title: String = ""

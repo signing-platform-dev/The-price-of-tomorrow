@@ -1,0 +1,9 @@
+# Stage 27 technical increment — real market cash book (compact Phase A)
+
+At the player's real, physically approached Old Market tenancy desk, the stall now shows a strictly **read-only eight-week market cash book**. It derives only from real canonical finance ledger entries produced by actual purchases, sales, lease registration, initial/renewed rent, arrears settlement and co-operative membership. Every shown recent line has the actual recorded week, label and signed amount. It also separately shows actual owned inventory and legally outstanding unpaid stall obligations. There is no fabricated gross profit, estimated stock valuation, free money or reward.
+
+This is explicitly a **cash movement report, not profit**: goods paid for may still be held; sales may be uncertain, labor costs are opportunity costs, household expenses and other careers are outside this report, and some older entries can be absent from the bounded 80-entry financial ledger. The interface warns when the ledger is capped. The report is never a reason to create income, run random rolls, spend time or mutate the player life. Eight-week filtering applies by saved week number.
+
+Verification: `tests/native_stage27_market_books.gd` purchases real stock, obtains a lawful stall lease, attempts a stochastic sale, independently reconciles exact canonical income/cost ledger amounts, audits market stock and no-op read access, inspects the actual 3D kiosk labels, exercises existing-save migration, and verifies bounded-ledger warning. It runs in Godot's native acceptance and physical desktop export gates. This is a gameplay accounting feature and a small technical increment inside **Phase A**, not a claim that the combined Phase A or full V1 is finished.
+
+Human engagement, extended business balance across a lifetime, final African art/language signoff, accessible controller navigation, physical Windows/Linux performance and commercial polish remain open.
