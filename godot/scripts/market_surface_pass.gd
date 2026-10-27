@@ -32,7 +32,7 @@ func _make_texture(kind: String) -> ImageTexture:
 	for y in range(DIM):
 		for x in range(DIM):
 			var grain := _hash2(x,y,type_seed)
-			var large := _hash2(x/6,y/6,type_seed+3)
+			var large := _hash2(floori(float(x)/6.0),floori(float(y)/6.0),type_seed+3)
 			var shade: float = 0.89 + 0.12*grain + 0.10*large
 			if kind == KIND_PLASTER:
 				# Subtle painted stucco, much less uniform than default cubes.
