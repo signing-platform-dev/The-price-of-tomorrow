@@ -119,6 +119,8 @@ func show_dashboard(life: LifeState) -> void:
 		_line("NC %d deposit already spent. Cancelling forfeits it. Delivery requires full payment after the household bill and any stall rent." % int(pending["deposit"]))
 	_line("Previously delivered: %d · Defaults: %d · Cancelled: %d." % [
 		int(book["delivered"]),int(book["defaulted"]),int(book["cancelled"])])
+	if int(life.s["week"]) < int(book.get("blocked_until_week",0)):
+		_line("COOPERATIVE CONTRACT SUSPENSION: New forward orders unavailable until Week %d after the unpaid settlement." % int(book["blocked_until_week"]),true)
 	for op in ["reserve_basic","reserve_quality","cancel_order"]:
 		var data: Dictionary = MarketSupplierCommitment.quote(life,op)
 		var button := Button.new()
