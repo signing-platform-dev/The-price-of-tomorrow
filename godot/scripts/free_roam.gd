@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 8: original articulated adults, quality presets, motion and device QA.
+## 3D Stage 9: textured market surfaces, camera visibility and world-state noticeboard.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -14,6 +14,10 @@ var market_navigation: MarketNavigation
 var market_people: MarketActors
 var dressing: SceneDressing
 var market_quality: MarketQuality
+var market_surfaces: MarketSurfacePass
+var market_bulletin: MarketBulletin
+var visibility_controller: MarketCameraVisibility
+var visibility_elapsed := 0.0
 var graphics_profile := "Balanced"
 var reduced_motion := false
 var graphics_button: Button
@@ -66,6 +70,15 @@ func _ready() -> void:
 		market_quality.name = "BatchedMarketQuality"
 		add_child(market_quality)
 		market_quality.build()
+		market_surfaces = MarketSurfacePass.new()
+		market_surfaces.name = "OriginalMarketMaterialPass"
+		add_child(market_surfaces)
+		market_surfaces.apply_to(self)
+		market_bulletin = MarketBulletin.new()
+		market_bulletin.name = "LivingTradeBulletin"
+		add_child(market_bulletin)
+		market_bulletin.construct()
+		market_bulletin.sync_state(life)
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -83,6 +96,9 @@ func _ready() -> void:
 	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
 	_create_explorer()
 	_create_camera()
+	visibility_controller = MarketCameraVisibility.new()
+	visibility_controller.name = "CameraOcclusionGuard"
+	add_child(visibility_controller)
 	soundtrack = WorldAudio.new()
 	soundtrack.name = "OriginalSoundscape"
 	add_child(soundtrack)
@@ -694,6 +710,11 @@ func _process(delta: float) -> void:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
 		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
 			desired,minf(1.0,delta*7.0))
+		visibility_elapsed += delta
+		if visibility_elapsed >= 0.12:
+			visibility_elapsed = 0.0
+			if visibility_controller != null:
+				visibility_controller.update_camera(camera,explorer)
 
 func _unhandled_input(event: InputEvent) -> void:
 	_unhandled_key_accessibility(event)
@@ -758,6 +779,8 @@ func enter_room(room_id: String) -> bool:
 	if camera != null:
 		outdoor_camera_zoom = camera.size if current_space == "outdoor" else outdoor_camera_zoom
 	current_space = room_id
+	if visibility_controller != null:
+		visibility_controller.clear()
 	explorer.position = kit.room_spawn(room_id)
 	if camera != null:
 		camera.size = 13.5
@@ -772,6 +795,8 @@ func leave_room() -> bool:
 	if current_space == "outdoor":
 		return false
 	current_space = "outdoor"
+	if visibility_controller != null:
+		visibility_controller.clear()
 	explorer.position = outside_position
 	if camera != null:
 		camera.size = outdoor_camera_zoom
@@ -829,6 +854,8 @@ func _leave_world(return_tab: String = "city") -> void:
 		return
 	if metrics != null and metrics.active:
 		metrics.finish_and_save()
+	if visibility_controller != null:
+		visibility_controller.clear()
 	_close_actor_dialogue()
 	_save_exploration(return_tab)
 	get_tree().change_scene_to_file(MAIN_SCENE)
@@ -995,6 +1022,8 @@ func _choose_actor_action(action: String) -> void:
 		soundtrack.cue("decline" if _action_failed(message) else "confirm")
 	if outcome_line != null:
 		outcome_line.text = message
+	if market_bulletin != null:
+		market_bulletin.sync_state(life)
 	_refresh_resource_line()
 	if dialogue != null and dialogue.visible:
 		_render_actor_dialogue()
@@ -1070,6 +1099,8 @@ func _advance_week() -> void:
 		message += "  " + str(signals[0].get("text",""))
 	if outcome_line != null:
 		outcome_line.text = message
+	if market_bulletin != null:
+		market_bulletin.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
@@ -1137,6 +1168,8 @@ func _apply_quality_preset() -> void:
 		dressing.visible = graphics_profile != "Low"
 	if market_quality != null:
 		market_quality.visible = graphics_profile != "Low"
+	if market_surfaces != null:
+		market_surfaces.set_active(graphics_profile != "Low")
 	var sun: DirectionalLight3D = get_node_or_null("Sun")
 	if sun != null:
 		sun.shadow_enabled = graphics_profile == "High"
@@ -1238,3 +1271,10 @@ func _update_wayfinding_labels() -> void:
 		# Screenshot QA: oversized 3D waypoint labels covered the player's
 		# face. Close-range interactions have clear HUD prompts instead.
 		sign.visible = current_space == "outdoor" and distance >= 3.4 and distance <= 13.0
+
+func stage9_diagnostics() -> Dictionary:
+	return {"hub":hub_id,
+		"materials":market_surfaces.diagnostics() if market_surfaces != null else {},
+		"bulletin":market_bulletin.canonical_status() if market_bulletin != null else {},
+		"occlusion":visibility_controller.diagnostics() if visibility_controller != null else {},
+		"player_collision_preserved":explorer != null and explorer.get_node_or_null("CollisionShape3D") != null}
