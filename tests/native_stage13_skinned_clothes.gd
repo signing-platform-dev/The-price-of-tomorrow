@@ -36,12 +36,18 @@ func _verify() -> void:
 	if int(report["layer_count"]) < 2 or int(report["genuinely_skinned_layers"]) < 2:
 		_fail("Expected both a separate weighted jacket and weighted trousers.")
 		return
-	var counts: Dictionary = report["triangle_counts"]
+	var counts: Dictionary = report["source_triangles_reused"]
 	if int(counts.get("UpperGarment",0)) < 50 or 			int(counts.get("LowerGarment",0)) < 50:
 		_fail("Garments contain too few true fitted source polygon faces.")
 		return
 	for garment in apparel.garments.values():
 		var skinned: MeshInstance3D = garment
+		if skinned.mesh != rig.costume.source_skin_meshes[0].mesh:
+			_fail("Garments should share source CC0 skin topology, not generate expensive copies.")
+			return
+		if not (skinned.material_override is ShaderMaterial):
+			_fail("Separate body region has no original anatomy-masking garment shader.")
+			return
 		if skinned.skin == null:
 			_fail("Wardrobe mesh has no actual skin resource.")
 			return
@@ -63,16 +69,16 @@ func _verify() -> void:
 			_fail("Garment material is just a rigid shell with no vertex-weight stream.")
 			return
 	print("STAGE13 TRACE 04 skinned layers valid")
-	var old_jacket_color: Color = (apparel.garments["UpperGarment"] as MeshInstance3D).material_override.albedo_color
+	var old_jacket_color: Color = apparel.color_for("UpperGarment")
 	var start_cash: int = int(world.life.s["stats"]["money"])
 	var start_focus: int = int(world.life.s["focus"])
 	var start_week: int = int(world.life.s["week"])
 	world.call("_cycle_avatar_style")
-	var office_tint: Color = (apparel.garments["UpperGarment"] as MeshInstance3D).material_override.albedo_color
+	var office_tint: Color = apparel.color_for("UpperGarment")
 	if office_tint.is_equal_approx(old_jacket_color):
 		_fail("Changing appearance does not recolor the actual skinned jacket.")
 		return
-	var trouser_tint: Color = (apparel.garments["LowerGarment"] as MeshInstance3D).material_override.albedo_color
+	var trouser_tint: Color = apparel.color_for("LowerGarment")
 	if office_tint.is_equal_approx(trouser_tint):
 		_fail("The generated jacket and trousers are only one shared tint.")
 		return
