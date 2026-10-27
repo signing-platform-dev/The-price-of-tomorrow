@@ -1396,11 +1396,28 @@ func _complete_life(cause: String) -> void:
 			supplier_voice = "An order was fully paid before delivery, but the bundles had not arrived when this life ended. Its claim to goods remains unresolved; no transfer or refund is invented."
 		voices.append({"speaker":"The cooperative accounts register",
 			"text":supplier_voice})
+	# Workers are people and creditors, not disposable game resources.
+	# Leave their unresolved wage claims attached to this finite life
+	# without charging a fictional estate, erasing a contract or paying
+	# an imaginary heir.
+	var former_worker: Dictionary = StallWorkforce.snapshot(self)
+	var wage_claim: Dictionary = {}
+	if bool(former_worker.get("active",false)) or int(former_worker.get("arrears",0)) > 0:
+		wage_claim = {"worker_id":str(former_worker.get("id","")),
+			"worker_name":str(former_worker.get("name","")),
+			"employed_at_death":bool(former_worker.get("active",false)),
+			"wages_unpaid":int(former_worker.get("arrears",0)),
+			"week":int(s["week"]),"unsettled":true}
+		var worker_voice: String = "A stall worker remembers their hours and the ending of a contract. No heir or employer can rewrite their work."
+		if int(wage_claim["wages_unpaid"]) > 0:
+			worker_voice = "NC %d in promised wages remained unpaid. The worker is not a line item that vanishes with the shopkeeper's death." % int(wage_claim["wages_unpaid"])
+		voices.append({"speaker":"The market assistant's account","text":worker_voice})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
 		"outstanding_supplier_claim":supplier_claim,
-		"disputed_supplier_record":disputed_supplier}
+		"disputed_supplier_record":disputed_supplier,
+		"outstanding_worker_wages":wage_claim}
 
 func family_choice(kind: String) -> String:
 	if not is_alive() or str(s["district"]) != "home":
