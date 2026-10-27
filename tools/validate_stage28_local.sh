@@ -7,8 +7,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 mode="${1:---stage28}"
 case "$mode" in
-  --stage28|--stage29|--stage30|--stage31|--both|--through31|--full|--list) ;;
-  *) printf 'Usage: %s [--stage28|--stage29|--stage30|--stage31|--both|--through31|--full|--list]\n' "$0" >&2; exit 2 ;;
+  --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--both|--through31|--pair32-33|--through33|--full|--list) ;;
+  *) printf 'Usage: %s [--stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--pair32-33|--through33|--full|--list]\n' "$0" >&2; exit 2 ;;
 esac
 
 smoke=.github/workflows/godot-smoke.yml
@@ -20,13 +20,15 @@ stage28_test=res://tests/native_stage28_forward_contract.gd
 stage29_test=res://tests/native_stage29_pricing.gd
 stage30_test=res://tests/native_stage30_fifo_stock_cost.gd
 stage31_test=res://tests/native_stage31_physical_stocktake.gd
-if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" ]]; then
-  printf 'Missing one or more Stage 28–31 native acceptance sources.\n' >&2
+stage32_test=res://tests/native_stage32_worker_contracts.gd
+stage33_test=res://tests/native_stage33_worker_agency.gd
+if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" ]]; then
+  printf 'Missing one or more Stage 28–33 native acceptance sources.\n' >&2
   exit 2
 fi
 
 if [[ "$mode" == --list ]]; then
-  printf 'QUICK native acceptance: %s, %s, %s and %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test"
+  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test"
   printf 'FULL native smoke test list from the repository workflow:\n'
   grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
   exit 0
@@ -87,17 +89,23 @@ if [[ "$mode" == --full ]]; then
     run "$label" "$engine" --headless --path . --script "$script"
   done < <(grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u)
 else
-  if [[ "$mode" == --stage28 || "$mode" == --both || "$mode" == --through31 ]]; then
+  if [[ "$mode" == --stage28 || "$mode" == --both || "$mode" == --through31 || "$mode" == --through33 ]]; then
     run native-stage28 "$engine" --headless --path . --script "$stage28_test"
   fi
-  if [[ "$mode" == --stage29 || "$mode" == --both || "$mode" == --through31 ]]; then
+  if [[ "$mode" == --stage29 || "$mode" == --both || "$mode" == --through31 || "$mode" == --through33 ]]; then
     run native-stage29 "$engine" --headless --path . --script "$stage29_test"
   fi
-  if [[ "$mode" == --stage30 || "$mode" == --through31 ]]; then
+  if [[ "$mode" == --stage30 || "$mode" == --through31 || "$mode" == --through33 ]]; then
     run native-stage30 "$engine" --headless --path . --script "$stage30_test"
   fi
-  if [[ "$mode" == --stage31 || "$mode" == --through31 ]]; then
+  if [[ "$mode" == --stage31 || "$mode" == --through31 || "$mode" == --through33 ]]; then
     run native-stage31 "$engine" --headless --path . --script "$stage31_test"
+  fi
+  if [[ "$mode" == --stage32 || "$mode" == --pair32-33 || "$mode" == --through33 ]]; then
+    run native-stage32 "$engine" --headless --path . --script "$stage32_test"
+  fi
+  if [[ "$mode" == --stage33 || "$mode" == --pair32-33 || "$mode" == --through33 ]]; then
+    run native-stage33 "$engine" --headless --path . --script "$stage33_test"
   fi
 fi
 
