@@ -35,12 +35,22 @@ static func preview(state: LifeState) -> Dictionary:
 	var stall_active: bool = bool(stall.get("active",false))
 	var tentative_stall_rent: int = StallEconomy.weekly_rent(forecast_index) if stall_active else 0
 	var due_stall: int = tentative_stall_rent+int(stall.get("arrears",0)) if stall_active else 0
+	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
+	var supplier_pending: Dictionary = supplier_book.get("pending",{})
+	var supplier_due_next: bool = not supplier_pending.is_empty() and int(supplier_pending.get("due_week",0)) == coming_week
 	return {
 		"allowed":true,"week_before":before_week,"week_after":coming_week,
 		"age_before":current_age,"age_after":next_age,
 		"cash_before":cash,"debt_before":debt,"focus_before":int(state.s.get("focus",0)),
 		"estimated_household_cost":estimated_expenses,
 		"stall_active":stall_active,
+		"supplier_due_next":supplier_due_next,
+		"supplier_balance_due":int(supplier_pending.get("balance",0)) if supplier_due_next else 0,
+		"supplier_units_due":int(supplier_pending.get("units",0)) if supplier_due_next else 0,
+		"supplier_type_due":str(supplier_pending.get("quality","")) if supplier_due_next else "",
+		"supplier_deposit_at_risk":int(supplier_pending.get("deposit",0)) if supplier_due_next else 0,
+		"supplier_delivered_before":int(supplier_book.get("delivered",0)),
+		"supplier_defaulted_before":int(supplier_book.get("defaulted",0)),
 		"estimated_stall_rent":tentative_stall_rent,
 		"estimated_stall_payment_including_arrears":due_stall,
 		"stall_arrears_before":int(stall.get("arrears",0)),
@@ -64,6 +74,7 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 	var after_age: int = int(state.s["player"]["age"])
 	var actual_expense: int = int(state.s["economy"].get("weekly_household_cost",0))
 	var current_stall: Dictionary = StallEconomy.record(state)
+	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
 	return {
 		"advanced":true,"week_after":after_week,"age_after":after_age,
 		"cash_before":int(before["cash_before"]),"cash_after":after_cash,
@@ -71,6 +82,9 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 		"debt_before":int(before["debt_before"]),"debt_after":after_debt,
 		"debt_change":after_debt-int(before["debt_before"]),
 		"actual_household_cost":actual_expense,
+		"supplier_delivered_change":int(supplier_book.get("delivered",0))-int(before.get("supplier_delivered_before",0)),
+		"supplier_defaulted_change":int(supplier_book.get("defaulted",0))-int(before.get("supplier_defaulted_before",0)),
+		"supplier_settlement_note":str(supplier_book.get("history",[])[0].get("text","")) if (int(supplier_book.get("delivered",0)) > int(before.get("supplier_delivered_before",0)) or int(supplier_book.get("defaulted",0)) > int(before.get("supplier_defaulted_before",0))) and not supplier_book.get("history",[]).is_empty() else "",
 		"actual_stall_rent_paid":int(current_stall.get("lifetime_rent",0))-int(before.get("stall_lifetime_rent_before",0)),
 		"actual_stall_arrears_change":int(current_stall.get("arrears",0))-int(before.get("stall_arrears_before",0)),
 		"actual_stall_evictions_change":int(current_stall.get("evictions",0))-int(before.get("stall_evictions_before",0)),
