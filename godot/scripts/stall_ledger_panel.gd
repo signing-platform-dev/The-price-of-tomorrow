@@ -181,6 +181,14 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		_line("EMPLOYER: %s · next payroll approximately NC %d, owed NC %d from unpaid weeks. Workers receive NO invented wage from anticipated sales." % [
 			str(worker.get("name","")),int(worker.get("estimated_next_wage",0)),
 			int(worker.get("arrears",0))],true)
+		_line("ACTUAL ROTA: %s · accumulated work strain %d / %d · available counter bonus %+d buyers · stockcare spoilage multiplier %.2f. Employment does not guarantee sales." % [
+			str(worker.get("work_mode","counter")).to_upper(),
+			int(worker.get("strain",0)),StallWorkforce.REST_REQUEST_STRAIN,
+			int(worker.get("service_bonus",0)),float(worker.get("spoilage_multiplier",1.0))],true)
+		if bool(worker.get("rest_requested",false)):
+			_line("EMPLOYEE'S REQUEST: REST needed. Working shifts cannot be imposed until recovery; persistent disregard may end employment.",true)
+		elif int(worker.get("arrears",0)) > 0:
+			_line("EMPLOYEE IS WITHHOLDING WORK until actual wage debt is cleared. Their contract remains a human obligation.",true)
 	elif int(worker.get("arrears",0)) > 0:
 		_line("FORMER EMPLOYEE CLAIM: NC %d unpaid wages remain owing after the contract ended." % int(worker.get("arrears",0)),true)
 	else:
@@ -230,6 +238,12 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 				title = "End assistant's employment fairly · pay wages + NC %d separation · 1 time" % int(offer["separation_cost"])
 			"settle_wage_arrears":
 				title = "Pay NC %d actual outstanding employee wages · 1 time" % int(offer["arrears"])
+			"assign_counter":
+				title = "Assign COUNTER work: real customer assistance, possible overwork · 1 time"
+			"assign_stockcare":
+				title = "Assign STOCKCARE: protect owned inventory, give up buyer bonus · 1 time"
+			"assign_rest":
+				title = "Grant PAID REST: restore worker health but lose active assistance · 1 time"
 		if not bool(offer.get("allowed",false)):
 			title += " — "+str(offer.get("reason",""))
 		_option(title,action,bool(offer.get("allowed",false)))
@@ -257,11 +271,24 @@ func _choose(action: String) -> void:
 	if StallWorkforce.ACTIONS.has(action):
 		_line("EMPLOYMENT AGREEMENT: an assistant is a person with their own needs and wage claim, not passive income.",true)
 		_line("Your immediate cash: NC %d. This action uses exactly ONE finite time unit." % int(quote["money"]))
-		if action.begins_with("hire_"):
+		if StallWorkforce.SHIFT_ACTIONS.has(action):
+			_line("WORK ROTA: %s → %s, one finite management time unit, exactly one revision per week." % [
+				str(quote.get("shift_now","")).to_upper(),
+				str(quote.get("shift_requested","")).to_upper()],true)
+			_line("COUNTER: Esi may add one interested buyer, Kwame two. STOCKCARE: Esi can reduce physical spoilage to one-third, Kwame to half, with no new inventory or stochastic draw.")
+			_line("REST: fully PAID weekly wages remain due, but counter help and merchandise protection STOP while resting. Overworking a real employee creates fatigue, refusal, and eventually a voluntary exit.")
+			_line("Current worker strain %d; rest request threshold %d. The worker's assignment is not an unconditional order." % [
+				int(quote.get("strain",0)),StallWorkforce.REST_REQUEST_STRAIN])
+		elif action.begins_with("hire_"):
 			_line("%s asks NC %d estimated per week (indexed with actual inflation). First payroll is DUE NEXT week after household costs and rent, before supplier contracts." % [
 				str(quote.get("candidate_name","")),int(quote.get("weekly_wage_estimate",0))],true)
 			_line(str(quote.get("candidate_perspective","")))
-			_line("Hiring guarantees neither extra customers nor sales. You will still have to make ethical decisions when cash is short.")
+			_line("Tradeoff: Esi assists %+d buyers and limits ordinary spoilage to %.0f%%; Kwame assists %+d buyers but prevents less waste (%.0f%% of ordinary spoilage)." % [
+				int(StallWorkforce.CANDIDATES["esi"]["service_bonus"]),
+				100.0*float(StallWorkforce.CANDIDATES["esi"]["spoilage_multiplier"]),
+				int(StallWorkforce.CANDIDATES["kwame"]["service_bonus"]),
+				100.0*float(StallWorkforce.CANDIDATES["kwame"]["spoilage_multiplier"])])
+			_line("Hiring does not guarantee customers or profit; future shifts, strain, fair pay and real demand decide how help works.")
 		elif action == "end_contract":
 			_line("END AGREEMENT: NC %d of outstanding wages plus NC %d separation compensation paid NOW; no automatic refund or future employee service." % [
 				int(quote.get("arrears",0)),int(quote.get("separation_cost",0))],true)
