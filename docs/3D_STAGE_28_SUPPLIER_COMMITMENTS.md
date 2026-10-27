@@ -10,6 +10,9 @@
 - Voluntary cancellation before settlement costs one time unit, forfeits the deposit, frees the slot, and terminates the remaining obligation with no refund.
 - The irreversible Week Reckoning panel alerts the player when a deferred balance falls due next week. On settlement, its receipt shows the **actual delivery or default**, not a promised outcome.
 - The contract, defaults, cancellations and bounded notes persist in the existing finite-life save and are migrated safely from older saves.
+- **The cooperative room now has a real 3D wall notice**, visibly reflecting the player's saved order, outstanding balance, due week, suspension and completed deliveries. It has no collision, no economic writes and is refreshed after authentic commitments and weekly settlement.
+- **If the player's finite life ends with an order still pending**, their legacy records the unresolved supplier balance and existing deposit, with a creditor's perspective. Neither goods nor an estate payment is fabricated, and the claim is kept separate from the player's cash/debt figure.
+- Old saves with an **overdue** open order are also warned before the next irreversible weekly transition (not only orders due on the exact upcoming week).
 
 ## Tested invariants
 
