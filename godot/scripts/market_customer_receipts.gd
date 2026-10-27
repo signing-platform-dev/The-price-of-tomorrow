@@ -54,6 +54,36 @@ static func _pending(book: Dictionary) -> int:
 			count += 1
 	return count
 
+static func _ticket_for_claim(book: Dictionary, claim_id: int) -> Dictionary:
+	# A buyer remedy is NEVER authorized from a standalone fabricated
+	# liability. The original actual cash receipt must still be recorded.
+	for entry in book.get("tickets",[]):
+		if entry is Dictionary and int(entry.get("id",0)) == claim_id:
+			return entry
+	return {}
+
+static func _is_unresolved_ticket(book: Dictionary, ticket_id: int) -> bool:
+	for row in book.get("claims",[]):
+		if row is Dictionary and int(row.get("id",0)) == ticket_id and \
+				not ["refunded","replaced"].has(str(row.get("status",""))):
+			return true
+	return false
+
+static func _trim_tickets(book: Dictionary) -> void:
+	# Keep the latest forty ordinary tickets AND preserve any original
+	# cash evidence for up to four simultaneously unresolved buyer claims.
+	# Once a claim is settled, its older ticket becomes removable.
+	while book["tickets"].size() > MAX_TICKETS:
+		var oldest_safe := -1
+		for i in range(book["tickets"].size()-1,-1,-1):
+			var row: Variant = book["tickets"][i]
+			if row is Dictionary and not _is_unresolved_ticket(book,int(row.get("id",0))):
+				oldest_safe = i
+				break
+		if oldest_safe < 0:
+			break
+		book["tickets"].remove_at(oldest_safe)
+
 static func active_claim(state: LifeState) -> Dictionary:
 	# Resolve the oldest unresolved claim rather than cherry-picking
 	# favorable customers. A contested claim remains resolvable later.
@@ -78,8 +108,6 @@ static func record_actual_sale(state: LifeState, basic: int, quality: int,
 		"worker_counter_help":StallWorkforce.customer_service_bonus(state),
 		"claim_created":false,"not_profit":true}
 	book["tickets"].push_front(ticket)
-	if book["tickets"].size() > MAX_TICKETS:
-		book["tickets"].resize(MAX_TICKETS)
 	book["last_ticket_id"] = id
 	book["total_real_tickets"] = int(book["total_real_tickets"])+1
 	book["actual_receipts"] = int(book["actual_receipts"])+received
@@ -119,6 +147,7 @@ static func record_actual_sale(state: LifeState, basic: int, quality: int,
 		book["claims_raised"] = int(book["claims_raised"])+1
 		_note(book,int(state.s["week"]),
 			"Ticket #%d: the actual buyer has lodged a concern about one owned %s bundle. The allegation is NOT yet a proven defect." % [id,concern_kind])
+	_trim_tickets(book)
 	return {"recorded":true,"ticket_id":id,"paid_receipts":received,
 		"units":units,"claim_created":bool(ticket["claim_created"]),
 		"new_rng_draws":0}
@@ -191,6 +220,20 @@ static func availability(state: LifeState, action: String) -> String:
 			int(claim.get("paid_for_unit",0)) < 1 or \
 			not ["basic","quality"].has(str(claim.get("kind",""))):
 		return "Historic consumer claim terms are incomplete. No cash or goods may be created or charged without reconciliation."
+	var original_ticket: Dictionary = _ticket_for_claim(record(state),int(claim["id"]))
+	var kind: String = str(claim["kind"])
+	if original_ticket.is_empty() or int(original_ticket.get("cash_received",0)) <= 0 or \
+			int(original_ticket.get("units",0)) <= 0 or \
+			int(original_ticket.get(kind,0)) < 1 or \
+			int(claim["paid_for_unit"]) > int(original_ticket["cash_received"]):
+		return "The original paid ticket cannot verify this historic complaint. Preserve the claim, but do not transfer money or goods until reconciled."
+	var original_weight: int = int(original_ticket.get("basic",0))*38+int(original_ticket.get("quality",0))*59
+	var unit_weight: int = 38 if kind == "basic" else 59
+	if original_weight < 1 or \
+			int(claim["paid_for_unit"]) != clampi(roundi(
+				float(int(original_ticket["cash_received"]))*float(unit_weight)/float(original_weight)),
+				1,int(original_ticket["cash_received"])):
+		return "Recorded consumer claim amount conflicts with the actual paid item share. No refund or replacement may be authorized."
 	if action == "refund_customer":
 		if int(state.s["stats"]["money"]) < int(claim.get("paid_for_unit",0)):
 			return "NC %d is required to return the documented paid item share." % int(claim.get("paid_for_unit",0))
@@ -287,6 +330,8 @@ static func execute(state: LifeState, action: String) -> String:
 		message = "You disputed ticket #%d. This records only your disagreement, not a court ruling; the buyer's unsettled claim remains and your credibility may suffer." % id
 	target["last_response_week"] = week
 	target["last_response"] = action
+	if action != "contest_customer":
+		_trim_tickets(book)
 	book["last_remedy"] = remedy.duplicate(true)
 	state.s["focus"] = int(state.s["focus"])-1
 	_note(book,week,message)
