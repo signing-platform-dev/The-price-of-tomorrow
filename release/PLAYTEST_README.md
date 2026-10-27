@@ -83,3 +83,8 @@ an economic wage: the existing Advance week choice is still separate.
 Playtest: check late-day legibility on a real monitor, whether any room looks
 too dark, how the window glow reads in the environment and actual GPU FPS on
 Low/Balanced/High. Software-rendered CI images are not physical PC results.
+
+
+### Stage 23 — real owned stock rendered in the 3D market
+
+In Old Market, approach the **seller** and actually purchase stock in dialogue. The stall now displays one visible bundle for each real owned unit (up to 24 shown per type, with an exact total label if more). Pay for quality bundles at the **cooperative clerk inside the actual room**; on return, the other display visibly changes. Real sales remove parcels; every fourth week may spoil some unsold everyday bundles. Use **E / gamepad A** at the nearby physical stock audit marker for a free read-only account of holdings, receipts and conditional spoilage exposure. Report misleading layouts, occlusion or unreadable labels on your real screen; software-rendered CI is not real-player hardware approval.

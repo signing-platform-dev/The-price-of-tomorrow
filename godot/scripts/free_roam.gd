@@ -26,6 +26,7 @@ var market_quality: MarketQuality
 var kenney_models: KenneyMarketSet
 var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
+var market_stock_display: MarketStockDisplay
 var visibility_controller: MarketCameraVisibility
 var visibility_elapsed := 0.0
 var graphics_profile := "Balanced"
@@ -106,6 +107,10 @@ func _ready() -> void:
 		add_child(market_bulletin)
 		market_bulletin.construct()
 		market_bulletin.sync_state(life)
+		market_stock_display = MarketStockDisplay.new()
+		add_child(market_stock_display)
+		market_stock_display.construct()
+		market_stock_display.sync_state(life)
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -273,6 +278,11 @@ func _create_market() -> void:
 		_block("Street Tree Trunk", Vector3(x, 1.0, 16.0), Vector3(0.42, 2.0, 0.42), Color("#6d5640"), true)
 		_sphere("Street Tree Crown", Vector3(x, 2.95, 16), 1.32, Color("#4d7963"))
 	_hotspot("Trading stalls", Vector3(-5.0, 0, -8.2), "street", Color("#dcba72"))
+	# A nearby physical market inspection costs no weekly action points.
+	# Actual buying/selling still requires approaching the trader.
+	hotspots.append({"kind":"stock_inspect","space":"outdoor",
+		"label":"Inspect owned stock and spoilage exposure",
+		"position":Vector3(-5.85,0.0,-6.35)})
 	_hotspot("Jobs and enterprises", Vector3(5.2, 0, -9.0), "economy", Color("#d8d1a5"))
 	_hotspot("Council hearing", Vector3(7.3, 0, -4.0), "harbor", Color("#b9d9c3"))
 	_hotspot("Talk to residents", Vector3(7.7, 0, 7.5), "people", Color("#9fd0b8"))
@@ -988,6 +998,10 @@ func _activate_closest() -> void:
 		if soundtrack != null:
 			soundtrack.cue("confirm")
 		_open_actor_dialogue(closest)
+	elif kind == "stock_inspect" and market_stock_display != null:
+		market_stock_display.sync_state(life)
+		if outcome_line != null:
+			outcome_line.text = market_stock_display.inspect_text()
 	elif kind == "district_travel":
 		var result: String = travel_to_3d_district(str(closest.get("destination","")))
 		if outcome_line != null:
@@ -1312,6 +1326,8 @@ func _choose_actor_action(action: String) -> void:
 		outcome_line.text = message
 	if market_bulletin != null:
 		market_bulletin.sync_state(life)
+	if market_stock_display != null:
+		market_stock_display.sync_state(life)
 	_refresh_resource_line()
 	if dialogue != null and dialogue.visible:
 		_render_actor_dialogue()
@@ -1456,6 +1472,8 @@ func _advance_week() -> void:
 		outcome_line.text = message
 	if market_bulletin != null:
 		market_bulletin.sync_state(life)
+	if market_stock_display != null:
+		market_stock_display.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
@@ -1463,6 +1481,10 @@ func _advance_week() -> void:
 	market_people.refresh(life)
 	_save_exploration()
 	_update_proximity()
+
+func stage23_diagnostics() -> Dictionary:
+	return market_stock_display.diagnostics() if market_stock_display != null else {}
+
 
 func actor_count() -> int:
 	return market_people.actors.size() if market_people != null else 0

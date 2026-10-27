@@ -299,8 +299,31 @@ func _render_review() -> void:
 	if str(world.closest.get("id","")) != "vendor":
 		_fail("Real vendor inaccessible during rendered trade check.")
 		return
+	# Stage 23: take real Godot 3D frames before and after paying for
+	# actual stock, same camera and same physical market stall surfaces.
+	# There are no fake/demo inventory crates before purchasing.
+	await _stable_frame()
+	if not await _capture("stage23_empty_real_market_stock"):
+		_fail("Stage 23 real market without owned stock failed to render.")
+		return
 	world.call("_activate_closest")
 	world.call("_choose_actor_action","buy_basic")
+	world.call("_close_actor_dialogue")
+	if int(world.stage23_diagnostics().get("visible_basic",-1)) != 8:
+		_fail("Real paid 3D trader purchase didn't make precisely eight bundles visible.")
+		return
+	await _stable_frame()
+	if not await _capture("stage23_real_purchased_stock_in_3d"):
+		_fail("Real purchased bundles failed to appear in rendered Godot market.")
+		return
+	var purchased_3d_pixel_change: int = _changed_character_pixels(
+		"stage23_empty_real_market_stock","stage23_real_purchased_stock_in_3d")
+	if purchased_3d_pixel_change < 40:
+		_fail("Stock purchase did not materially change the physical 3D trade stall pixels: %d" % purchased_3d_pixel_change)
+		return
+	print("STAGE23 PURCHASED CARGO PIXEL PASS: %d actual pixels changed" % purchased_3d_pixel_change)
+	world.call("_update_proximity")
+	world.call("_activate_closest")
 	world.call("_choose_actor_action","sell")
 	world.call("_close_actor_dialogue")
 	world.call("_toggle_life_threads")
@@ -375,6 +398,7 @@ func _render_review() -> void:
 		"stage20_collision_navigation":world.stage20_diagnostics(),
 		"stage21_citizen_approach":world.stage21_diagnostics(),
 		"stage22_real_daypart_lighting":world.stage22_diagnostics(),
+		"stage23_real_market_stock":world.stage23_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -384,7 +408,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE22 RENDERED REVIEW PASS: actual changed daylight-to-dusk pixels, live citizen approach, physical walking and runner-labelled metrics.json")
+	print("STAGE23 RENDERED REVIEW PASS: true purchased stock visible in 3D, dusk pixel changes and physical life economy")
 	world.free()
 	quit(0)
 
