@@ -1,14 +1,14 @@
 name: Stage 18 offline feedback privacy and validation
+# QUOTA GUARD: manual only. Running this still consumes billed Actions minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'release/STAGE18_OFFLINE_FEEDBACK.html'
-      - 'release/stage18_triage.py'
-      - 'tests/test_stage18_triage.py'
-      - '.github/workflows/stage18-feedback.yml'
+
 permissions:
   contents: read
+concurrency:
+  group: tpt-privacy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   stage18-evidence-contract:
     runs-on: ubuntu-latest
