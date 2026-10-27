@@ -16,6 +16,7 @@ static func initial(inventory: Dictionary = {}) -> Dictionary:
 		"lifetime_waste_cost":0,"lifetime_unknown_units_wasted":0,
 		"lifetime_complete_sale_margin":0,
 		"complete_sale_count":0,"last_sale":{},"last_waste":{},
+		"unexplained_adjustment_units":0,"unexplained_adjustment_cost":0,
 		"disputed_prior":{},"history":[]}
 
 static func _valid_lot(lot: Variant) -> bool:
@@ -67,7 +68,8 @@ static func migrate(street: Dictionary) -> void:
 	for key in ["unknown_basic","unknown_quality","next_lot",
 		"lifetime_known_cogs","lifetime_unknown_units_sold",
 		"lifetime_waste_cost","lifetime_unknown_units_wasted",
-		"lifetime_complete_sale_margin","complete_sale_count"]:
+		"lifetime_complete_sale_margin","complete_sale_count",
+		"unexplained_adjustment_units","unexplained_adjustment_cost"]:
 		if not (book[key] is int or book[key] is float):
 			book[key] = 0 if key != "next_lot" else 1
 		else:
@@ -110,6 +112,7 @@ static func prepare(state: LifeState) -> void:
 			# An out-of-band stock reduction cannot be silently classified
 			# as a paid sale. Remove unknown units first, then costed lots.
 			var missing: int = -diff
+			var removed_paid_cost: int = 0
 			var lose_unknown: int = mini(missing,int(book["unknown_"+kind]))
 			book["unknown_"+kind] = int(book["unknown_"+kind])-lose_unknown
 			missing -= lose_unknown
@@ -121,10 +124,13 @@ static func prepare(state: LifeState) -> void:
 				var removed_cost: int = int(item["cost"]) if take == qty else int(floor(float(int(item["cost"]))*float(take)/float(qty)))
 				item["qty"] = qty-take
 				item["cost"] = int(item["cost"])-removed_cost
+				removed_paid_cost += removed_cost
 				missing -= take
 				if int(item["qty"]) <= 0:
 					lots.pop_front()
-			_note(book,int(state.s["week"]),"Stock-count mismatch: %d missing %s bundles were NOT declared a sale; historic costs remain uncertain." % [-diff,kind])
+			book["unexplained_adjustment_units"] = int(book["unexplained_adjustment_units"])-diff
+			book["unexplained_adjustment_cost"] = int(book["unexplained_adjustment_cost"])+removed_paid_cost
+			_note(book,int(state.s["week"]),"Stock-count mismatch: %d missing %s parcels carry NC %d previously verified acquisition cost; booked as UNEXPLAINED stock adjustment, NOT a sale, cash refund or proven spoilage." % [-diff,kind,removed_paid_cost])
 
 static func add_batch(state: LifeState, kind: String, units: int,
 		cost: int, origin: String) -> bool:
@@ -231,6 +237,8 @@ static func snapshot(state: LifeState) -> Dictionary:
 		"lifetime_known_cost_spoiled":int(book["lifetime_waste_cost"]),
 		"lifetime_unknown_units_sold":int(book["lifetime_unknown_units_sold"]),
 		"lifetime_unknown_units_spoiled":int(book["lifetime_unknown_units_wasted"]),
+		"unexplained_adjustment_units":int(book["unexplained_adjustment_units"]),
+		"unexplained_adjustment_cost":int(book["unexplained_adjustment_cost"]),
 		"verified_sale_contribution":int(book["lifetime_complete_sale_margin"]),
 		"verified_sale_count":int(book["complete_sale_count"]),
 		"last_sale":book["last_sale"].duplicate(true),
