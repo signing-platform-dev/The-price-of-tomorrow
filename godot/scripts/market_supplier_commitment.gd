@@ -58,7 +58,9 @@ static func availability(state: LifeState, action: String) -> String:
 			return "There is no forward order to cancel."
 		if int(s["week"]) >= int(pending.get("due_week",0)):
 			return "Delivery settlement is already due."
-		if int(pending.get("prepaid_balance",0)) > 0:
+		# A zero remaining balance is binding even in migrated contracts
+		# missing the optional early-payment metadata field.
+		if int(pending.get("prepaid_balance",0)) > 0 or int(pending.get("balance",0)) <= 0:
 			return "A fully prepaid order is binding; its balance cannot be refunded or cancelled."
 	elif action == "prepay_balance":
 		if pending.is_empty():
