@@ -176,6 +176,20 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 	var last_audit: int = int(stall.get("last_stocktake_week",0))
 	_line("Formal counted inventory: %s; one audit per week, using one real time unit." % [
 		"Week %d" % last_audit if last_audit > 0 else "not yet recorded"])
+	var customers: Dictionary = MarketCustomerReceipts.snapshot(life)
+	var paid_ticket: Dictionary = customers.get("last_real_ticket",{})
+	if not paid_ticket.is_empty():
+		_line("ACTUAL BUYER RECEIPT #%d (Week %d): %d legitimately SOLD bundles for NC %d paid, NOT a forecast or profit." % [
+			int(paid_ticket.get("id",0)),int(paid_ticket.get("week",0)),
+			int(paid_ticket.get("units",0)),int(paid_ticket.get("cash_received",0))],true)
+	else:
+		_line("No actual recorded buyer receipt. Unsold inventory and future customer demand remain uncertain.")
+	var buyer_issue: Dictionary = customers.get("oldest_unresolved",{})
+	if not buyer_issue.is_empty():
+		_line("UNRESOLVED CUSTOMER CONCERN #%d: one %s bundle, original paid share NC %d. Status %s; %d other open/contested matters in the register. Allegation NOT proven." % [
+			int(buyer_issue.get("id",0)),str(buyer_issue.get("kind","")),
+			int(buyer_issue.get("paid_for_unit",0)),str(buyer_issue.get("status","open")),
+			maxi(0,int(customers.get("unresolved_claims",0))-1)],true)
 	var worker: Dictionary = StallWorkforce.snapshot(life)
 	if bool(worker.get("active",false)):
 		_line("EMPLOYER: %s · next payroll approximately NC %d, owed NC %d from unpaid weeks. Workers receive NO invented wage from anticipated sales." % [
