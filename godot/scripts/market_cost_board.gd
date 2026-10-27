@@ -61,6 +61,7 @@ func sync_state(life: LifeState) -> void:
 		"known_cost":int(costs.get("known_owned_cost",0)),
 		"uncosted_units":older_count,
 		"unreconciled":int(costs.get("unreconciled_quantity",0)),
+		"unexplained_cost":int(costs.get("unexplained_adjustment_cost",0)),
 		"last_audit_week":audit_week,
 		"last_sale":last_sale.duplicate(true),
 		"read_only":true,"collision_shapes":0}
@@ -68,6 +69,8 @@ func sync_state(life: LifeState) -> void:
 	var accounting: String = "PAID STOCK COST: NC %d | %d known-cost" % [
 		int(costs.get("known_owned_cost",0)),int(costs.get("known_owned_units",0))]
 	var missing: String = "UNKNOWN COST: %d legacy units" % older_count
+	if int(costs.get("unexplained_adjustment_cost",0)) > 0:
+		missing = "UNEXPLAINED NC %d stock loss" % int(costs["unexplained_adjustment_cost"])
 	if int(costs.get("unreconciled_quantity",0)) > 0:
 		missing = "COUNT UNRECONCILED · AUDIT REQUIRED"
 	var sold: String = "No recorded real stock sale yet."
@@ -81,7 +84,8 @@ func sync_state(life: LifeState) -> void:
 	var audited: String = "COUNT: W%d · %d basic / %d quality" % [audit_week,basic,quality] if audit_week > 0 else "NO FORMAL COUNT THIS LIFE"
 	detail.text = "%s\n%s\n%s\n%s\nNOT NET PROFIT · RENT EXCLUDED" % [
 		accounting,missing,sold,audited]
-	board_material.albedo_color = Color("#68513b") if older_count > 0 or 		int(costs.get("unreconciled_quantity",0)) > 0 else Color("#25463b")
+	var uncertain: bool = older_count > 0 or int(costs.get("unreconciled_quantity",0)) > 0 or int(costs.get("unexplained_adjustment_cost",0)) > 0
+	board_material.albedo_color = Color("#68513b") if uncertain else Color("#25463b")
 	refreshes += 1
 
 func diagnostics() -> Dictionary:
