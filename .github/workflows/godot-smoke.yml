@@ -116,3 +116,6 @@ jobs:
 
       - name: Stage 27 non-economic market footfall and accessibility
         run: timeout --signal=TERM 90s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage27_footfall.gd
+
+      - name: Stage 28 actual forward contracts, delayed stock, physical counter and source-ledger conservation
+        run: timeout --signal=TERM 125s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage28_forward_contract.gd

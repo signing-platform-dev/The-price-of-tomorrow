@@ -1,0 +1,35 @@
+# Stage 28: Native validation without GitHub Actions minutes
+
+**As of October 27, 2026:** Private-repository GitHub Actions monthly allowance was reported exhausted. All five Actions workflows were intentionally changed to `workflow_dispatch` only in PR #38. **Do not manually trigger them unless you have checked your budget**; manually dispatched Actions still consume billable Actions minutes.
+
+A real native alternative is available in this branch:
+
+```bash
+# In a checkout containing project.godot, on your own computer:
+GODOT_BIN=/path/to/official/Godot_v4.7.2-stable_linux.x86_64 \
+  bash tools/validate_stage28_local.sh --stage28
+
+# Include existing historical native acceptance gates and Node regressions:
+GODOT_BIN=/path/to/official/Godot_v4.7.2-stable_linux.x86_64 \
+  bash tools/validate_stage28_local.sh --full
+
+# Just list the tests, with no Godot install or test execution:
+bash tools/validate_stage28_local.sh --list
+```
+
+This script is **not GitHub Actions**, does not call a remote CI endpoint, does not deploy, and does not charge the Actions minute quota. It requires a real executable installation of the **official Godot 4.7.2** engine; other Godot versions are rejected. It imports the project with the real editor, runs the actual Stage 28 native acceptance in headless Godot, and produces logs in a new temporary folder. Full mode also runs `npm test` and every scripted Godot acceptance listed in the repository's `godot-smoke.yml` workflow. **It does not claim any result until the executable actually runs.**
+
+You may use a local Linux/Mac installation, or open a GitHub Codespace manually if your account has access. **Codespaces compute/storage have separate free allowances and charges**, so check Codespaces billing before choosing that option. For Windows, use an appropriate Bash environment and the official Windows Godot 4.7.2 executable (or WSL and the Linux executable). No billing protections or account settings are changed by this script.
+
+## Realistic acceptance gates
+
+1. Real Godot import and headless native Stage 28 acceptance.
+2. Regression against older life/save, stock, room and market-society tests (`--full`).
+3. Genuine Godot graphical rendering check of the 3D cooperative notice in the relevant environment, using the rendered visual-review test and a human screenshot review.
+4. Native Windows and Linux executable exports and at least one manual playthrough verifying menus, focus, contract receipts, weeks, delivery and closing panels.
+
+A passed native script is evidence for **only** the gates it executes. The current pull request must remain **draft/unmerged** until enough actual verification has been performed. No source-only syntax or bracket check is a substitute for running native Godot. Keep a record of the engine's exact version, machine/OS, log path, failing test and head commit SHA.
+
+### Why the no-workflow approach matters
+
+The previous workflow would start long-running engine import, native checks, rendered UI review and two-platform exports on many pull request edits. That depleted the budget rapidly. Local validation avoids **GitHub Actions minutes** but still consumes the CPU and storage of whichever machine runs it. The repository is private; no public exposure is required.

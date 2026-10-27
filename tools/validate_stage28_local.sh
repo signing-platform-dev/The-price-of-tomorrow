@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Native Godot validation WITHOUT GitHub Actions. Run on a local Linux/Mac
+# machine or an explicitly opened Codespace (Codespaces has separate quotas).
+# Nothing in this script starts a workflow, publishes artifacts or deploys.
+set -Eeuo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+mode="${1:---stage28}"
+case "$mode" in
+  --stage28|--full|--list) ;;
+  *) printf 'Usage: %s [--stage28|--full|--list]\n' "$0" >&2; exit 2 ;;
+esac
+
+smoke=.github/workflows/godot-smoke.yml
+if [[ ! -f "$smoke" || ! -f project.godot ]]; then
+  printf 'Run from an intact The Price of Tomorrow repository checkout.\n' >&2
+  exit 2
+fi
+stage28_test=res://tests/native_stage28_forward_contract.gd
+if [[ ! -f "${stage28_test#res://}" ]]; then
+  printf 'Missing native Stage 28 acceptance source: %s\n' "$stage28_test" >&2
+  exit 2
+fi
+
+if [[ "$mode" == --list ]]; then
+  printf 'QUICK native acceptance: %s\n' "$stage28_test"
+  printf 'FULL native smoke test list from the repository workflow:\n'
+  grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
+  exit 0
+fi
+
+engine="${GODOT_BIN:-}"
+if [[ -z "$engine" ]]; then
+  for cmd in godot4.7.2 godot4 godot; do
+    if command -v "$cmd" >/dev/null 2>&1; then
+      engine="$(command -v "$cmd")"
+      break
+    fi
+  done
+fi
+if [[ -z "$engine" || ! -x "$engine" ]]; then
+  printf 'Godot 4.7.2 not found. Install the official engine and supply:\n' >&2
+  printf '  GODOT_BIN=/absolute/path/to/Godot_v4.7.2-stable_linux.x86_64 bash tools/validate_stage28_local.sh\n' >&2
+  printf 'No GitHub Actions workflow was started.\n' >&2
+  exit 2
+fi
+version="$("$engine" --version | head -n 1)"
+case "$version" in
+  4.7.2*) ;;
+  *) printf 'Expected Godot 4.7.2; found %s. Native results would not match the stage gate.\n' "$version" >&2; exit 2 ;;
+esac
+
+log_dir="$(mktemp -d "${TMPDIR:-/tmp}/tpt-stage28-native.XXXXXXXX")"
+printf 'Validating with %s (%s)\nLogs: %s\n' "$engine" "$version" "$log_dir"
+failed=0
+passed=0
+run() {
+  local name="$1"; shift
+  printf '\n=== RUN %s ===\n' "$name"
+  if "$@" >"$log_dir/$name.log" 2>&1; then
+    printf 'PASS %s\n' "$name"
+    passed=$((passed+1))
+  else
+    printf 'FAIL %s (details in %s/%s.log)\n' "$name" "$log_dir" "$name" >&2
+    tail -n 35 "$log_dir/$name.log" >&2 || true
+    failed=$((failed+1))
+  fi
+}
+
+# Parse/import all project scripts and assets before any tests. This alone
+# is NOT proof that the scene's runtime transitions work.
+run editor-import "$engine" --headless --path . --editor --import --quit
+
+if [[ "$mode" == --full ]]; then
+  if command -v npm >/dev/null 2>&1; then
+    run node-economic-regression npm test
+  else
+    printf 'SKIPPED npm regression: npm is not installed.\n' >&2
+    failed=$((failed+1))
+  fi
+  while IFS= read -r script; do
+    [[ -f "${script#res://}" ]] || { printf 'Missing %s\n' "$script" >&2; failed=$((failed+1)); continue; }
+    label="native-$(basename "$script" .gd)"
+    run "$label" "$engine" --headless --path . --script "$script"
+  done < <(grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u)
+else
+  run native-stage28 "$engine" --headless --path . --script "$stage28_test"
+fi
+
+printf '\nNative suite: %d passed, %d failed. Logs: %s\n' "$passed" "$failed" "$log_dir"
+if [[ "$failed" -ne 0 ]]; then
+  printf 'NOT VERIFIED — do not merge the Stage 28 PR as if tests passed.\n' >&2
+  exit 1
+fi
+printf 'Native checks passed on this machine. Rendered visual and desktop export QA are SEPARATE gates.\n'

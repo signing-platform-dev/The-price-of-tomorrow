@@ -76,7 +76,8 @@ func new_game(player_name: String, background_id: String) -> void:
 			"market_society":{"last_week":0,"credit_terms":"ordinary","signals":[]}},
 		"street": {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()},
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
+			"supplier_commitment":MarketSupplierCommitment.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -173,9 +174,17 @@ func _migrate_street() -> void:
 	if not s.has("street"):
 		s["street"] = {"inventory":{"basic":0,"quality":0},"units_sold":0,"sales_income":0,"orders":0,"cooperative_until":0,
 			"press":{"raw":0,"verified":0,"publications":0,"corrections_due":0,"corrections":0},
-			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial()}
+			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
+			"supplier_commitment":MarketSupplierCommitment.initial()}
 	StallEconomy.migrate(s["street"])
+	MarketSupplierCommitment.migrate(s["street"])
 	s["schema_version"] = 6
+
+func forward_order_quote(operation: String) -> Dictionary:
+	return MarketSupplierCommitment.quote(self,operation)
+
+func forward_order_action(operation: String) -> String:
+	return MarketSupplierCommitment.execute(self,operation)
 
 func stall_quote(operation: String) -> Dictionary:
 	return StallEconomy.quote(self,operation)
@@ -1242,6 +1251,9 @@ func end_week() -> String:
 	# Physical stall occupancy bills even outside Old Market and preserves
 	# arrears/eviction in the canonical finite-life save.
 	StallEconomy.charge_week(self)
+	# Forward contracts settle once, AFTER household costs and stall rent:
+	# never create paid inventory from an unaffordable remaining balance.
+	MarketSupplierCommitment.settle_week(self)
 	_process_consequences()
 	_process_npcs()
 	_process_market_society()
@@ -1327,9 +1339,38 @@ func _complete_life(cause: String) -> void:
 		voices.append({"speaker":"The Old Market register", "text":"Your market sales, reporting and petitions remain in the public and private record. Not everyone agrees on their value."})
 	if not s["power"]["records"].is_empty():
 		voices.append({"speaker":"A register of promises", "text":"Promises were kept, broken or withdrawn. The record cannot explain every private cost."})
+	# An unfinished cooperative purchase is a genuine saved estate record,
+	# not silently delivered goods or a phantom cash payment. A fully prepaid
+	# order awaiting delivery is not mislabeled as an unpaid creditor claim.
+	# The simulation ends with this life; no invented heirs receive goods.
+	var supplier_record: Dictionary = MarketSupplierCommitment.record(self)
+	var supplier_pending: Dictionary = supplier_record.get("pending",{})
+	var disputed_supplier: Dictionary = supplier_record.get("quarantined_pending",{}).duplicate(true)
+	var supplier_claim: Dictionary = {}
+	if not disputed_supplier.is_empty():
+		voices.append({"speaker":"The cooperative accounts archive",
+			"text":"An older supplier record contains unreadable contract terms. Its original disputed entry remains preserved without a guessed debt, paid receipt or delivered goods."})
+	if not supplier_pending.is_empty():
+		supplier_claim = {"order_id":int(supplier_pending.get("id",0)),
+			"goods":str(supplier_pending.get("quality","")),
+			"units":int(supplier_pending.get("units",0)),
+			"outstanding_balance":int(supplier_pending.get("balance",0)),
+			"deposit_paid":int(supplier_pending.get("deposit",0)),
+			"balance_prepaid":int(supplier_pending.get("prepaid_balance",0)),
+			"due_week":int(supplier_pending.get("due_week",0)),
+			"not_settled":true}
+		var supplier_voice: String = ""
+		if int(supplier_claim["outstanding_balance"]) > 0:
+			supplier_voice = "An unfinished stock order still has NC %d outstanding. A deposit was paid; goods were never delivered. The game does not assume who bears that debt." % int(supplier_claim["outstanding_balance"])
+		else:
+			supplier_voice = "An order was fully paid before delivery, but the bundles had not arrived when this life ended. Its claim to goods remains unresolved; no transfer or refund is invented."
+		voices.append({"speaker":"The cooperative accounts register",
+			"text":supplier_voice})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
-		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"]}
+		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
+		"outstanding_supplier_claim":supplier_claim,
+		"disputed_supplier_record":disputed_supplier}
 
 func family_choice(kind: String) -> String:
 	if not is_alive() or str(s["district"]) != "home":
