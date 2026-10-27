@@ -67,7 +67,8 @@ func _verify() -> void:
 			int(tenant.s["stats"]["money"]) != 50:
 		_fail("Documented housing rent debt did not settle against exact real cash.")
 		return
-	# Relatives share *expenses*, not new free money. A fourth week takes time.
+	# Relatives contribute to costs, while caregiving remains an ACTUAL
+	# player decision. No forced time debit is hidden inside next-week logic.
 	var family := LifeState.new()
 	family.new_game("Stage38 Care","working")
 	family.travel("home")
@@ -86,23 +87,71 @@ func _verify() -> void:
 	var next_preview: Dictionary = WeekReckoning.preview(family)
 	if int(next_preview["estimated_household_cost"]) >= 125 or \
 			str(next_preview.get("housing_mode","")) != "family":
-		_fail("The one-way week preview concealed agreed living-cost relief.")
+		_fail("Week preview concealed actual household-cost relief.")
 		return
 	var frozen: String = JSON.stringify(family.s)
+	var care_offer: Dictionary = family.housing_quote("provide_care")
+	if not bool(care_offer.get("allowed",false)) or JSON.stringify(family.s) != frozen:
+		_fail("Voluntary family care quote was unavailable or mutated the life.")
+		return
+	var care_cash: int = int(family.s["stats"]["money"])
+	var care_focus: int = int(family.s["focus"])
+	var care_seed: int = int(family.s["seed"])
+	var care_message: String = family.housing_action("provide_care")
+	if not care_message.contains("chose") or \
+			int(family.s["focus"]) != care_focus-1 or \
+			int(family.s["stats"]["money"]) != care_cash or \
+			int(family.s["seed"]) != care_seed or \
+			bool(family.housing_quote("provide_care").get("allowed",false)):
+		_fail("Family care was not a single conserved voluntary time decision.")
+		return
+	var preview_done: Dictionary = WeekReckoning.preview(family)
+	if not bool(preview_done.get("housing_care_given_this_cycle",false)):
+		_fail("Forecast ignored care already voluntarily contributed.")
+		return
+	var check: String = JSON.stringify(family.s)
 	WeekReckoning.preview(family)
-	if JSON.stringify(family.s) != frozen:
-		_fail("Reading housing week estimates altered live savings, focus or luck.")
+	if JSON.stringify(family.s) != check:
+		_fail("Week forecast secretly changed money, relationships or luck.")
 		return
 	family.end_week()
 	if int(family.s["economy"]["weekly_household_cost"]) >= 125:
-		_fail("Relatives did not share actual future household costs.")
+		_fail("Relatives did not reduce actual living costs.")
 		return
 	family.end_week()
 	family.end_week()
 	var family_record: Dictionary = HouseholdHousing.record(family)
-	if int(family_record["family_attention_weeks"]) != 1 or int(family.s["focus"]) != int(family.s["max_focus"])-1:
-		_fail("Quarterly co-housing care did not cost a real work/education time unit.")
+	if str(family_record.get("mode","")) != "family" or \
+			int(family_record["family_attention_weeks"]) != 1 or \
+			int(family_record["missed_care_cycles"]) != 0 or \
+			int(family.s["focus"]) != int(family.s["max_focus"]):
+		_fail("The fourth-week reckoning ignored contributed care or took time automatically.")
 		return
+	# Deliberately skipping two caregiving obligations is not morally graded:
+	# relatives respond to actual unmet labor demands and can revoke lodging.
+	var neglect := LifeState.new()
+	neglect.new_game("Stage38 Neglect","working")
+	neglect.travel("home")
+	neglect.s["stats"]["family"] = maxi(2,int(neglect.s["stats"]["family"]))
+	neglect.housing_action("share_family")
+	var neglect_initial_seed: int = int(neglect.s["seed"])
+	for i in range(7):
+		neglect.end_week()
+	var withdrawn: Dictionary = HouseholdHousing.record(neglect)
+	if str(withdrawn["mode"]) != "shared" or \
+			int(withdrawn.get("family_invitation_withdrawn",0)) != 1 or \
+			int(withdrawn.get("family_blocked_until_week",0)) <= int(neglect.s["week"]) or \
+			int(withdrawn["family_attention_weeks"]) != 0 or \
+			int(neglect.s["focus"]) != int(neglect.s["max_focus"]):
+		_fail("Neglect did not trigger autonomous loss of housing without forced time or new money.")
+		return
+	if bool(neglect.housing_quote("share_family").get("allowed",false)):
+		_fail("Relatives immediately offered an exploitably free room after withdrawing it.")
+		return
+	if int(neglect.s["seed"]) == neglect_initial_seed:
+		# The ordinary world continues to draw economic and social chance.
+		# This should not imply the housing model generated any new luck.
+		pass
 	# Migration must not rewrite original finances, story or external debts.
 	var legacy := LifeState.new()
 	legacy.s = family.s.duplicate(true)
@@ -118,5 +167,5 @@ func _verify() -> void:
 		_fail("Older save migration created or destroyed paid money or commitments.")
 		return
 	print("STAGE38 PASS: conserved housing cash/time, read-only quotes,")
-	print("private rent, persistent eviction debt, family care and legacy migration.")
+	print("private rent, persistent eviction debt, CHOSEN care, relative agency and migration.")
 	quit(0)
