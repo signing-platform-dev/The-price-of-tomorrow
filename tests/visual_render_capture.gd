@@ -198,6 +198,44 @@ func _render_review() -> void:
 		_fail("Real weekly household consequence screenshot missing.")
 		return
 	world.call("_toggle_life_threads")
+	# Stage 15: actual human NPC conversation and optional paid
+	# reciprocity, with author-specific narrative *after* the real
+	# economic simulation completed the previous week's household bill.
+	world.life.s["stats"]["network"] = 20
+	world.life.s["relations"]["nia"] = 8
+	world.life.s["seed"] = 1
+	world.life.save_game()
+	var named: Dictionary = {}
+	for person in world.market_people.actors:
+		if str(person.get("id","")) == "nia":
+			named = person
+			break
+	if named.is_empty():
+		_fail("Named Nia does not physically appear after the weekly transition.")
+		return
+	world.explorer.position = (named["node"] as Node3D).position+Vector3(0,0.08,0)
+	world.call("_update_proximity")
+	if str(world.closest.get("id","")) != "nia":
+		_fail("Actual named social interaction is unavailable for screenshot.")
+		return
+	world.call("_activate_closest")
+	await _stable_frame()
+	if not await _capture("stage15_nia_character_specific_opening"):
+		_fail("An actual character-specific 3D conversation did not render.")
+		return
+	world.call("_choose_actor_action","request")
+	if NPCReciprocity.pending(world.life.s,"nia").is_empty():
+		_fail("Real introduction was not granted on deterministic canonical source RNG.")
+		return
+	await _stable_frame()
+	if not await _capture("stage15_real_favor_and_reciprocity_choice"):
+		_fail("Real reciprocal social decision did not render.")
+		return
+	world.call("_choose_actor_action","reciprocate")
+	await _stable_frame()
+	if not await _capture("stage15_time_cash_social_consequence"):
+		_fail("Actual costly reciprocation decision did not render.")
+		return
 	var report := {
 		"test":"Stage 7 reference hardware/software-render sample",
 		"resolution":[root.size.x,root.size.y],
@@ -215,6 +253,7 @@ func _render_review() -> void:
 		"wardrobe_and_activity":world.stage12_diagnostics(),
 		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"stage14_real_decisions":world.stage14_diagnostics(),
+		"stage15_character_memory":world.stage15_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -224,7 +263,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE14 RENDERED REVIEW PASS: fourteen actual images and a runner-labelled metrics.json")
+	print("STAGE15 RENDERED REVIEW PASS: seventeen actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
