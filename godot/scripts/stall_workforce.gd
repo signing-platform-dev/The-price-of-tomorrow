@@ -69,7 +69,7 @@ static func availability(state: LifeState, action: String) -> String:
 		return "This finite life has ended."
 	if not ACTIONS.has(action):
 		return "Unknown worker-contract decision."
-	if not state.s.get("active_event","") == "":
+	if str(state.s.get("active_event","")) != "":
 		return "Resolve the ongoing story before changing employment."
 	if str(state.s.get("district","")) != "market":
 		return "Visit the physical market stall first."
@@ -130,6 +130,8 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"upfront_cash":upfront,"arrears":int(work["arrears"]),
 		"separation_cost":separation_due(state) if action == "end_contract" else 0,
 		"money":int(state.s["stats"]["money"]),"focus":int(state.s["focus"]),
+		"basic":int(state.s["street"]["inventory"]["basic"]),
+		"quality":int(state.s["street"]["inventory"]["quality"]),
 		"week":int(state.s["week"]),"worker_active":bool(work["active"]),
 		"no_guaranteed_sales":true,"cash_due_before_supplier":true}
 
