@@ -319,11 +319,17 @@ func _show_status() -> void:
 	var living_mode: String = str(house.get("mode","shared"))
 	content.add_child(_label("Present home: %s · unpaid private rent NC %d · forced moves %d." % [
 		living_mode.to_upper(),int(house.get("arrears",0)),int(house.get("evictions",0))],15,Ink))
-	content.add_child(_label("Baseline household living costs are already included in weekly expenses. Private tenancy adds paid rent; relatives may share costs but require care time. Housing debt never disappears merely because you move.",14,Muted))
+	content.add_child(_label("Regular household costs already include your ordinary roof. Independent rent is extra. Relatives help with costs but expect you to CHOOSE caregiving before every fourth-week reckoning; after repeated neglect they can withdraw the offer.",14,Muted))
+	if living_mode == "family":
+		var cared_this_cycle: bool = int(house.get("care_last_week",0)) > int(house.get("care_due_last_week",0))
+		content.add_child(_label("Family care this cycle: %s · missed cycles: %d. Care costs one genuine time opportunity, and is NEVER taken automatically." % [
+			"ALREADY GIVEN" if cared_this_cycle else "NOT YET GIVEN",
+			int(house.get("missed_care_cycles",0))],15,Gold))
 	if life.s["district"] == "home":
 		for housing_choice in [
 			{"id":"move_private","text":"Rent independent room · pay relocation fee and weekly premium"},
 			{"id":"share_family","text":"Share a relative's roof · lower running costs, caregiving time"},
+			{"id":"provide_care","text":"Offer this cycle\'s family care · spend 1 finite time now"},
 			{"id":"return_shared","text":"Return to an ordinary shared home"},
 			{"id":"settle_arrears","text":"Settle actual outstanding housing rent"}]:
 			var offer: Dictionary = life.housing_quote(str(housing_choice["id"]))
