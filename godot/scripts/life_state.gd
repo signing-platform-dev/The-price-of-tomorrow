@@ -79,7 +79,8 @@ func new_game(player_name: String, background_id: String) -> void:
 			"civic":{"supporters":0,"petitions":0,"responses":[],"pending":[]},"stories":[],"history":[],"market_stall":StallEconomy.initial(),
 			"supplier_commitment":MarketSupplierCommitment.initial(),
 			"stock_cost_basis":MarketStockCost.initial(),
-			"stall_workforce":StallWorkforce.initial()},
+			"stall_workforce":StallWorkforce.initial(),
+			"customer_receipts":MarketCustomerReceipts.initial()},
 		"life": {"alive": true, "bonds": {"partner":"", "dependents":0, "care_weeks":0, "education_weeks":0}, "milestones":[], "death":{}, "legacy":{}, "story_choices":[], "npc_epochs":[]},
 		"log": [], "news": [], "life_phase": "Becoming",
 		"counters": {"weeks_worked": 0, "weeks_learned": 0, "weeks_with_family": 0, "high_debt_weeks": 0}
@@ -182,6 +183,7 @@ func _migrate_street() -> void:
 	MarketSupplierCommitment.migrate(s["street"])
 	MarketStockCost.migrate(s["street"])
 	StallWorkforce.migrate(s["street"])
+	MarketCustomerReceipts.migrate(s["street"])
 	s["schema_version"] = 6
 
 func forward_order_quote(operation: String) -> Dictionary:
@@ -1149,12 +1151,16 @@ func street_action(op: String) -> String:
 		# Pricing changes per-unit receipts, not RNG probability or invented
 		# stock. Standard pricing remains bit-for-bit identical to Stage 26.
 		var pricing_factor: float = StallEconomy.price_factor(self) if formal_stall else 1.0
-		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+_roll()*0.24)*customer_factor*pricing_factor)
+		var receipt_roll: float = _roll()
+		var receipts := roundi(float(regular*38+quality_count*59)*float(s["economy"]["price_index"])*(0.84+receipt_roll*0.24)*customer_factor*pricing_factor)
 		t["units_sold"] += regular+quality_count
 		t["sales_income"] += receipts
 		_effects({"money":receipts,"energy":-1,"stress":1,"enterprise_experience":1})
 		_ledger("Stall receipts",receipts)
 		MarketStockCost.consume(self,regular,quality_count,"sale",receipts)
+		# Every documented customer ticket derives from this ACTUAL sale.
+		# Reuse its second RNG receipt roll; never mint revenue or new stock.
+		MarketCustomerReceipts.record_actual_sale(self,regular,quality_count,receipts,receipt_roll)
 		message = "Sold %d goods bundles for NC %d under %s prices. %d everyday + %d quality bundles sold; unsold stock remains at risk." % [
 			regular+quality_count,receipts,StallEconomy.pricing_mode(self).to_upper(),regular,quality_count]
 	elif op == "join_coop":
@@ -1293,6 +1299,9 @@ func end_week() -> String:
 	# Forward contracts settle once, AFTER household, rent and payroll:
 	# never create paid inventory from an unaffordable remaining balance.
 	MarketSupplierCommitment.settle_week(self)
+	# Slow customer complaints become actual delayed relationship effects.
+	# Closing or losing the stall does not erase a buyer\'s documented claim.
+	MarketCustomerReceipts.advance_week(self)
 	_process_consequences()
 	_process_npcs()
 	_process_market_society()
