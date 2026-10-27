@@ -1,0 +1,31 @@
+# Stage 28 — Forward supplier commitments and real business risk
+
+**Scope:** Old Market cooperative members can negotiate and commit to one batch of eight basic or quality bundles with a two-week lead time. This stage deepens a **real existing business** (physical market stock) without introducing invented revenue or passive income. It is not a complete commercial-business operating model or a final 3D art pass.
+
+## What is implemented
+
+- At the **physical cooperative clerk inside the cooperative room**, open a full-screen financial dashboard. Only a nearby currently visible clerk can authorize opening and committing. Quote, cancel and confirmation are separately guarded; a stale quote fails before any money or time moves.
+- Existing cooperative membership is required and retains its published 12% buying discount. An order locks **the actual current discounted eight-bundle price**; a 25% rounded-up, nonrefundable deposit consumes one real time unit. At most one unfulfilled contract exists at a time.
+- On the **second weekly transition** after signing, the remaining balance is assessed **after household expenses and any real market-stall rent/arrears**, before other stochastic weekly events. If cash covers the balance, exactly eight actually paid bundles enter inventory and the balance is recorded in the canonical finance ledger; otherwise there is **no stock**, the deposit is lost, and saved trust/stress are affected. No phantom customers, earnings, RNG quote draws or duplicate settlements.
+- Voluntary cancellation before settlement costs one time unit, forfeits the deposit, frees the slot, and terminates the remaining obligation with no refund.
+- The irreversible Week Reckoning panel alerts the player when a deferred balance falls due next week. On settlement, its receipt shows the **actual delivery or default**, not a promised outcome.
+- The contract, defaults, cancellations and bounded notes persist in the existing finite-life save and are migrated safely from older saves.
+
+## Tested invariants
+
+The native Godot Stage 28 acceptance verifies: membership and cash gates, read-only preview, locked discount, exact cash/time accounting, no inventory on deposit, no overlapping orders, delivery at the proper week, unpaid default after priority bills, social penalties, cancellation forfeiture, settlement idempotence, source ledger entries, week preview/receipt, actual 3D clerk proximity, room boundaries, stale quote rejection, modal dismiss and no double charge. The CI smoke and desktop package workflows both invoke it; these must pass before merging.
+
+## Deliberate limits
+
+This is a **one-contract, fixed two-week** pilot, not a simulated nationwide supply-chain or actual customer economy. Delivery is deterministic *if paid*; subsequent real demand and spoilage remain uncertain. The current game's balance can be negative after household expenses, as already governed by LifeState. A business default is not modeled as external collections or legal proceedings. Graphics are existing original UI/pedestrian primitives. Real-device and human playtesting remain outstanding.
+
+## User acceptance checklist
+
+1. Enter Old Market and physically approach the cooperative clerk.
+2. Join the cooperative through its existing real-price counter, then open **Forward orders**.
+3. Review deposit and remainder; cancel the quote to confirm nothing is charged.
+4. Commit one batch. Check actual cash/time decrease but **no immediate stock**.
+5. Continue weeks through Week Reckoning; confirm supplier payment warning on the due week.
+6. Compare successful delivery, default and voluntary cancellation in separate saves. Sales are not guaranteed.
+
+**No real-money payment or production commerce integration is connected.**
