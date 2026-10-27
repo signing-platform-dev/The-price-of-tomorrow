@@ -25,6 +25,7 @@ var graphics_button: Button
 var settings_toggle: Button
 var settings_open := false
 var motion_button: Button
+var wardrobe_button: Button
 var metrics_button: Button
 var metrics_line: Label
 var metrics: DeviceMetrics
@@ -450,6 +451,8 @@ func _create_explorer() -> void:
 	# supports legacy articulation tests.
 	var licensed := RiggedCharacter.new()
 	licensed.name = "RiggedHumanoid"
+	licensed.configure("player","resident",
+		str(life.s.get("visual_preferences",{}).get("avatar_style","Everyday")))
 	explorer.add_child(licensed)
 	if licensed.construct():
 		actor_art.visible = false
@@ -601,14 +604,24 @@ func _create_hud() -> void:
 	motion_button.pressed.connect(_toggle_reduced_motion)
 	canvas.add_child(motion_button)
 	_update_motion_caption()
+	wardrobe_button = Button.new()
+	wardrobe_button.anchor_left = 1.0
+	wardrobe_button.anchor_right = 1.0
+	wardrobe_button.offset_left = -280
+	wardrobe_button.offset_right = -21
+	wardrobe_button.offset_top = 405
+	wardrobe_button.offset_bottom = 443
+	wardrobe_button.pressed.connect(_cycle_avatar_style)
+	canvas.add_child(wardrobe_button)
+	_update_wardrobe_caption()
 	metrics_line = Label.new()
 	metrics_line.name = "DiagnosticStatus"
 	metrics_line.anchor_left = 1.0
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 407
-	metrics_line.offset_bottom = 446
+	metrics_line.offset_top = 452
+	metrics_line.offset_bottom = 488
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
@@ -1032,6 +1045,15 @@ func _action_display(action: String) -> String:
 
 func _choose_actor_action(action: String) -> void:
 	var message: String = perform_world_action(action)
+	# Only real, permitted successful actions get authored activity motion.
+	# An animation has no economic effect: money/time was already handled.
+	if not _action_failed(message) and [
+			"buy_basic","buy_quality","sell","take_market_shift",
+			"take_civic_shift","take_accounts_shift","learn",
+			"canvass","petition"].has(action):
+		var animated_player: RiggedCharacter = explorer.get_node_or_null("RiggedHumanoid")
+		if animated_player != null:
+			animated_player.play_activity("working",1.45)
 	if soundtrack != null:
 		soundtrack.cue("decline" if _action_failed(message) else "confirm")
 	if outcome_line != null:
@@ -1193,8 +1215,13 @@ func _apply_quality_preset() -> void:
 func _save_visual_preferences() -> void:
 	if life == null:
 		return
-	life.s["visual_preferences"] = {"profile":graphics_profile,
-		"reduced_motion":reduced_motion}
+	var stored: Dictionary = life.s.get("visual_preferences",{}).duplicate(true)
+	stored["profile"] = graphics_profile
+	stored["reduced_motion"] = reduced_motion
+	var skinned: RiggedCharacter = explorer.get_node_or_null("RiggedHumanoid") if explorer != null else null
+	if skinned != null and skinned.costume != null:
+		stored["avatar_style"] = skinned.costume.selected
+	life.s["visual_preferences"] = stored
 	life.save_game()
 
 func _cycle_graphics_profile() -> void:
@@ -1264,7 +1291,8 @@ func _toggle_options_panel() -> void:
 	_update_options_visibility()
 
 func _update_options_visibility() -> void:
-	for ui in [sound_button,graphics_button,metrics_button,motion_button,metrics_line]:
+	for ui in [sound_button,graphics_button,metrics_button,motion_button,
+			wardrobe_button,metrics_line]:
 		if ui != null:
 			ui.visible = settings_open
 	_update_options_caption()
@@ -1310,3 +1338,40 @@ func stage10_diagnostics() -> Dictionary:
 		"original_market_neighborhood":kit != null and interior_count() == 3,
 		"player_collision_preserved":_has_player_collision(),
 		"quality_profile":graphics_profile}
+
+func _cycle_avatar_style() -> void:
+	if explorer == null or life == null:
+		return
+	var rig: RiggedCharacter = explorer.get_node_or_null("RiggedHumanoid")
+	if rig == null or not rig.ready_to_play:
+		if outcome_line != null:
+			outcome_line.text = "The current character has no compatible skinned wardrobe."
+		return
+	var chosen: String = rig.next_outfit()
+	_save_visual_preferences()
+	_update_wardrobe_caption()
+	if outcome_line != null:
+		outcome_line.text = "Outfit accents: %s. Cosmetic only; no expense or status bonus." % chosen
+
+func _update_wardrobe_caption() -> void:
+	if wardrobe_button == null:
+		return
+	var rig: RiggedCharacter = explorer.get_node_or_null("RiggedHumanoid") if explorer != null else null
+	var label_value: String = rig.costume.selected if rig != null and rig.costume != null else "Unavailable"
+	wardrobe_button.text = "Outfit accents: %s" % label_value
+
+func stage12_diagnostics() -> Dictionary:
+	var rig: RiggedCharacter = explorer.get_node_or_null("RiggedHumanoid") if explorer != null else null
+	var animated_npcs := 0
+	if market_people != null:
+		for actor in market_people.actors:
+			var npc_root: Node3D = actor.get("node")
+			if npc_root != null:
+				var native: RiggedCharacter = npc_root.get_node_or_null("RiggedHumanoid")
+				if native != null and native.ready_to_play:
+					animated_npcs += 1
+	return {"player":rig.animation_info() if rig != null else {},
+		"wardrobe_button":wardrobe_button != null,
+		"player_style_saved":str(life.s.get("visual_preferences",{}).get("avatar_style","Everyday")) if life != null else "",
+		"animated_npc_pilots":animated_npcs,
+		"real_animation_imported":rig != null and rig.ready_to_play}
