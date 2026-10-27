@@ -1,3 +1,12 @@
+# 3D Stage 9 — Material Variation, Camera Clarity and Living Economy Signs (October 27, 2026)
+
+- Procedurally generated four true mipmapped image textures for exterior painted plaster, roofing, asphalt and paved roads; reused materials across surfaces with low graphics preset restoring old lightweight materials.
+- Camera-to-avatar wall/roof occlusion ray and render-only fading; physical architecture collision remains intact.
+- Physical Old Market trade board reflects real week, credit terms, price index and sales, updating after interactions and NPC-to-NPC economic changes.
+- Native Godot end-to-end gate checks texturing, inventory money/time debits, weekly credit changes, graphics switches, wall transparency restoration and saved economic outcomes.
+- Separate virtual display review captures real textured Old Market/noticeboard screenshot; real PC frame budgets and aesthetic approval still unverified.
+- **Not production graphics:** no imported premium model/textures or real-device playtest yet.
+
 # 3D Stage 8 — Articulated Character Art, Device Settings and Verifiable Licensing (October 26, 2026)
 
 - Replaced visible player/NPC block proxies with original adult low-poly 3D designs: articulated shoulders/hips/head, coat, shoes, clothing variation, facial details, hair and stable character appearance. Kept hidden legacy meshes for existing code regressions.

@@ -84,3 +84,9 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/device_metrics.gd`: local optional profiling code saving real-device reports to Godot `user://`; no online tracking or external model assets.
 - `data/art_manifest.json`: machine-readable list of actual authored source art/audio and its origin/approval status. All rows clearly mark `final_art_approved=false`. The empty `outside_assets` list is intentional; do not infer that we purchased/downloaded studio-quality art.
 - Third-party final artwork, commissioned likenesses, location-specific cultural references, royalty-free art and licenses have NOT been imported, purchased or independently cleared in this implementation.
+
+## 3D Stage 9 — Image-based original material sources (October 27, 2026)
+- `godot/scripts/market_surface_pass.gd`: generates all four 48×48 image maps procedurally from mathematical pixel functions in local Godot runtime and attaches them to native 3D meshes. No downloaded material/texture files, external image references or model packs. All production art unapproved.
+- `godot/scripts/market_bulletin.gd`: original boxes and labels displaying live LifeState marketplace values. No real business marks reproduced.
+- `godot/scripts/market_camera_visibility.gd`: procedural occlusion effects, no new assets.
+- See machine-readable `data/art_manifest.json` for rights and non-final approval status. Professional materials/character packs, authentic contextual references and external licensing remain an explicit future gate.

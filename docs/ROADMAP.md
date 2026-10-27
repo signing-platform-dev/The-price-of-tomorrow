@@ -126,3 +126,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 **3D Stage 9 (next):** first production-approved market slice: incorporate rights-cleared higher-quality assets/rig animation, evaluate real-PC screenshot and performance feedback, reduce camera/interaction friction and run longer finite-life playtest acceptance.
 
 **3D Stages 6–8:** professional licensed art, animation, audio, city expansion, optimization and full PC beta / release checks. Original narrative/lifetime/legacy acceptance remains required. This is a revised presentation track, not a cancellation of the game's principles.
+
+**3D Stage 9 (implemented, test gate pending):** original reusable image-backed plaster/road/roof/paving materials for Old Market; visibility-aware camera wall fade without collision changes; in-world credit and trading noticeboard linked to canonical economic consequences; Godot screenshot and native acceptance. Source `docs/3D_STAGE_9_HANDOFF.md`. This is **not** final-art or Big Ambitions quality parity.
+
+**3D Stage 10 (next):** rights-cleared professionally modeled neighborhood set, mature skinned character animation, cohesive material/lighting style and independent physical-device performance/aesthetic acceptance.
