@@ -76,18 +76,22 @@ func _verify() -> void:
 		_fail("Actual paid ticket/claim vanished through real finite-life save/load.")
 		return
 	var past_trust: int = int(life.s["stats"].get("trust",0))
-	life.s["stats"]["money"] = 5000
-	life.end_week()
+	# Isolate the source-driven delayed objection from unrelated stochastic
+	# NPC, household, interest or city effects of a full end_week draw.
+	life.s["week"] = 2
+	var first_letter: String = MarketCustomerReceipts.advance_week(life)
 	var once: Dictionary = MarketCustomerReceipts.snapshot(life)
-	if str(once.get("oldest_unresolved",{}).get("status","")) != "open" or \
+	if not first_letter.is_empty() or \
+			str(once.get("oldest_unresolved",{}).get("status","")) != "open" or \
 			int(life.s["stats"].get("trust",0)) != past_trust:
 		_fail("A buyer was wrongfully penalized before two weeks passed.")
 		return
-	life.s["stats"]["money"] = 5000
-	life.end_week()
+	life.s["week"] = 3
+	var second_letter: String = MarketCustomerReceipts.advance_week(life)
 	var overdue: Dictionary = MarketCustomerReceipts.snapshot(life)
 	var after_trust: int = int(life.s["stats"].get("trust",0))
-	if str(overdue.get("oldest_unresolved",{}).get("status","")) != "overdue" or \
+	if not second_letter.contains("ticket #1") or \
+			str(overdue.get("oldest_unresolved",{}).get("status","")) != "overdue" or \
 			not bool(overdue.get("oldest_unresolved",{}).get("warned",false)) or \
 			after_trust != past_trust-1:
 		_fail("An actual unresolved buyer's delayed social objection was lost or duplicated.")
