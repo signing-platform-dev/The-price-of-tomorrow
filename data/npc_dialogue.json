@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "source": "Original fictional character dialogue grounded in existing simulation: no AI-generated voice, audio, or fabricated dynamic facts",
+  "characters": {
+    "ama": {
+      "name": "Ama Belaro",
+      "opening": "A city cannot check a claim merely because it is widely repeated.",
+      "guarded": "Her notebook stays open but she has not promised a headline.",
+      "trusted": "If there are documents, bring them. I will check them, not inherit your conclusion.",
+      "listen_receptive": "She weighs the account against the missing record.",
+      "listen_guarded": "The public has enough certainty without evidence.",
+      "request_granted": "I can introduce you to a second source; don't call that confirmation.",
+      "request_refused": "I won't lend a byline to a stranger's urgency.",
+      "challenge_documented": "A credible record would change this conversation.",
+      "challenge_failed": "Accusation is easy; getting the names right is harder."
+    },
+    "daniel": {
+      "name": "Daniel Orsu",
+      "opening": "Every appointment is a queue. Someone is always waiting behind the door.",
+      "guarded": "He is careful about which people see you talking.",
+      "trusted": "Procedures protect more than the minister who signs them.",
+      "listen_receptive": "He speaks of deadlines without saying who set them.",
+      "listen_guarded": "The committee remembers those who arrive with documents.",
+      "request_granted": "I can arrange one introduction, not an endorsement.",
+      "request_refused": "No one has the authority to make that promise today.",
+      "challenge_documented": "Your evidence would need to survive a hearing.",
+      "challenge_failed": "You are asking me to defend a decision I did not make."
+    },
+    "nia": {
+      "name": "Nia Kebre",
+      "opening": "A delayed shipment means wages are due before the client pays.",
+      "guarded": "She studies your hands before deciding how much to explain.",
+      "trusted": "Credit is a price; people talk about it as if it were character.",
+      "listen_receptive": "She names the subcontractors who carry the risk.",
+      "listen_guarded": "Margins do not tell you who absorbs a late payment.",
+      "request_granted": "I know someone who handles those accounts. Do not waste their time.",
+      "request_refused": "A connection is not an invoice I can sign for you.",
+      "challenge_documented": "A paper trail would make me stop and listen.",
+      "challenge_failed": "You have no idea which workers stand to lose a week."
+    },
+    "samuel": {
+      "name": "Samuel Dera",
+      "opening": "Students arrive tired, and the timetable never accounts for that.",
+      "guarded": "He watches the corridor in case a student needs him.",
+      "trusted": "A qualification can open a door that no acquaintance could.",
+      "listen_receptive": "He asks whether the evening classes were actually affordable.",
+      "listen_guarded": "An empty classroom is a kind of public accounting.",
+      "request_granted": "You can speak to the registrar, but there is a queue.",
+      "request_refused": "I will not promise a place that belongs to another student.",
+      "challenge_documented": "Show me where the course funds went.",
+      "challenge_failed": "A school cannot live on outrage alone."
+    },
+    "mira": {
+      "name": "Mira Tesso",
+      "opening": "The clinic asked for money before anyone asked how the family was managing.",
+      "guarded": "She does not want private trouble made into a public performance.",
+      "trusted": "A favor can help today and make tomorrow more difficult.",
+      "listen_receptive": "She tells you who has already contributed.",
+      "listen_guarded": "People remember who visited when there was nothing to gain.",
+      "request_granted": "I can ask a neighbor to speak with you.",
+      "request_refused": "I don't want to spend another person's goodwill.",
+      "challenge_documented": "I have kept the receipts.",
+      "challenge_failed": "Do not make my family into your example."
+    },
+    "elias": {
+      "name": "Elias Kandri",
+      "opening": "An audit cannot restore the years someone spent waiting.",
+      "guarded": "He keeps the file shut until you explain why you need it.",
+      "trusted": "The numbers matter most when everyone wants a story instead.",
+      "listen_receptive": "He describes a discrepancy without naming a culprit.",
+      "listen_guarded": "A signature has a date; a rumor does not.",
+      "request_granted": "I can point you to a public register.",
+      "request_refused": "I cannot release a sealed document.",
+      "challenge_documented": "Then put the record beside the claim.",
+      "challenge_failed": "Suspicion is not an audit finding."
+    },
+    "bako": {
+      "name": "Bako Mori",
+      "opening": "Drivers can accept a longer route or lose a whole day's pay.",
+      "guarded": "He is counting who has arrived for the next meeting.",
+      "trusted": "Everyone wants safer roads; nobody agrees who should pay.",
+      "listen_receptive": "He explains why two drivers refused the proposed route.",
+      "listen_guarded": "No committee can drive a bus for these families.",
+      "request_granted": "I can introduce you to the drivers' delegate.",
+      "request_refused": "They have heard enough speeches from outsiders.",
+      "challenge_documented": "The route map would make this worth debating.",
+      "challenge_failed": "You cannot call a family's lost income an abstraction."
+    },
+    "zara": {
+      "name": "Zara Oden",
+      "opening": "A clinic can run out of supplies without anyone being dishonest.",
+      "guarded": "She speaks quietly because the next patient is within earshot.",
+      "trusted": "I cannot treat a balance sheet in place of a person.",
+      "listen_receptive": "She describes the wait without giving away patient details.",
+      "listen_guarded": "The staff need more than promises of reform.",
+      "request_granted": "I can direct you to the public clinic notice.",
+      "request_refused": "Medical confidences are not introductions.",
+      "challenge_documented": "A documented supply failure deserves a response.",
+      "challenge_failed": "Don't ask me to name a patient."
+    },
+    "tarek": {
+      "name": "Tarek Nasso",
+      "opening": "Borrowers arrive when no one else will extend the deadline.",
+      "guarded": "He keeps the ledger turned away from the street.",
+      "trusted": "Credit does not become kinder because its price is hidden.",
+      "listen_receptive": "He speaks of one trader who repaid early.",
+      "listen_guarded": "A lender counts risks; traders count the shops that survive.",
+      "request_granted": "There may be someone willing to hear your proposal.",
+      "request_refused": "That account is already spoken for.",
+      "challenge_documented": "A signed record would change the terms of this dispute.",
+      "challenge_failed": "You cannot change a rate by calling it unjust."
+    }
+  }
+}
