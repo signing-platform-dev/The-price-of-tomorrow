@@ -238,6 +238,14 @@ func _verify() -> void:
 		_fail("Rejecting a price change consumed the player's time or cash.")
 		return
 	panel.call("_choose","price_premium")
+	world.explorer.position = Vector3(0,0.20,4.0)
+	panel.confirm_button.pressed.emit()
+	if panel.visible or before_price != JSON.stringify(world.life.s):
+		_fail("Physical price policy was changed after the player walked away from its kiosk.")
+		return
+	_stall_desk(world)
+	world.call("_open_stall_desk")
+	panel.call("_choose","price_premium")
 	var cash_now: int = int(world.life.s["stats"]["money"])
 	var focus_now: int = int(world.life.s["focus"])
 	var rng_now: int = int(world.life.s["seed"])
@@ -284,12 +292,40 @@ func _verify() -> void:
 		_fail("New-week price change failed to persist on the physical 3D notice.")
 		return
 	panel.close_button.pressed.emit()
+	# Pay the EXISTING real source shop for inventory; no fixture stock
+	# magically appears in the publicly navigable 3D market.
+	var paid_basic_before: int = int(world.life.s["street"]["inventory"]["basic"])
+	var cash_before_purchase: int = int(world.life.s["stats"]["money"])
+	var purchase: String = world.life.street_action("buy_basic")
+	world.market_stock_display.sync_state(world.life)
+	var paid_basic_after: int = int(world.life.s["street"]["inventory"]["basic"])
+	if not purchase.contains("Eight goods bundles bought") or \
+			paid_basic_after != paid_basic_before+8 or \
+			int(world.life.s["stats"]["money"]) >= cash_before_purchase or \
+			int(world.stage23_diagnostics().get("owned_basic",-1)) != paid_basic_after:
+		_fail("Paid shop inventory did not enter the actual 3D stock display.")
+		return
+	var owned_before_sale: int = paid_basic_after+int(world.life.s["street"]["inventory"]["quality"])
+	var sold_before: int = int(world.life.s["street"]["units_sold"])
+	var income_before: int = int(world.life.s["stats"]["money"])
+	var sale_result: String = world.life.stall_action("sell_stall")
+	world.market_stock_display.sync_state(world.life)
+	var sold_now: int = int(world.life.s["street"]["units_sold"])-sold_before
+	var owned_after_sale: int = int(world.life.s["street"]["inventory"]["basic"])+int(world.life.s["street"]["inventory"]["quality"])
+	if not sale_result.contains("VALUE prices") or sold_now < 1 or \
+			owned_before_sale-owned_after_sale != sold_now or \
+			int(world.life.s["stats"]["money"]) <= income_before or \
+			int(world.stage23_diagnostics().get("owned_basic",-1)) != int(world.life.s["street"]["inventory"]["basic"]):
+		_fail("Real priced sale failed to conserve paid stock, cash receipts or 3D parcels.")
+		return
 	# Closing a tenancy leaves owned stock intact but disables all price
 	# incentives; there is no ongoing stall-based receipt bonus.
+	var owned_before_close: String = JSON.stringify(world.life.s["street"]["inventory"])
 	world.life.stall_action("close")
 	if StallEconomy.pricing_mode(world.life) != "standard" or \
-			bool(StallEconomy.record(world.life).get("active",true)):
-		_fail("Closing the stall left an unlicensed premium pricing advantage.")
+			bool(StallEconomy.record(world.life).get("active",true)) or \
+			JSON.stringify(world.life.s["street"]["inventory"]) != owned_before_close:
+		_fail("Closing the stall left an unlicensed price advantage or erased paid stock.")
 		return
 	world.free()
 	print("STAGE29 PASS: posted pricing needs physical lease and finite time.")
