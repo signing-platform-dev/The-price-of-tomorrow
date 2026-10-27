@@ -110,6 +110,34 @@ func _verify() -> void:
 			int(out_of_band.s["stats"]["money"]) != unchanged_cash:
 		_fail("Source-only stock count fabricated acquisition cost, cash or hidden goods.")
 		return
+	# A reconciliation can also reveal actual missing merchandise from a
+	# VERIFIED paid batch. Its cost must remain on an UNEXPLAINED adjustment
+	# record rather than disappearing, becoming revenue, or being mislabeled
+	# as the game's scheduled spoilage.
+	var missing_paid := LifeState.new()
+	missing_paid.s = life.s.duplicate(true)
+	missing_paid.s["week"] = int(missing_paid.s["week"])+1
+	missing_paid.s["focus"] = 5
+	var prior_quality: int = int(missing_paid.s["street"]["inventory"]["quality"])
+	missing_paid.s["street"]["inventory"]["quality"] = prior_quality-2
+	var observed_money: int = int(missing_paid.s["stats"]["money"])
+	var prior_costs: Dictionary = MarketStockCost.snapshot(missing_paid)
+	if int(prior_costs.get("unreconciled_quantity",0)) != 2:
+		_fail("A known-cost missing physical batch was not detected before stocktake.")
+		return
+	var recorded_account: Dictionary = MarketStockCost.record(missing_paid)
+	var old_cogs: int = int(recorded_account.get("lifetime_known_cogs",0))
+	var old_spoil: int = int(recorded_account.get("lifetime_waste_cost",0))
+	var audit_done: String = missing_paid.stall_action("stocktake")
+	var adjusted_cost: Dictionary = MarketStockCost.snapshot(missing_paid)
+	if not audit_done.contains("completed") or \
+			int(adjusted_cost.get("unexplained_adjustment_units",-1)) != 2 or \
+			int(adjusted_cost.get("unexplained_adjustment_cost",0)) <= 0 or \
+			int(MarketStockCost.record(missing_paid).get("lifetime_known_cogs",-1)) != old_cogs or \
+			int(MarketStockCost.record(missing_paid).get("lifetime_waste_cost",-1)) != old_spoil or \
+			int(missing_paid.s["stats"]["money"]) != observed_money:
+		_fail("Missing paid stock was silently forgiven or falsely booked as a real sale/spoilage.")
+		return
 	# Older lives with stock but no purchase records must have an UNKNOWN
 	# gross contribution even when sale receipts were actually paid.
 	var old_life := LifeState.new()
