@@ -1,3 +1,11 @@
+# 3D Stage 13 — Separate Animated Clothing Rendering (October 27, 2026)
+
+- Added true separate upper/lower clothing MeshInstance3D layers sharing the imported Quaternius CC0 humanoid's actual Mesh/Skin/Skeleton3D with distinct original Godot shader masks and color parameters. No manual re-creation of licensed mesh data or expensive per-NPC CPU retopology.
+- Preserved skin-toned underlying face/hands/body, independently shaded top and trousers, and all four persistent role-inspired outfits. Each independently animated NPC uses its own material state while sharing immutable source geometry.
+- Native Godot verification checks binding to Skeleton3D, real imported vertex weights, two separate materials, actual Walk/Run/Working clips, save/reload, NPC wardrobe independence and cash/time/door compatibility.
+- Added two genuine Godot Mesa-rendered appearance screenshots: garment standing and garment while imported walk animation plays.
+- **Visual-quality boundaries:** Clothing bands are shader-driven on existing human source topology, not professionally modeled/skinned suits or shirts. Cut lines, body proportions, realistic hair/faces, cultural art review and physical-PC FPS/accessibility testing remain unresolved.
+
 # Stage 12 — Bone Costume Accents and Imported Activity Animation (October 27, 2026)
 
 - Added original bone-following costume accents, four identity-stable role palettes, in-world Outfit accents selector and saved avatar_style setting.

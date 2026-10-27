@@ -21,6 +21,7 @@ var selected_tint := Color.WHITE
 var accent := Color.WHITE
 var original_skin: Skeleton3D
 var source_skin_meshes: Array[MeshInstance3D] = []
+var true_garments: SkinnedOutfitLayers
 var attachments: Array[BoneAttachment3D] = []
 var built := false
 var profile_changes := 0
@@ -41,6 +42,13 @@ func setup(source: Node3D, id: String, role: String = "resident",
 		return false
 	_make_attachment("Head", "CrownAccessory")
 	_make_attachment("Spine2", "CostumeDetail")
+	# Actual second, separately skinned mesh surfaces follow the imported
+	# Quaternius source mesh's exact 4/8 bone influences. These are not
+	# third-party professional clothing packs.
+	true_garments = SkinnedOutfitLayers.new()
+	true_garments.name = "SourceFittedGarmentShells"
+	add_child(true_garments)
+	true_garments.build(source_skin_meshes)
 	built = true
 	set_style(selected)
 	return true
@@ -104,10 +112,15 @@ func set_style(style: String) -> bool:
 	var style_index: int = STYLES.find(style)
 	selected_tint = COATS[(color_index+style_index) % COATS.size()]
 	accent = ACCENTS[(color_index+style_index*2) % ACCENTS.size()]
-	# This is a source-mesh-wide costume tint and linked accessory, NOT
-	# a textured shirt on a separately skinned clothing layer.
+	# Stage 13: original body mesh stays a skin-toned underlayer. The
+	# source-weighted real garment shells receive separate jacket/trouser
+	# palette materials; both deform with the same Skeleton3D clips.
+	var skin_color: Color = CharacterArt.SKIN_TONES[
+		posmod(identity.hash(),CharacterArt.SKIN_TONES.size())]
 	for mesh in source_skin_meshes:
-		mesh.material_override = _mat(selected_tint.lightened(0.25))
+		mesh.material_override = _mat(skin_color)
+	if true_garments != null:
+		true_garments.colorize(selected_tint,selected_tint.darkened(0.30))
 	for attach in attachments:
 		if attach.get_child_count() == 0:
 			continue
@@ -133,4 +146,5 @@ func info() -> Dictionary:
 		"source_skinned_meshes":source_skin_meshes.size(),
 		"uses_real_bones":original_skin != null,"profile_changes":profile_changes,
 		"fully_tailored_clothes":false,
+		"separate_weighted_clothing":true_garments.diagnostics() if true_garments != null else {},
 		"license":"original accessory geometry layered over CC0 Quaternius rig"}

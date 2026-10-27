@@ -117,6 +117,34 @@ func _render_review() -> void:
 		_fail("Stage 12 wardrobe and source Work animation were not rendered.")
 		return
 	original_rig.advance_activity(5.0)
+	# The two new garment meshes MUST be actual weighted, separately
+	# skinned surfaces on the imported humanoid, not image-generation art.
+	if original_rig.costume == null or original_rig.costume.true_garments == null or 			not original_rig.costume.true_garments.garments_ready:
+		_fail("Stage 13 fitted skinned jacket/trouser meshes are missing.")
+		return
+	original_rig.change_outfit("Trade")
+	await _stable_frame()
+	if not await _capture("stage13_source_skinned_jacket_and_trousers"):
+		_fail("Stage 13 actual weighted garment art was not rendered.")
+		return
+	original_rig.locomotion(true,false)
+	await _stable_frame()
+	if not await _capture("stage13_skinned_garments_in_walk"):
+		_fail("Stage 13 real skinned clothing while walking was not rendered.")
+		return
+	# Verify the change is real rendered pixels, not merely a successful
+	# state variable update. Compare the actor's screen-space bounding zone.
+	var palette_change: int = _changed_character_pixels(
+		"stage12_office_accent_idle","stage13_source_skinned_jacket_and_trousers")
+	var walking_change: int = _changed_character_pixels(
+		"stage13_source_skinned_jacket_and_trousers","stage13_skinned_garments_in_walk")
+	if palette_change < 1200 or walking_change < 275:
+		_fail("New skinned costume/Walk failed visible pixel regression: %d vs %d" %
+			[palette_change,walking_change])
+		return
+	print("STAGE13 PIXEL PASS: %d outfit-change pixels / %d walk-change pixels" %
+		[palette_change,walking_change])
+	original_rig.locomotion(false,false)
 	world.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	world.camera.position = Vector3(0,15,25)
 	world.camera.rotation_degrees = Vector3(-31,0,0)
@@ -143,6 +171,7 @@ func _render_review() -> void:
 		"licensed_art":world.stage10_diagnostics(),
 		"skinned_character":(world.explorer.get_node_or_null("RiggedHumanoid") as RiggedCharacter).animation_info(),
 		"wardrobe_and_activity":world.stage12_diagnostics(),
+		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -152,6 +181,24 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE12 RENDERED REVIEW PASS: nine actual images and a runner-labelled metrics.json")
+	print("STAGE13 RENDERED REVIEW PASS: eleven actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
+
+func _changed_character_pixels(left_name: String, right_name: String) -> int:
+	var left: Image = Image.new()
+	var right: Image = Image.new()
+	var directory: String = ProjectSettings.globalize_path(OUTPUT + "/")
+	if left.load(directory+left_name+".png") != OK or 			right.load(directory+right_name+".png") != OK:
+		return -1
+	if left.get_size() != right.get_size():
+		return -1
+	var changed := 0
+	for y in range(int(left.get_height()*0.32),int(left.get_height()*0.85),2):
+		for x in range(int(left.get_width()*0.38),int(left.get_width()*0.63),2):
+			var a: Color = left.get_pixel(x,y)
+			var b: Color = right.get_pixel(x,y)
+			var magnitude := absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)
+			if magnitude > 0.08:
+				changed += 1
+	return changed
