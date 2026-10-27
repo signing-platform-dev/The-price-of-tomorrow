@@ -1,0 +1,3 @@
+# Controlled native Godot validation — fresh branch
+
+This marker is not gameplay. It makes a **single** PR-opened workflow run eligible with a hard **eight-minute maximum**, against the latest Stage 38 code. The run checks JS regression, Godot 4.7.2 parser errors, Stage 38 housing, Stage 37 cash accounting, and Stage 35 customer remedies. **Do not merge this temporary PR.** Remove the temporary workflow from main and Stage 38 after recording the real result.
