@@ -111,12 +111,20 @@ func _verify() -> void:
 		_fail("Future supplier obligations were incorrectly counted as paid cash, or mutated the life.")
 		return
 	contract_life.s["finance"]["ledger"].push_front({"week":int(state.s["week"]),
+		"text":"Forward supplier extension fee","amount":-15})
+	var extended_books: Dictionary = StallEconomy.market_books(contract_life)
+	if int(extended_books["totals"]["supplier"]) != -77 or \
+			int(extended_books["unpaid_supplier_balance"]) != 186 or \
+			int(extended_books["market_cash_movement"]) != cash_flow-77:
+		_fail("Actual paid supplier amendment was omitted or confused with the future balance.")
+		return
+	contract_life.s["finance"]["ledger"].push_front({"week":int(state.s["week"]),
 		"text":"Forward quality stock balance","amount":-186})
 	contract_life.s["street"]["supplier_commitment"]["pending"] = {}
 	var delivered_books: Dictionary = StallEconomy.market_books(contract_life)
-	if int(delivered_books["totals"]["supplier"]) != -248 or \
+	if int(delivered_books["totals"]["supplier"]) != -263 or \
 			bool(delivered_books["supplier_contract_pending"]) or \
-			int(delivered_books["market_cash_movement"]) != cash_flow-248:
+			int(delivered_books["market_cash_movement"]) != cash_flow-263:
 		_fail("Final supplier balance not reconciled to actual paid ledger entries.")
 		return
 	panel.free()
