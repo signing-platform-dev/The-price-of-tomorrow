@@ -1,0 +1,21 @@
+# Stage 24 — Deliberate market-trade decisions and truthful receipts
+
+**Actual playable 3D improvement:** At the physical Old Market vendor and the traders' cooperative clerk, an actual dialogue button now opens a full-screen, keyboard/controller focusable **financial decision** before any stock purchase, stochastic sale or cooperative joining executes. Players can refuse without advancing RNG, cash, focus, inventory, week, or relationships, or consent to one original authoritative `LifeState.street_action`. The post-commit screen shows **actual** changes in cash, owned basic/quality bundles and the finite time budget—not a speculative income estimate.
+
+## Economic choices
+
+- **Purchase:** Quotes exactly eight units, exact currently indexed NC purchase price (including existing **active** cooperative 12% discount with canonical rounding), one unit of time, current cash, inventory and post-purchase cash *before other costs*. No assertion of sales or future profit.
+- **Selling:** Reminds players that the existing economic system's market conditions and RNG determine sales. Demand can span 1–6 requested goods (bounded by stock, phase and other rules). The preview never samples RNG, sets up a guaranteed payout, or claims revenue before a buyer exists. Only confirmation makes the original `sell` action draw demand and receipt variability.
+- **Cooperative membership:** Exact indexed fee, 2 time units, and real current `cooperative_until` week. It does not create gifts, employment, customers or a moral score; actual subsequent supplier purchases use the unchanged canonical discount.
+- All economic interaction still requires walking to a **real on-duty, location-correct merchant or cooperative clerk** in an actual interior or exterior. No remote click, hidden sale, skipped time or automatic conversation. Nontrade dialogues work as before.
+- Quote fingerprint includes canonical week, district, active story event, player life, money, focus, inventory, index, economic phase, local credit terms and cooperative agreement. Confirm checks those **afresh** before committing. A changed economy or moved person invalidates the quote and asks the player to review again; no stale-index billing.
+- One successful consent invokes existing `_choose_actor_action` and `perform_world_action` once, preserving all prior snapshots, life threads, animations, sound, source state saving, market bulletin and physical Stage 23 stock display. Double-clicks and obsolete receipt confirmations do not replay trades.
+- World clicking, WASD movement, ongoing NPC simulation, shift changes, week passage and room transitions cannot run behind a pending trade modal. Escape or Not yet dismisses without penalty. The original Week 19 settlement confirmation is separate and still mandatory.
+
+## Real acceptance
+
+`tests/native_stage24_counter_quote.gd` boots the real Old Market 3D scene and physically visits each authorized counter: initial NC180 quote, immutable cancel and real source RNG, inflation mutation forcing a stale quote rejection, fresh NC207 purchase (one time and eight goods), actual cash/stock receipts and double-submit safety; a variable-income sale with no pre-consent simulation; contact-specific role rejection; indoor cooperative membership and corresponding post-join 12% supplier discount, navigating out of a room while a quote is pending, and Week 19 modal priority. All historical Stage 1–23 regression suites still run.
+
+Godot Mesa/Xvfb renders authentic `stage24_real_trade_terms_before_consent.png` and `stage24_committed_paid_goods_receipt.png` at one same 3D market counter, with a changed-pixel gate after the original canonical economic action. This is real software-rendered engine output, not generated concept art or target hardware certification. Native CI and the unsigned closed-playtest Linux/Windows export workflow both gate on Stage 24 tests.
+
+**Open production gates:** 30–60-minute human playtest, full target hardware controls/accessibility and actual signed desktop QA, deeper economic scope, unique professional African cultural environment/prop design and character expression. A green software runner is not physical user acceptance or V1 completion.
