@@ -101,6 +101,20 @@ func _verify() -> void:
 			JSON.stringify(broke.s) != broke_snapshot:
 		_fail("Buyer reimbursement extracted funds that do not exist.")
 		return
+	# Damaged consumer records are claims requiring review, not
+	# authorizations to create a free refund, object or trust penalty.
+	var damaged := LifeState.new()
+	damaged.s = original.s.duplicate(true)
+	var damaged_register: Dictionary = MarketCustomerReceipts.record(damaged)
+	var malformed_claim: Dictionary = damaged_register["claims"][0]
+	malformed_claim["paid_for_unit"] = 0
+	var damaged_before: String = JSON.stringify(damaged.s)
+	for response in MarketCustomerReceipts.REMEDY_ACTIONS:
+		if bool(MarketCustomerReceipts.quote(damaged,response).get("allowed",true)) or \
+				MarketCustomerReceipts.execute(damaged,response).contains("ticket #") or \
+				JSON.stringify(damaged.s) != damaged_before:
+			_fail("Damaged historic buyer record authorized money/stock transfers without a valid sale price.")
+			return
 	# Physical replacement must be one ACTUALLY OWNED parcel and write
 	# off its actual paid acquisition cost (separate from sales and spoilage).
 	var replace := LifeState.new()
