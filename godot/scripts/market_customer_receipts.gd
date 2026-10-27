@@ -247,7 +247,8 @@ static func availability(state: LifeState, action: String) -> String:
 		if int(state.s["stats"]["money"]) < int(claim.get("paid_for_unit",0)):
 			return "NC %d is required to return the documented paid item share." % int(claim.get("paid_for_unit",0))
 	elif action == "replace_customer":
-		var kind: String = str(claim.get("kind",""))
+		# 'kind' was validated and declared above; GDScript forbids a
+		# duplicate local declaration within the same function.
 		if not ["basic","quality"].has(kind):
 			return "The claimant's merchandise category cannot be verified."
 		if int(state.s["street"]["inventory"].get(kind,0)) < 1:
