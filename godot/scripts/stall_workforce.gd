@@ -282,7 +282,11 @@ static func charge_week(state: LifeState) -> String:
 			work["termination_reason"] = "Worker withdrew labour after repeated missed wages."
 			message += " They chose to leave the job. The player's wage debt did NOT disappear."
 			state._effects({"stress":2,"trust":-1})
-	if bool(work["active"]):
+	if bool(work["active"]) and int(work.get("arrears",0)) > 0:
+		# Withheld unpaid labour cannot also exhaust someone through
+		# fictional work. Actual wage claims remain untouched.
+		message += " They are withholding work: no customer help, stock care, or additional shift exhaustion."
+	elif bool(work["active"]):
 		var role: String = str(work.get("work_mode","counter"))
 		if role == "rest":
 			work["strain"] = maxi(0,int(work["strain"])-3)
