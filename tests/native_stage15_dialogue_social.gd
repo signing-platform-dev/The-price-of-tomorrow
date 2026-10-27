@@ -57,6 +57,9 @@ func _verify() -> void:
 	if world.dialogue == null or not world.dialogue.visible:
 		_fail("Real conversation window did not open.")
 		return
+	if world.outcome_line != null and world.outcome_line.visible:
+		_fail("The HUD feedback overlaps the open 3D conversation.")
+		return
 	var intro: String = world.npc_dialogue.character_line("nia")
 	if not intro.contains("shipment"):
 		_fail("The named contractor has no specific context-appropriate opening.")
@@ -79,6 +82,14 @@ func _verify() -> void:
 	if NPCReciprocity.availability(world.life.s,"nia") != "":
 		_fail("Player cannot reciprocate even while the real person is beside them.")
 		return
+	var offered_as_first_action := false
+	for child in world.dialogue_body.get_children():
+		if child is Button and str((child as Button).text).contains("Help with correspondence"):
+			offered_as_first_action = true
+			break
+	if not offered_as_first_action:
+		_fail("Affordable social follow-up is buried in the dialog instead of offered explicitly.")
+		return
 	var before_repay: int = int(world.life.s["focus"])
 	var relation_after_request: int = int(world.life.s["relations"]["nia"])
 	world.call("_choose_actor_action","reciprocate")
@@ -99,6 +110,9 @@ func _verify() -> void:
 		_fail("Actual NPC personal memory did not record the return of help.")
 		return
 	world.call("_close_actor_dialogue")
+	if world.outcome_line != null and not world.outcome_line.visible:
+		_fail("The normal outcome HUD was not restored after conversation ended.")
+		return
 	# An independent second favor: allowed by the canonical RNG, but the
 	# player keeps other obligations and does not buy the same social result.
 	world.life.s["relations"]["tarek"] = 8
