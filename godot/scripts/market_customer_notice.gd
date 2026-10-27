@@ -62,8 +62,16 @@ func sync_state(life: LifeState) -> void:
 		complaint_line = "OPEN CONCERN #%d · %s · %s" % [
 			int(concern.get("id",0)),str(concern.get("kind","")).to_upper(),
 			str(concern.get("status","open")).to_upper()]
-	details.text = "%s\n%s\n%d UNRESOLVED · NOT PROVEN FAULT\nSEE PHYSICAL STALL DESK" % [
-		sales_line,complaint_line,int(report.get("unresolved_claims",0))]
+	var last_remedy: Dictionary = report.get("last_remedy",{})
+	var remedy_line := "NO CUSTOMER REMEDY YET"
+	if not last_remedy.is_empty():
+		remedy_line = "CASE #%d · %s · NC %d REFUND · %d PAID ITEM" % [
+			int(last_remedy.get("ticket_id",0)),
+			str(last_remedy.get("action","")).replace("_customer","").to_upper(),
+			int(last_remedy.get("cash_paid",0)),
+			int(last_remedy.get("stock_given",0))]
+	details.text = "%s\n%s\n%d UNRESOLVED · NOT PROVEN FAULT\n%s" % [
+		sales_line,complaint_line,int(report.get("unresolved_claims",0)),remedy_line]
 	backing.albedo_color = Color("#705044") if int(report.get("unresolved_claims",0)) > 0 else Color("#3c4d50")
 	refreshes += 1
 
