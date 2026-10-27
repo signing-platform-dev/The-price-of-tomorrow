@@ -97,3 +97,9 @@ No downloaded third-party art assets are included in this stage.
 - **Files committed:** `godot/assets/kenney_city_suburban/building-type-h.obj`, `planter.obj`, `fence-1x3.obj`, `tree-small.obj`. Geometry/UV/normals retained. External material-library references dropped, runtime native Godot tint materials supplied; no texture binaries bundled.
 - **New runtime integration:** `godot/scripts/kenney_market_set.gd` loads actual CC0 Mesh resources with eight placed instances. Model geometry is the original artist's work, while the placement and integration script is original project work.
 - These are actual rights-cleared third-party architectural meshes, **not** final customized buildings, animated humans, or comprehensive mature African art direction. Every third-party row remains marked `final_art_approved=false` pending human visual review.
+
+## Stage 11 — Actual skinned CC0 Quaternius GLB (October 27, 2026)
+
+- `godot/assets/quaternius_humanoid/human.glb`: unmodified 698,560-byte original skinned/animated GLB attributed to original artist **Quaternius**, obtained from https://github.com/UMRAM-Bilkent/supine-human-model (assets/human.glb), exact Git blob de56d83cdcd5d741955fe6acd983a61e50e367c3, source repo LICENSE CC0 1.0 and README explicitly identifying Quaternius original source. Original 41 joints and eight source animation clips embedded.
+- `godot/scripts/rigged_character.gd`: original Godot integration and blend-state routing for the imported `Skeleton3D` and `AnimationPlayer`; not originally sculpted or mocapped by our team.
+- Only protagonist and named pilot NPCs visibly use source art; original `CharacterArt` remains as an actual visual fallback for cast variety. No final character art approval or costume realism claim. `data/art_manifest.json` contains exact license/provenance per file.
