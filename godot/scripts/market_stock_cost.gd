@@ -54,13 +54,24 @@ static func migrate(street: Dictionary) -> void:
 	var defaults: Dictionary = initial(inventory)
 	for key in defaults:
 		if not book.has(key):
-			book[key] = defaults[key]
+			# Some partially migrated saves already contain priced lots;
+			# do not count those as uncosted too.
+			if str(key).begins_with("unknown_"):
+				var kind: String = str(key).trim_prefix("unknown_")
+				var accounted := 0
+				for lot in book.get(kind,[]):
+					accounted += int(lot.get("qty",0))
+				book[key] = maxi(0,int(inventory.get(kind,0))-accounted)
+			else:
+				book[key] = defaults[key]
 	for key in ["unknown_basic","unknown_quality","next_lot",
 		"lifetime_known_cogs","lifetime_unknown_units_sold",
 		"lifetime_waste_cost","lifetime_unknown_units_wasted",
 		"lifetime_complete_sale_margin","complete_sale_count"]:
 		if not (book[key] is int or book[key] is float):
 			book[key] = 0 if key != "next_lot" else 1
+		else:
+			book[key] = maxi(1,int(book[key])) if key == "next_lot" else maxi(0,int(book[key]))
 	if not book["history"] is Array:
 		book["history"] = []
 	for key in ["last_sale","last_waste","disputed_prior"]:
