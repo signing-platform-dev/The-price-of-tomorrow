@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>The Price of Tomorrow | Private Stage 18 PC feedback</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#ebefe9;background:#111b1e;font-size:16px}
+*{box-sizing:border-box}body{margin:0;line-height:1.5}
+main{width:min(860px,calc(100% - 32px));margin:38px auto 80px}
+header{border-left:5px solid #d9ad62;padding:8px 24px;margin-bottom:24px}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.14;margin:8px 0}
+h2{font-size:1.25rem;margin:0 0 16px}p{color:#c7d2cf}
+section{background:#1a292b;border:1px solid #365052;border-radius:16px;margin:18px 0;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label{display:block;font-weight:600;font-size:.93rem}
+input,select,textarea,button{font:inherit}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;border-radius:8px;border:1px solid #78908e;padding:10px;margin-top:6px;color:#f6faf9;background:#101d20}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #f8ce82;outline-offset:3px}
+textarea{min-height:70px;resize:vertical}.hint{font-size:.87rem;color:#b9cbc7}
+.check{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-weight:500}
+.check input{margin-top:5px;flex:none;transform:scale(1.15)}
+button{border:1px solid #dcb16d;background:#dcb16d;color:#1c211c;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer}
+button.secondary{background:transparent;color:#f1d5a5}
+.issue{border:1px solid #617674;border-radius:10px;margin:12px 0;padding:16px}
+.issue h3{margin:0 0 12px;font-size:1rem}.actions{display:flex;gap:12px;flex-wrap:wrap}
+#message{min-height:25px;color:#f1ce94}
+@media(max-width:600px){.grid{grid-template-columns:1fr}section{padding:18px}}
+</style>
+</head>
+<body><main>
+<header><p>UNFINISHED GAME • CLOSED VOLUNTEER PLAYTEST</p>
+<h1>The Price of Tomorrow</h1>
+<p>Stage 18 — voluntary feedback from an actual Windows or Linux computer</p></header>
+<section aria-label="Privacy rules"><h2>Your observations remain yours</h2>
+<p>This is a self-contained, offline form. It makes a JSON file <strong>only when you press Export</strong>. There is no server, account, analytics, network transmission or automatic upload. Read the file before sharing it. Do not put names, emails, phone numbers, addresses, personal stories or save files into any fields.</p>
+<p class="hint">For actual device sessions only. Synthetic CI results, Godot headless tests and guesses are not human feedback. Windows builds are unsigned; never bypass security protections to run them.</p></section>
+<form id="report">
+<section><h2>1. Test session</h2>
+<div class="grid">
+<label>Computer platform <select name="platform" required><option value="">Choose…</option><option value="windows">Windows x86_64</option><option value="linux">Linux x86_64</option></select></label>
+<label>Operating system/version (optional)<input name="os" maxlength="80" placeholder="e.g. Windows 11"></label>
+<label>Graphics setting <select name="profile" required><option value="">Choose…</option><option>Low</option><option>Balanced</option><option>High</option></select></label>
+<label>Controls used <select name="input" required><option value="">Choose…</option><option value="keyboard_mouse">Keyboard and mouse</option><option value="gamepad">Gamepad</option><option value="mixed">Both</option><option value="other">Other</option></select></label>
+<label>Minutes actually played<input name="minutes" type="number" min="5" max="240" step="1" required placeholder="30"></label>
+<label>Optional CPU/GPU description<input name="hardware_optional" maxlength="150" placeholder="e.g. integrated GPU"></label>
+<label>Optional source commit from build manifest<input name="source_commit" maxlength="40" pattern="[0-9a-fA-F]{40}" placeholder="40-character commit SHA"></label>
+</div>
+<div class="grid">
+<label>Observed F7 p10 FPS (optional)<input name="p10" type="number" step="0.1" min="1" max="300"></label>
+<label>Observed F7 median FPS (optional)<input name="median" type="number" step="0.1" min="1" max="300"></label>
+</div>
+<p class="hint">Copy FPS from an actual F7 local report if you opted in; do not invent measurements.</p></section>
+<section><h2>2. Tasks you really performed</h2>
+<div id="tasks">
+<label class="check"><input type="checkbox" value="new_life">Started a new life</label>
+<label class="check"><input type="checkbox" value="navigate">Walked, orbited the camera and interacted</label>
+<label class="check"><input type="checkbox" value="two_npcs">Spoke to two distinct NPCs</label>
+<label class="check"><input type="checkbox" value="buy_sell">Bought and sold stock</label>
+<label class="check"><input type="checkbox" value="advance_week">Advanced a week and saw household costs</label>
+<label class="check"><input type="checkbox" value="work_or_study">Took work or education action</label>
+<label class="check"><input type="checkbox" value="civic">Attempted a civic action</label>
+<label class="check"><input type="checkbox" value="save_reload">Saved, closed and reopened</label>
+<label class="check"><input type="checkbox" value="graphics_accessibility">Tried graphics and accessibility controls</label>
+</div></section>
+<section><h2>3. Human judgment (optional)</h2>
+<p class="hint">1 = poor, 5 = excellent. Leave blank if you did not evaluate the dimension.</p>
+<div class="grid" id="ratings">
+<label>Discoverability<select data-rating="discoverability"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Money/time clarity<select data-rating="economy_clarity"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>NPC credibility<select data-rating="npc_credibility"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Consequences<select data-rating="consequence_clarity"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Camera, audio and UI comfort<select data-rating="comfort"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<label>Would you continue?<select data-rating="continue_playing"><option value="">Not evaluated</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+</div></section>
+<section><h2>4. Reproducible issues (optional)</h2>
+<p class="hint">Describe exact steps, what actually happened and what should happen. No personal details. Add at most 12 issues.</p>
+<div id="issues"></div>
+<button class="secondary" id="add" type="button">+ Add issue</button></section>
+<section><h2>5. Export your local report</h2>
+<label class="check"><input type="checkbox" name="attest" required> I personally played this build on a physical Windows or Linux computer. This is not simulated or inferred feedback.</label>
+<p class="hint">Exporting records a self-attestation, not independent verification. No commercial-release approval is implied.</p>
+<div class="actions"><button type="submit">Export JSON to my device</button><button type="reset" class="secondary" id="clear">Clear form</button></div>
+<p id="message" role="status" aria-live="polite"></p></section>
+</form></main>
+<script>
+"use strict";
+const form=document.getElementById("report"),issues=document.getElementById("issues"),msg=document.getElementById("message");
+document.getElementById("add").addEventListener("click",()=>{
+ if(issues.children.length>=12){msg.textContent="Maximum 12 issues per report.";return;}
+ const card=document.createElement("div");card.className="issue";
+ card.innerHTML='<h3>Issue</h3><div class="grid"><label>Severity<select data-field="severity" required><option>blocking</option><option>high</option><option selected>medium</option><option>low</option></select></label><label>Area<select data-field="area" required><option>startup</option><option>controls</option><option>camera</option><option>economy</option><option>npcs</option><option>civic</option><option>learning</option><option>saving</option><option>accessibility</option><option>performance</option><option selected>other</option></select></label></div><label>Steps to reproduce<textarea data-field="steps" maxlength="500" required></textarea></label><label>What happened<textarea data-field="observed" maxlength="500" required></textarea></label><label>Expected behavior<textarea data-field="expected" maxlength="500" required></textarea></label><button class="secondary" type="button">Remove this issue</button>';
+ card.querySelector("button").addEventListener("click",()=>card.remove());
+ issues.appendChild(card);card.querySelector("textarea").focus();
+});
+document.getElementById("clear").addEventListener("click",()=>{issues.replaceChildren();msg.textContent="Form cleared.";});
+form.addEventListener("submit",event=>{
+ event.preventDefault();msg.textContent="";
+ if(!form.reportValidity())return;
+ const value=name=>form.elements.namedItem(name).value;
+ const fps=name=>value(name)===""?null:Number(value(name));
+ const p10=fps("p10"),median=fps("median");
+ if(p10!==null&&median!==null&&p10>median){msg.textContent="Observed p10 FPS must not exceed median FPS.";return;}
+ const ratings={};document.querySelectorAll("[data-rating]").forEach(el=>ratings[el.dataset.rating]=el.value===""?null:Number(el.value));
+ const found=[...issues.children].map(card=>{
+   const field=name=>card.querySelector('[data-field="'+name+'"]').value.trim();
+   return {severity:field("severity"),area:field("area"),steps:field("steps"),observed:field("observed"),expected:field("expected")};
+ });
+ const textValues=[value("os"),value("hardware_optional"),...found.flatMap(x=>[x.steps,x.observed,x.expected])];
+ if(textValues.some(s=>/\b[^\s@]+@[^\s@]+\.[A-Za-z]{2,}\b|https?:\/\/\S+/i.test(s))){
+   msg.textContent="Remove email addresses and web links before exporting.";return;
+ }
+ const report={
+   schema:1,source:"stage18_offline_volunteer_form",
+   attestation:{ran_on_physical_pc:true,human_review:true},
+   source_commit:value("source_commit").trim(),
+   device:{platform:value("platform"),os:value("os").trim(),profile:value("profile"),
+     input:value("input"),minutes:Number(value("minutes")),hardware_optional:value("hardware_optional").trim()},
+   fps:{p10,median},ratings,
+   completed_tasks:[...document.querySelectorAll("#tasks input:checked")].map(el=>el.value),
+   issues:found
+ };
+ const blob=new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="tpt-stage18-feedback-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);
+ msg.textContent="JSON created locally. Inspect it before choosing whether to share.";
+});
+</script></body></html>
