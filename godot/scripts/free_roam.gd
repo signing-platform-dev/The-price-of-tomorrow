@@ -28,6 +28,7 @@ var kenney_models: KenneyMarketSet
 var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
 var market_stock_display: MarketStockDisplay
+var market_cost_board: MarketCostBoard
 var stall_sign: StallOccupancySign
 var stall_panel: StallLedgerPanel
 var visibility_controller: MarketCameraVisibility
@@ -122,6 +123,10 @@ func _ready() -> void:
 		add_child(stall_sign)
 		stall_sign.construct()
 		stall_sign.sync_state(life)
+		market_cost_board = MarketCostBoard.new()
+		add_child(market_cost_board)
+		market_cost_board.construct()
+		market_cost_board.sync_state(life)
 		supplier_contract_sign = SupplierContractSign.new()
 		add_child(supplier_contract_sign)
 		supplier_contract_sign.construct()
@@ -1306,6 +1311,8 @@ func _confirm_stall_action() -> void:
 		market_stock_display.sync_state(life)
 	if market_bulletin != null:
 		market_bulletin.sync_state(life)
+	if market_cost_board != null:
+		market_cost_board.sync_state(life)
 	if outcome_line != null:
 		outcome_line.text = outcome
 	_refresh_resource_line()
@@ -1319,6 +1326,20 @@ func stage25_diagnostics() -> Dictionary:
 		"panel_visible":stall_panel != null and stall_panel.visible,
 		"panel_mode":stall_panel.mode if stall_panel != null else ""}
 
+
+
+func stage31_diagnostics() -> Dictionary:
+	if life == null:
+		return {"installed":false}
+	var cost: Dictionary = MarketStockCost.snapshot(life)
+	var stall: Dictionary = StallEconomy.record(life)
+	return {"installed":market_cost_board != null,
+		"board":market_cost_board.diagnostics() if market_cost_board != null else {},
+		"stock_basis":cost,
+		"audit":stall.get("last_stocktake",{}).duplicate(true),
+		"audit_week":int(stall.get("last_stocktake_week",0)),
+		"audit_count":int(stall.get("stocktakes",0)),
+		"read_only":true}
 
 
 func stage29_diagnostics() -> Dictionary:
@@ -1640,6 +1661,8 @@ func _choose_actor_action(action: String) -> void:
 		market_stock_display.sync_state(life)
 	if stall_sign != null:
 		stall_sign.sync_state(life)
+	if market_cost_board != null:
+		market_cost_board.sync_state(life)
 	_refresh_resource_line()
 	if dialogue != null and dialogue.visible:
 		_render_actor_dialogue()
@@ -1799,6 +1822,8 @@ func _advance_week() -> void:
 		stall_sign.sync_state(life)
 	if supplier_contract_sign != null:
 		supplier_contract_sign.sync_state(life)
+	if market_cost_board != null:
+		market_cost_board.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
