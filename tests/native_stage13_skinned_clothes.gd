@@ -22,11 +22,11 @@ func _verify() -> void:
 		await physics_frame
 	var hero: CharacterBody3D = world.get_node_or_null("Explorer")
 	var rig: RiggedCharacter = hero.get_node_or_null("RiggedHumanoid") if hero != null else null
-	if rig == null or not rig.ready_to_play or rig.costume == null:
+	if rig == null or not rig.garments_ready_to_play or rig.costume == null:
 		_fail("Skinned stage 11 protagonist or costume source not available.")
 		return
 	var apparel: SkinnedOutfitLayers = rig.costume.true_garments
-	if apparel == null or not apparel.ready:
+	if apparel == null or not apparel.garments_ready:
 		_fail("Real source-weighted garment shell extraction failed.")
 		return
 	var report: Dictionary = apparel.diagnostics()
@@ -100,9 +100,9 @@ func _verify() -> void:
 	for person in world.market_people.actors:
 		var node: Node3D = person["node"]
 		var other: RiggedCharacter = node.get_node_or_null("RiggedHumanoid")
-		if other == null or not other.ready_to_play:
+		if other == null or not other.garments_ready_to_play:
 			continue
-		if other.costume == null or other.costume.true_garments == null or 				not other.costume.true_garments.ready:
+		if other.costume == null or other.costume.true_garments == null or 				not other.costume.true_garments.garments_ready:
 			_fail("Autonomous named NPC did not receive independent skinned clothing.")
 			return
 		if other.costume.true_garments == apparel:
@@ -120,7 +120,7 @@ func _verify() -> void:
 	root.add_child(reload_scene)
 	await process_frame
 	var restored: RiggedCharacter = reload_scene.get_node("Explorer").get_node("RiggedHumanoid")
-	if restored.costume.selected != "Office" or not restored.costume.true_garments.ready:
+	if restored.costume.selected != "Office" or not restored.costume.true_garments.garments_ready:
 		_fail("A game reload lost the player's separate fitted-clothing state.")
 		return
 	reload_scene.free()
