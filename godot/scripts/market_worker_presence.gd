@@ -40,6 +40,13 @@ func sync_state(life: LifeState) -> void:
 	if eligible:
 		caption.text = name_text+"\nEMPLOYED · WAGES DUE WEEKLY"
 		if actor_art != null and id != str(last_state.get("id","")):
+			# Replace, don't append a second articulated model when a
+			# different person signs a later contract.
+			remove_child(actor_art)
+			actor_art.queue_free()
+			actor_art = CharacterArt.new()
+			actor_art.name = "EmployedPersonBody"
+			add_child(actor_art)
 			actor_art.build(id,false,"person")
 	else:
 		caption.text = ""
