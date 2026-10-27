@@ -156,6 +156,80 @@ func _verify() -> void:
 			not MarketSupplierCommitment.record(life).get("pending",{}).is_empty():
 		_fail("Cancelling an order refunded nonrefundable money or created goods.")
 		return
+	# Early payment is a genuine second economic choice. A buyer can secure
+	# delivery by using scarce cash NOW, but may then incur household debt.
+	var early := LifeState.new()
+	early.new_game("Stage28 Early Payment Case","working")
+	early.travel("market")
+	early.s["stats"]["money"] = 300
+	var early_joined: String = early.street_action("join_coop")
+	if not early_joined.contains("joined"):
+		_fail("Early-payment path cannot obtain authentic cooperative membership.")
+		return
+	early.forward_order_action("reserve_basic")
+	var early_pending: Dictionary = MarketSupplierCommitment.record(early).get("pending",{})
+	var early_due: int = int(early_pending.get("balance",0))
+	var early_cash: int = int(early.s["stats"]["money"])
+	var early_focus: int = int(early.s["focus"])
+	var early_seed: int = int(early.s["seed"])
+	var early_snapshot: String = JSON.stringify(early.s)
+	var early_quote: Dictionary = early.forward_order_quote("prepay_balance")
+	if not bool(early_quote.get("allowed",false)) or \
+			int(early_quote.get("cash_due_now",-1)) != early_due or \
+			JSON.stringify(early.s) != early_snapshot:
+		_fail("Early payment quote invents effects or does not equal the actual unpaid balance.")
+		return
+	var early_receipt: String = early.forward_order_action("prepay_balance")
+	var prepaid_pending: Dictionary = MarketSupplierCommitment.record(early).get("pending",{})
+	if not early_receipt.contains("Paid NC") or \
+			int(early.s["stats"]["money"]) != early_cash-early_due or \
+			int(early.s["focus"]) != early_focus-1 or \
+			int(early.s["seed"]) != early_seed or \
+			int(prepaid_pending.get("balance",-1)) != 0 or \
+			int(prepaid_pending.get("prepaid_balance",-1)) != early_due or \
+			int(early.s["street"]["inventory"]["basic"]) != 0:
+		_fail("Paying a future balance early failed to consume exact cash/time or created early goods.")
+		return
+	var prepay_ledger: Array = early.s["finance"]["ledger"]
+	var paid_rows := 0
+	for line in prepay_ledger:
+		if str(line.get("text","")) == "Forward basic stock balance":
+			paid_rows += 1
+	if paid_rows != 1:
+		_fail("Early settlement did not create exactly one canonical cash ledger entry.")
+		return
+	var prepaid_snapshot: String = JSON.stringify(early.s)
+	if early.forward_order_action("prepay_balance").contains("Paid NC") or \
+			early.forward_order_action("cancel_order").contains("cancelled") or \
+			JSON.stringify(early.s) != prepaid_snapshot:
+		_fail("Prepaid supplier balance was charged twice or refunded through cancellation.")
+		return
+	early.end_week()
+	var before_prepaid_delivery: String = JSON.stringify(early.s)
+	var prepaid_forecast: Dictionary = WeekReckoning.preview(early)
+	if not bool(prepaid_forecast.get("supplier_due_next",false)) or \
+			int(prepaid_forecast.get("supplier_balance_due",-1)) != 0 or \
+			JSON.stringify(early.s) != before_prepaid_delivery:
+		_fail("Fully prepaid orders were shown as unpaid during irreversible week forecast.")
+		return
+	early.end_week()
+	var delivered_early: Dictionary = MarketSupplierCommitment.record(early)
+	var early_balance_rows := 0
+	for row in early.s["finance"]["ledger"]:
+		if str(row.get("text","")) == "Forward basic stock balance":
+			early_balance_rows += 1
+	if not delivered_early.get("pending",{}).is_empty() or \
+			int(delivered_early.get("delivered",0)) != 1 or \
+			int(early.s["street"]["inventory"]["basic"]) != 8 or \
+			early_balance_rows != 1 or int(early.s["stats"]["debt"]) <= 0:
+		_fail("Prepaid goods failed to arrive without a second bill, or cash sacrifice erased household consequences.")
+		return
+	var early_outcome: Dictionary = WeekReckoning.receipt(prepaid_forecast,early,"settled")
+	if int(early_outcome.get("supplier_delivered_change",0)) != 1 or \
+			not str(early_outcome.get("supplier_settlement_note","")).contains("prepaid"):
+		_fail("Week receipt hid the actual no-double-billing prepaid delivery.")
+		return
+
 	# Force actual deferred default AFTER a genuine household bill, not a
 	# synthetic 'sale'. Trust and stress should respond; deposit stays lost.
 	life.s["focus"] = 5
