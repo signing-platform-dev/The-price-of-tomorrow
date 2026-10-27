@@ -73,6 +73,13 @@
       "kind": "project_original_integration",
       "rights_basis": "Original Godot skeleton/AnimationPlayer selection, scale normalization and source-mesh integration using externally authored CC0 source rig",
       "final_art_approved": false
+    },
+    {
+      "id": "original_skeletal_costume_accents",
+      "path": "godot/scripts/character_wardrobe.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Original geometry and Godot Skeleton3D/BoneAttachment3D costume accents, palette variations, and non-final clothing overlay on separately CC0-licensed Quaternius skinned asset",
+      "final_art_approved": false
     }
   ],
   "outside_assets": [
@@ -190,5 +197,5 @@
     }
   ],
   "no_final_art_claim": true,
-  "rights_review_status": "Imported intact 698,560-byte Quaternius CC0 source GLB via public UMRAM-Bilkent copy; confirmed glTF JSON holds 41 skin joints and 8 clips, source blob SHA tracked. Not professionally dressed/art-directed for this game, and no full-cast visual final approval."
+  "rights_review_status": "Stage 12 adds original bone-attached costume accents and imported authored Working activity animations to the existing audited Quaternius CC0 rig. These are not professionally tailored/skinned garments and remain not final art approved."
 }
