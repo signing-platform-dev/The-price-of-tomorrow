@@ -56,6 +56,7 @@ var week_button: Button
 var week_reckoning_panel: WeekReckoningPanel
 var trade_panel: TradeDecisionPanel
 var supplier_panel: SupplierDeskPanel
+var supplier_contract_sign: SupplierContractSign
 var trade_contact_id := ""
 var player_walk: PlayerWalkNavigator
 var citizen_approach: CitizenApproach
@@ -121,6 +122,10 @@ func _ready() -> void:
 		add_child(stall_sign)
 		stall_sign.construct()
 		stall_sign.sync_state(life)
+		supplier_contract_sign = SupplierContractSign.new()
+		add_child(supplier_contract_sign)
+		supplier_contract_sign.construct()
+		supplier_contract_sign.sync_state(life)
 	market_navigation = MarketNavigation.new() if hub_id == "market" else DistrictNavigation.new()
 	market_navigation.name = "MarketNavigation"
 	add_child(market_navigation)
@@ -1429,12 +1434,15 @@ func _confirm_supplier_order() -> void:
 		outcome_line.text = response
 	if soundtrack != null:
 		soundtrack.cue("confirm")
+	if supplier_contract_sign != null:
+		supplier_contract_sign.sync_state(life)
 	_refresh_resource_line()
 	_update_life_thread_hud()
 	supplier_panel.show_receipt(life,quoted,response)
 
 func stage28_diagnostics() -> Dictionary:
-	return {"supplier_panel_visible":supplier_panel != null and supplier_panel.visible,
+	return {"supplier_sign":supplier_contract_sign.diagnostics() if supplier_contract_sign != null else {},
+		"supplier_panel_visible":supplier_panel != null and supplier_panel.visible,
 		"mode":supplier_panel.mode if supplier_panel != null else "",
 		"pending":MarketSupplierCommitment.record(life).get("pending",{}).duplicate(true) if life != null else {}}
 
@@ -1769,6 +1777,8 @@ func _advance_week() -> void:
 		market_stock_display.sync_state(life)
 	if stall_sign != null:
 		stall_sign.sync_state(life)
+	if supplier_contract_sign != null:
+		supplier_contract_sign.sync_state(life)
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
