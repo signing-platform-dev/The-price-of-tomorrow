@@ -35,7 +35,7 @@ func _verify() -> void:
 	if int(world.life.s["stats"]["money"]) != cash or 			int(world.life.s["focus"]) != focus or int(world.life.s["week"]) != week:
 		_fail("Selecting a path incorrectly paid or charged the player.")
 		return
-	if manager.guidance().get("body","").find("stock") < 0:
+	if manager.guidance().get("body","").find("Buy eight") < 0:
 		_fail("Guidance is not linked to actual trade activity.")
 		return
 	var real_vendor: Dictionary = {}
