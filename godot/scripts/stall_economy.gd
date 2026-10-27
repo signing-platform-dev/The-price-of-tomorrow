@@ -11,7 +11,7 @@ static func initial() -> Dictionary:
 	return {"active":false,"start_week":0,"last_charged_week":0,
 		"paid_weeks":0,"missed_weeks":0,"arrears":0,"lifetime_rent":0,
 		"lifetime_registration":0,"closed_week":0,"evictions":0,
-		"history":[]}
+		"history":[],"display_priority":"basic","last_display_week":0,"display_changes":0}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("market_stall") or not street["market_stall"] is Dictionary:
@@ -60,6 +60,14 @@ static func availability(state: LifeState, operation: String) -> String:
 			return "There are no unpaid stall rent obligations."
 		if money < int(stall["arrears"]):
 			return "Insufficient cash to settle NC %d in stall arrears." % int(stall["arrears"])
+	elif operation == "display_quality" or operation == "display_basic":
+		if not bool(stall["active"]):
+			return "A current lease is required to arrange this physical stall."
+		if int(stall["last_display_week"]) == int(state.s["week"]):
+			return "You already rearranged this stall during this week."
+		var desired: String = "quality" if operation == "display_quality" else "basic"
+		if str(stall["display_priority"]) == desired:
+			return "The stall already uses that display priority."
 	elif operation == "sell_stall":
 		if not bool(stall["active"]):
 			return "Lease a physical stall before selling from it."
@@ -86,6 +94,8 @@ static func quote(state: LifeState, operation: String) -> Dictionary:
 		"quality":int(state.s["street"]["inventory"]["quality"]),
 		"evictions":int(stall["evictions"]),
 		"last_charged_week":int(stall["last_charged_week"]),
+		"display_priority":str(stall["display_priority"]),
+		"last_display_week":int(stall["last_display_week"]),
 		"price_index":index,
 		"signature":signature(state),
 		"no_guaranteed_income":true}
@@ -127,9 +137,17 @@ static func execute(state: LifeState, operation: String) -> String:
 		stall["last_charged_week"] = week
 		stall["paid_weeks"] = int(stall["paid_weeks"])+1
 		stall["missed_weeks"] = 0
+		stall["display_priority"] = "basic"
+		stall["last_display_week"] = 0
 		stall["lifetime_rent"] = int(stall["lifetime_rent"])+initial_rent
 		stall["lifetime_registration"] = int(stall["lifetime_registration"])+permit
 		message = "You registered the stall for NC %d and paid NC %d initial rent. Future weeks charge inflation-indexed rent; demand remains uncertain." % [permit,initial_rent]
+	elif operation == "display_quality" or operation == "display_basic":
+		var priority: String = "quality" if operation == "display_quality" else "basic"
+		stall["display_priority"] = priority
+		stall["last_display_week"] = week
+		stall["display_changes"] = int(stall["display_changes"])+1
+		message = "You spent one time unit rearranging your owned stock: %s first. Total demand is unchanged; this does not guarantee a sale or create goods." % ("quality" if priority == "quality" else "everyday")
 	elif operation == "close":
 		stall["active"] = false
 		stall["closed_week"] = week

@@ -400,6 +400,31 @@ func _render_review() -> void:
 		return
 	print("STAGE25 PIXEL PASS: genuine paid lease receipt %d / physical stall sign %d" %
 		[lease_receipt_pixels,lease_sign_pixels])
+	# Stage 26: choose a real merchandising layout at the same walk-up
+	# counter. Its saved display priority changes the original 3D notice,
+	# not the number of customers or the stock already owned.
+	var before_display_money: int = int(world.life.s["stats"]["money"])
+	var before_display_stock: Dictionary = world.life.s["street"]["inventory"].duplicate(true)
+	world.call("_open_stall_desk")
+	world.stall_panel.call("_choose","display_quality")
+	if world.stall_panel.mode != "preview":
+		_fail("Stage 26 physical merchandising consent preview was unavailable.")
+		return
+	world.stall_panel.confirm_button.pressed.emit()
+	if world.stall_panel.mode != "receipt" or not world.stall_sign.details.text.contains("QUALITY FIRST") or int(world.life.s["stats"]["money"]) != before_display_money or world.life.s["street"]["inventory"] != before_display_stock:
+		_fail("Stage 26 real display choice did not update the source-bound 3D sign safely.")
+		return
+	world.stall_panel.close_button.pressed.emit()
+	await _stable_frame()
+	if not await _capture("stage26_real_quality_first_stall"):
+		_fail("Stage 26 true merchandising sign failed to render.")
+		return
+	var merchandising_pixels: int = _changed_character_pixels(
+		"stage25_active_stall_in_3d","stage26_real_quality_first_stall")
+	if merchandising_pixels < 12:
+		_fail("The real stall display priority did not visibly change 3D pixels: %d" % merchandising_pixels)
+		return
+	print("STAGE26 PIXEL PASS: %d source-bound sign pixels changed" % merchandising_pixels)
 	world.set_physics_process(true)
 	world.explorer.position = (vendor["node"] as Node3D).position+Vector3(0,0.08,0)
 	world.call("_sync_camera")
