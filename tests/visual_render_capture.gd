@@ -95,7 +95,7 @@ func _render_review() -> void:
 		_fail("Front-facing Godot character render was missing or blank.")
 		return
 	var original_rig: RiggedCharacter = world.explorer.get_node_or_null("RiggedHumanoid")
-	if original_rig == null or not original_rig.ready_to_play:
+	if original_rig == null or not original_rig.garments_ready_to_play:
 		_fail("Stage 11 licensed skinned humanoid did not load for rendered proof.")
 		return
 	original_rig.locomotion(true,false)
@@ -119,7 +119,7 @@ func _render_review() -> void:
 	original_rig.advance_activity(5.0)
 	# The two new garment meshes MUST be actual weighted, separately
 	# skinned surfaces on the imported humanoid, not image-generation art.
-	if original_rig.costume == null or original_rig.costume.true_garments == null or 			not original_rig.costume.true_garments.ready:
+	if original_rig.costume == null or original_rig.costume.true_garments == null or 			not original_rig.costume.true_garments.garments_ready:
 		_fail("Stage 13 fitted skinned jacket/trouser meshes are missing.")
 		return
 	original_rig.change_outfit("Trade")
