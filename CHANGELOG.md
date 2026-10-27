@@ -1,3 +1,13 @@
+# 3D Stage 14 — Real Trade, Civic and Relationship Consequence Paths (October 27, 2026)
+
+- Created optional in-world F2 Life threads journal with three genuinely playable, independent voluntary progressions through existing economics, civic action and NPC relationships. Hidden when chatting and dismissible without changing career.
+- Economic milestone: buy at the real 3D vendor (actual cash/time/inventory cost), sell under real demand and autonomous trade credit, then see actual next-week household expenses and unsold-stock risk.
+- Civic milestone: gather actual council petition signatures, file with correct fee/time, track a specific petition ID through its existing eight-week administrative reply, accept either approval or refusal.
+- People milestone: speak to two distinct real NPCs with canonical availability, relationship consequences and limited time, then live through another week of autonomous schedules.
+- Persisted a small bounded path log alongside the canonical saved LifeState; never grants rewards, moral scores or social trust automatically. Actual life money/time and delayed outcomes remain controlled by the original simulation.
+- Native engine acceptance exercises a real 3D market purchase/sale and full petition/NPC loops. Xvfb Mesa screenshot evidence captures the actual optional life HUD, money/time trade log and weekly household consequences.
+- Still missing: human 30–60-minute playtest data, real target-PC FPS and controller UX, richer writer-authored voice lines, polished adult character faces, animations and comprehensive commercial art quality.
+
 # 3D Stage 13 — Separate Animated Clothing Rendering (October 27, 2026)
 
 - Added true separate upper/lower clothing MeshInstance3D layers sharing the imported Quaternius CC0 humanoid's actual Mesh/Skin/Skeleton3D with distinct original Godot shader masks and color parameters. No manual re-creation of licensed mesh data or expensive per-NPC CPU retopology.
