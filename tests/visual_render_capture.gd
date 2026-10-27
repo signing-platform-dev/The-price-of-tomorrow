@@ -239,7 +239,27 @@ func _render_review() -> void:
 	if not await _capture("stage14_actual_trading_cost_journal"):
 		_fail("Actual cash/time trading decision screenshot missing.")
 		return
-	world.call("_advance_week")
+	# Stage 19 real rendered consequence-review overlay: no concept mockups.
+	var week_before_review: int = int(world.life.s["week"])
+	world.week_button.pressed.emit()
+	if world.week_reckoning_panel == null or not world.week_reckoning_panel.visible or \
+			world.week_reckoning_panel.mode != "preview" or int(world.life.s["week"]) != week_before_review:
+		_fail("Stage 19 HUD did not display the read-only one-way week preview.")
+		return
+	await _stable_frame()
+	if not await _capture("stage19_one_way_week_decision_preview"):
+		_fail("Stage 19 actually rendered week forecast unavailable.")
+		return
+	world.week_reckoning_panel.confirm_button.pressed.emit()
+	if world.week_reckoning_panel.mode != "result" or int(world.life.s["week"]) != week_before_review+1:
+		_fail("Stage 19 confirm failed to show true post-week changes.")
+		return
+	await _stable_frame()
+	if not await _capture("stage19_actual_household_settlement"):
+		_fail("Stage 19 actually rendered settlement receipt unavailable.")
+		return
+	world.week_reckoning_panel.close_button.pressed.emit()
+	world.call("_toggle_life_threads")
 	await _stable_frame()
 	if not await _capture("stage14_weekly_household_consequence"):
 		_fail("Real weekly household consequence screenshot missing.")
@@ -276,6 +296,7 @@ func _render_review() -> void:
 		"stage14_real_decisions":world.stage14_diagnostics(),
 		"stage15_recorded_social_reactions":world.stage15_diagnostics(),
 		"stage16_social_aftermath":world.stage16_diagnostics(),
+		"stage19_week_reckoning":world.stage19_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -285,7 +306,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE16 RENDERED REVIEW PASS: seventeen actual images and runner-labelled metrics.json")
+	print("STAGE19 RENDERED REVIEW PASS: genuine 3D preview/settlement frames and runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
