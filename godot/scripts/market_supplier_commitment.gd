@@ -10,7 +10,9 @@ const LEAD_WEEKS := 2
 const DEPOSIT_SHARE := 0.25
 const DEFAULT_COOLDOWN_WEEKS := 4
 const EXTENSION_FEE_SHARE := 0.12
+const EXTENSION_FEE_SHARE_TIGHT := 0.20
 const EXTENSION_MIN_FEE := 10
+const EXTENSION_MIN_TRUST_TIGHT := 4
 const EXTENSION_WEEKS := 1
 const BASE_PRICE := {"basic":180,"quality":270}
 
@@ -45,6 +47,18 @@ static func _price(state: LifeState, quality: String) -> int:
 	# Same two-stage rounding as the current cooperative counter purchase.
 	return roundi(float(roundi(float(BASE_PRICE[quality])*index))*0.88)
 
+## NPC contractor/lender negotiations change REAL local credit conditions.
+## No extra randomness is sampled in these free quotes.
+static func _credit_terms(state: LifeState) -> String:
+	return str(state.s.get("city",{}).get("market_society",{}).get("credit_terms","ordinary"))
+
+static func _extension_fee(state: LifeState, balance: int) -> int:
+	var share: float = EXTENSION_FEE_SHARE_TIGHT if _credit_terms(state) == "tight" else EXTENSION_FEE_SHARE
+	return maxi(EXTENSION_MIN_FEE,ceili(float(balance)*share))
+
+static func _extension_min_trust(state: LifeState) -> int:
+	return EXTENSION_MIN_TRUST_TIGHT if _credit_terms(state) == "tight" else 1
+
 static func availability(state: LifeState, action: String) -> String:
 	if state == null or not state.is_alive():
 		return "This life has ended."
@@ -76,9 +90,11 @@ static func availability(state: LifeState, action: String) -> String:
 			return "This paid-in-full order cannot be extended for a fee."
 		if int(s["week"]) > int(s["street"].get("cooperative_until",0)):
 			return "Your cooperative membership has expired; renew before renegotiating."
-		if int(s["stats"].get("trust",0)) < 1:
-			return "Insufficient cooperative trust for a payment extension."
-		var amendment: int = maxi(EXTENSION_MIN_FEE,ceili(float(int(pending["balance"]))*EXTENSION_FEE_SHARE))
+		var threshold: int = _extension_min_trust(state)
+		if int(s["stats"].get("trust",0)) < threshold:
+			return "Local %s credit terms require trust %d for a payment extension." % [
+				_credit_terms(state),threshold]
+		var amendment: int = _extension_fee(state,int(pending["balance"]))
 		if int(s["stats"]["money"]) < amendment:
 			return "An extension requires NC %d paid today, with no refund." % amendment
 	elif action == "prepay_balance":
@@ -113,6 +129,7 @@ static func signature(state: LifeState) -> String:
 		"event":s.get("active_event"),"alive":state.is_alive(),
 		"focus":s.get("focus"),"cash":s["stats"].get("money"),
 		"trust":s["stats"].get("trust"),
+		"credit_terms":_credit_terms(state),
 		"price_index":s["economy"].get("price_index"),
 		"cooperative_until":s["street"].get("cooperative_until"),
 		"pending":record(state).get("pending",{}).duplicate(true),
@@ -128,7 +145,7 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 	var total := _price(state,quality) if reserving else int(pending.get("price",0))
 	var deposit := maxi(1,ceili(float(total)*DEPOSIT_SHARE)) if reserving else int(pending.get("deposit",0))
 	var balance: int = total-deposit if reserving else int(pending.get("balance",0))
-	var amendment: int = maxi(EXTENSION_MIN_FEE,ceili(float(balance)*EXTENSION_FEE_SHARE)) if action == "extend_order" else 0
+	var amendment: int = _extension_fee(state,balance) if action == "extend_order" else 0
 	var due_now: int = deposit if reserving else (balance if action == "prepay_balance" else amendment)
 	return {"action":action,"allowed":reason == "","reason":reason,
 		"signature":signature(state),"week":int(state.s["week"]),
@@ -136,6 +153,8 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"quality":quality,
 		"units":UNITS,"total":total,"deposit":deposit,"balance":balance,
 		"cash_due_now":due_now,"extension_fee":amendment,
+		"credit_terms":_credit_terms(state),
+		"extension_trust_required":_extension_min_trust(state),
 		"new_due_week":int(pending.get("due_week",0))+EXTENSION_WEEKS if action == "extend_order" else 0,
 		"remaining_after":0 if action == "prepay_balance" else balance,
 		"due_week":int(state.s["week"])+LEAD_WEEKS if reserving else int(pending.get("due_week",0)),
@@ -164,14 +183,14 @@ static func execute(state: LifeState, action: String) -> String:
 			int(cancelled["id"]),int(cancelled["deposit"]),int(cancelled.get("extension_fee_paid",0))]
 	elif action == "extend_order":
 		var extended: Dictionary = book["pending"]
-		var fee: int = maxi(EXTENSION_MIN_FEE,ceili(float(int(extended["balance"]))*EXTENSION_FEE_SHARE))
+		var fee: int = _extension_fee(state,int(extended["balance"]))
 		s["stats"]["money"] = int(s["stats"]["money"])-fee
 		state._ledger("Forward supplier extension fee",-fee)
 		extended["due_week"] = int(extended["due_week"])+EXTENSION_WEEKS
 		extended["extension_count"] = int(extended.get("extension_count",0))+1
 		extended["extension_fee_paid"] = int(extended.get("extension_fee_paid",0))+fee
-		message = "You paid NC %d now to postpone supplier order #%d until Week %d. Its NC %d outstanding balance is unchanged. The fee cannot be refunded, and another extension is unavailable." % [
-			fee,int(extended["id"]),int(extended["due_week"]),int(extended["balance"])]
+		message = "You paid NC %d under %s market credit terms to postpone supplier order #%d until Week %d. Its NC %d outstanding balance is unchanged. The fee cannot be refunded, and another extension is unavailable." % [
+			fee,_credit_terms(state),int(extended["id"]),int(extended["due_week"]),int(extended["balance"])]
 	elif action == "prepay_balance":
 		var order: Dictionary = book["pending"]
 		var payment: int = int(order["balance"])
