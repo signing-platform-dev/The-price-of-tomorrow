@@ -132,6 +132,20 @@ func _verify() -> void:
 			JSON.stringify(replace.s) != spent:
 		_fail("A settled claim dispensed another free replacement.")
 		return
+	# Existing vendor quotes must track the actual buyer-service register.
+	# Changing only a complaint status invalidates the quoted snapshot,
+	# even when money and physical stock are otherwise unchanged.
+	var stale := LifeState.new()
+	stale.s = original.s.duplicate(true)
+	var pending_sale_quote: Dictionary = TradeCounterQuote.preview(stale,"sell")
+	var old_finances: int = int(stale.s["stats"]["money"])
+	var old_inventory: String = JSON.stringify(stale.s["street"]["inventory"])
+	MarketCustomerReceipts.record(stale)["claims"][0]["status"] = "disputed"
+	if str(pending_sale_quote.get("signature","")) == str(TradeCounterQuote.preview(stale,"sell").get("signature","")) or \
+			int(stale.s["stats"]["money"]) != old_finances or \
+			JSON.stringify(stale.s["street"]["inventory"]) != old_inventory:
+		_fail("Customer redress state did not invalidate a stale vendor sales quote.")
+		return
 	# Seller's disagreement is not conclusive fault determination, never
 	# a free stock receipt, and customer can request a remedy afterward.
 	var dispute := LifeState.new()
