@@ -99,6 +99,23 @@ func _verify() -> void:
 			int(quit.get("quit_count",0)) != 1:
 		_fail("Worker lost agency after repeated missed pay or wage claim disappeared.")
 		return
+	# A worker's unpaid wage claim survives even this protagonist's final
+	# week, and no fictional estate payout is invented on death.
+	var deceased := LifeState.new()
+	deceased.s = unpaid.s.duplicate(true)
+	var debt_before_death: int = int(StallWorkforce.snapshot(deceased)["arrears"])
+	var cash_before_death: int = int(deceased.s["stats"]["money"])
+	deceased._complete_life("unpaid shop labour contract")
+	var worker_legacy: Dictionary = deceased.s["life"]["legacy"].get("outstanding_worker_wages",{})
+	var claimant_voice := false
+	for entry in deceased.s["life"]["legacy"].get("voices",[]):
+		if str(entry.get("speaker","")) == "The market assistant's account":
+			claimant_voice = true
+	if int(worker_legacy.get("wages_unpaid",-1)) != debt_before_death or \
+			not claimant_voice or bool(deceased.is_alive()) or \
+			int(deceased.s["stats"]["money"]) != cash_before_death:
+		_fail("Worker's real unpaid wages vanished or fictitious estate salary was transferred.")
+		return
 	unpaid.s["focus"] = 5
 	var refused_hire: String = unpaid.workforce_action("hire_kwame")
 	if not refused_hire.contains("outstanding wages"):
