@@ -37,3 +37,18 @@ The previous workflow would start long-running engine import, native checks, ren
 ## Stage 29, stacked on Stage 28
 
 The local native runner now also accepts `--stage29` and `--both`. These run the actual Godot `native_stage29_pricing.gd` acceptance alone or **both** Stage 28 and Stage 29 in sequence. `--full` includes them alongside all pre-existing native smoke checks. The scripts do not trigger Actions. Stage 29 changes on the stacked branch are **not proven** by tests written in source; tests must actually execute on an available Godot 4.7.2 machine before merging either pull request. Even after headless native success, review real in-world 3D text, legibility, inputs and desktop export separately.
+
+## Stages 32 and 33: paid staff and worker agency
+
+This source-only development now includes a genuine 3D stall employee, actual future payroll, unpaid-wage departure, and a worker who may refuse overwork or choose paid rest. New native checks are `res://tests/native_stage32_worker_contracts.gd` and `res://tests/native_stage33_worker_agency.gd`.
+
+```bash
+# On your own computer with official Godot 4.7.2 available:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --pair32-33
+# Stacked checks for the whole market-operations series:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --through33
+# All repository-native checks and available Node regression tests:
+GODOT_BIN=/absolute/path/to/Godot_4.7.2 bash tools/validate_stage28_local.sh --full
+```
+
+These commands never trigger GitHub Actions. They **cannot be represented as passing until run with the real engine**. Actual 3D interaction and desktop-export smoke tests remain separate release requirements. Workers must not generate passive income or sell unpaid goods, and source-level bookkeeping should reconcile real employee wages in the separately pending Phase A cash-book PR #36.
