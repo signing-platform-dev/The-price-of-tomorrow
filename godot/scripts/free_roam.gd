@@ -594,7 +594,7 @@ func _create_hud() -> void:
 	week_button.offset_right = -21
 	week_button.offset_top = 78
 	week_button.offset_bottom = 119
-	week_button.pressed.connect(_request_advance_week)
+	week_button.pressed.connect(_request_week_advance)
 	canvas.add_child(week_button)
 	shift_button = Button.new()
 	shift_button.anchor_left = 1.0
