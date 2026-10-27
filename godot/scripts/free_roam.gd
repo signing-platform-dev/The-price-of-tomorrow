@@ -1045,7 +1045,7 @@ func _render_actor_dialogue() -> void:
 			int(social.get("relationship",0)),str(social.get("relationship_word","cautious"))])
 		_dialogue_label(str(social.get("last_exchange","No previous exchange.")))
 		if social_aftermath != null:
-			var independently_observed := social_aftermath.facts_for(id)
+			var independently_observed: String = social_aftermath.facts_for(id)
 			if independently_observed != "":
 				_dialogue_label(independently_observed)
 		if conversation_feedback != "":
