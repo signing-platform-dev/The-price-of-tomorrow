@@ -160,6 +160,10 @@ func show_receipt(data: Dictionary) -> void:
 	_line("Basic stock %d → %d  ·  Quality stock %d → %d" % [
 		int(data["basic_before"]),int(data["basic_after"]),
 		int(data["quality_before"]),int(data["quality_after"])])
+	if str(data.get("action","")) == "sell":
+		_line("ACTUAL SALE: %d owned bundles sold · NC %d receipts at %s posted prices. This is turnover, NOT business profit." % [
+			int(data.get("this_sale_units",0)),int(data.get("this_sale_receipts",0)),
+			str(data.get("posted_pricing_on_sale","standard")).to_upper()],true)
 	_line("What actually happened: "+str(data["response"]))
 	_line("Unsold stock, next household settlement and future citizen demand remain uncertain.")
 	_buttons()
