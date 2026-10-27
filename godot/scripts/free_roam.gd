@@ -37,6 +37,8 @@ var wardrobe_button: Button
 var metrics_button: Button
 var metrics_line: Label
 var metrics: DeviceMetrics
+var playtest: PlaytestSession
+var playtest_button: Button
 var metrics_elapsed := 0.0
 var outdoor_camera_zoom := 22.0
 var proximity_elapsed := 0.0
@@ -125,6 +127,10 @@ func _ready() -> void:
 	metrics = DeviceMetrics.new()
 	metrics.name = "LocalPerformanceRecorder"
 	add_child(metrics)
+	playtest = PlaytestSession.new()
+	playtest.name = "OptInLocalPlaytest"
+	add_child(playtest)
+	playtest.restore()
 	var visual_preferences: Dictionary = life.s.get("visual_preferences",{})
 	graphics_profile = str(visual_preferences.get("profile","Balanced"))
 	reduced_motion = bool(visual_preferences.get("reduced_motion",false))
@@ -656,14 +662,25 @@ func _create_hud() -> void:
 	wardrobe_button.pressed.connect(_cycle_avatar_style)
 	canvas.add_child(wardrobe_button)
 	_update_wardrobe_caption()
+	playtest_button = Button.new()
+	playtest_button.name = "PlaytestRecordControl"
+	playtest_button.anchor_left = 1.0
+	playtest_button.anchor_right = 1.0
+	playtest_button.offset_left = -280
+	playtest_button.offset_right = -21
+	playtest_button.offset_top = 450
+	playtest_button.offset_bottom = 488
+	playtest_button.pressed.connect(_toggle_playtest_recording)
+	canvas.add_child(playtest_button)
+	_update_playtest_caption()
 	metrics_line = Label.new()
 	metrics_line.name = "DiagnosticStatus"
 	metrics_line.anchor_left = 1.0
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 452
-	metrics_line.offset_bottom = 488
+	metrics_line.offset_top = 492
+	metrics_line.offset_bottom = 528
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
@@ -757,6 +774,8 @@ func _physics_process(delta: float) -> void:
 	camera_pivot.rotation.y += Input.get_axis("tpt_orbit_left", "tpt_orbit_right") * delta * 1.6
 
 func _process(delta: float) -> void:
+	if playtest != null and playtest.active:
+		playtest.tick(delta,Performance.get_monitor(Performance.TIME_FPS))
 	if metrics != null:
 		metrics_elapsed += delta
 		if metrics_elapsed >= 0.25:
@@ -923,6 +942,8 @@ func _leave_world(return_tab: String = "city") -> void:
 		return
 	if metrics != null and metrics.active:
 		metrics.finish_and_save()
+	if playtest != null and playtest.active:
+		playtest._save_open()
 	if visibility_controller != null:
 		visibility_controller.clear()
 	_close_actor_dialogue()
@@ -1111,6 +1132,9 @@ func _choose_actor_action(action: String) -> void:
 	var actor_id: String = str(selected_actor.get("npc_id",""))
 	var social_before: Dictionary = conversations.memory_before(actor_id) if conversations != null and actor_id != "" else {}
 	var message: String = perform_world_action(action)
+	if playtest != null and playtest.active and life_threads != null:
+		playtest.record_action(action,before,life_threads._snapshot())
+		_update_playtest_caption()
 	if conversations != null and not social_before.is_empty() and ["listen","request","challenge"].has(action):
 		var actual: Dictionary = conversations.record_result(actor_id,action,social_before,message)
 		conversation_feedback = conversations.formatted_result(actual)
@@ -1201,6 +1225,8 @@ func _advance_week() -> void:
 	var previous: Dictionary = life_threads._snapshot() if life_threads != null else {}
 	var social_previous: Dictionary = social_aftermath.snapshot() if social_aftermath != null else {}
 	var message: String = life.end_week()
+	if playtest != null and playtest.active:
+		playtest.record_week(int(previous.get("week",0)),int(life.s.get("week",0)))
 	if social_aftermath != null:
 		var echoes: int = social_aftermath.observe_week(social_previous)
 		if echoes > 0:
@@ -1363,6 +1389,8 @@ func _unhandled_key_accessibility(event: InputEvent) -> void:
 			_toggle_device_capture()
 		elif event.keycode == KEY_F6:
 			_toggle_reduced_motion()
+		elif event.keycode == KEY_F7:
+			_toggle_playtest_recording()
 
 func stage8_metrics() -> Dictionary:
 	var rig: CharacterArt = explorer.get_node_or_null("ArtRig") if explorer != null else null
@@ -1379,7 +1407,7 @@ func _toggle_options_panel() -> void:
 
 func _update_options_visibility() -> void:
 	for ui in [sound_button,graphics_button,metrics_button,motion_button,
-			wardrobe_button,metrics_line]:
+			wardrobe_button,playtest_button,metrics_line]:
 		if ui != null:
 			ui.visible = settings_open
 	_update_options_caption()
@@ -1529,3 +1557,28 @@ func stage16_diagnostics() -> Dictionary:
 		"week":int(life.s.get("week",0)) if life != null else 0,
 		"cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
 		"focus":int(life.s.get("focus",0)) if life != null else 0}
+
+func _toggle_playtest_recording() -> void:
+	if playtest == null:
+		return
+	if playtest.active:
+		var result: Dictionary = playtest.finish()
+		if outcome_line != null:
+			outcome_line.text = "Local playtest report saved to user://tpt_stage17_playtest_report.json (%d FPS samples). No upload." % [
+				int(result.get("fps_sample_count",0))]
+	else:
+		playtest.start(hub_id,graphics_profile)
+		if outcome_line != null:
+			outcome_line.text = "Local playtest recording ON. No personal names, location or story dialogue collected. F7 to stop/save."
+	_update_playtest_caption()
+
+func _update_playtest_caption() -> void:
+	if playtest_button != null:
+		playtest_button.text = "Stop local test [F7]" if playtest != null and playtest.active else "Record local test [F7]"
+
+func stage17_diagnostics() -> Dictionary:
+	return {"hub":hub_id,
+		"recorder_present":playtest != null,
+		"recorder_active":playtest != null and playtest.active,
+		"record_button_present":playtest_button != null,
+		"playtest_report":playtest.report() if playtest != null else {}}
