@@ -13,12 +13,12 @@ const OFFSETS := {"UpperGarment":0.009,"LowerGarment":0.012}
 var garments: Dictionary = {}
 var originals: Array[MeshInstance3D] = []
 var triangles: Dictionary = {}
-var ready := false
+var garments_ready := false
 var source_height := 0.0
 var warnings: Array[String] = []
 
 func build(source_parts: Array[MeshInstance3D]) -> bool:
-	if ready:
+	if garments_ready:
 		return true
 	if source_parts.is_empty():
 		warnings.append("No imported humanoid mesh available.")
@@ -118,8 +118,8 @@ func build(source_parts: Array[MeshInstance3D]) -> bool:
 		layer.material_override = _material(Color("#4f7367"))
 		garments[region] = layer
 		triangles[region] = count
-	ready = garments.has("UpperGarment") and garments.has("LowerGarment")
-	return ready
+	garments_ready = garments.has("UpperGarment") and garments.has("LowerGarment")
+	return garments_ready
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
