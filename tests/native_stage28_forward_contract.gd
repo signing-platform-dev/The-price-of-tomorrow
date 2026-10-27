@@ -23,6 +23,10 @@ func _near_clerk(world: Node3D) -> bool:
 	return false
 
 func _verify() -> void:
+	var no_life: Dictionary = MarketSupplierCommitment.quote(null,"reserve_basic")
+	if bool(no_life.get("allowed",true)):
+		_fail("Missing lifetime returned a tradable forward contract.")
+		return
 	var life := LifeState.new()
 	life.new_game("STAGE28-PRIVATE-TEST","working")
 	life.travel("market")
@@ -191,6 +195,19 @@ func _verify() -> void:
 			int(migrated.s["seed"]) != migration_seed or \
 			JSON.stringify(migrated.s["street"]["inventory"]) != migration_inventory:
 		_fail("Legacy save migration damaged previous cash, RNG or inventory.")
+		return
+	var damaged := LifeState.new()
+	damaged.s = migrated.s.duplicate(true)
+	damaged.s["street"]["supplier_commitment"]["pending"] = "incorrect old save value"
+	damaged.s["street"]["supplier_commitment"]["history"] = false
+	var before_damage_money: int = int(damaged.s["stats"]["money"])
+	var before_damage_stock: String = JSON.stringify(damaged.s["street"]["inventory"])
+	MarketSupplierCommitment.migrate(damaged.s["street"])
+	if not MarketSupplierCommitment.record(damaged).get("pending",{}) is Dictionary or \
+			not MarketSupplierCommitment.record(damaged).get("history",[]) is Array or \
+			int(damaged.s["stats"]["money"]) != before_damage_money or \
+			JSON.stringify(damaged.s["street"]["inventory"]) != before_damage_stock:
+		_fail("Malformed old forward-order record broke safe migration.")
 		return
 	# Actual 3D character, physical room, confirmation modal and stale check.
 	life.new_game("STAGE28-NATIVE-SCENE","working")
