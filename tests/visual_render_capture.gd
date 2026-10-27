@@ -31,7 +31,11 @@ func _capture(name_value: String) -> bool:
 	for color in corners:
 		var key := str(roundi(color.r*8.0)) + "-" + str(roundi(color.g*8.0)) + "-" + str(roundi(color.b*8.0))
 		unique_buckets[key] = true
-	if unique_buckets.size() < 7:
+	# A full-screen dark modal intentionally occludes the colorful 3D city.
+	# Its proof is live, readable UI and a real pixel change on settlement.
+	# Other outdoor/interior frames retain the stricter color diversity gate.
+	var palette_floor: int = 4 if name_value.begins_with("stage19_") else 7
+	if unique_buckets.size() < palette_floor:
 		push_error("The rendered screenshot contains too few distinct color regions ("+str(unique_buckets.size())+").")
 		return false
 	var path := ProjectSettings.globalize_path(OUTPUT + "/" + name_value + ".png")
@@ -258,6 +262,12 @@ func _render_review() -> void:
 	if not await _capture("stage19_actual_household_settlement"):
 		_fail("Stage 19 actually rendered settlement receipt unavailable.")
 		return
+	var receipt_changed_pixels: int = _changed_character_pixels(
+		"stage19_one_way_week_decision_preview","stage19_actual_household_settlement")
+	if receipt_changed_pixels < 200:
+		_fail("Actual rendered receipt did not materially change after the real week advanced.")
+		return
+	print("STAGE19 PIXEL PASS: %d center-region pixels changed between real week choice and settlement" % receipt_changed_pixels)
 	world.week_reckoning_panel.close_button.pressed.emit()
 	world.call("_toggle_life_threads")
 	await _stable_frame()
