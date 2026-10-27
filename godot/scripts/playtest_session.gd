@@ -82,7 +82,7 @@ func tick(delta: float, observed_fps: float) -> void:
 	if sample_elapsed >= 1.0:
 		sample_elapsed = 0.0
 		if fps_samples.size() < MAX_FPS and observed_fps > 0.0:
-			fps_samples.appendf(observed_fps)
+			fps_samples.append(observed_fps)
 		if int(elapsed) % 5 == 0:
 			_save_open()
 
@@ -146,5 +146,8 @@ func finish() -> Dictionary:
 func status_text() -> String:
 	if not active:
 		return "Playtest log: OFF [F7]"
+	var count := 0
+	for value in actions.values():
+		count += int(value)
 	return "Playtest recording: %dm / %d actions [F7]" % [
-		floori(elapsed/60.0),actions.values().reduce(func(total,value):return total+int(value),0)]
+		floori(elapsed/60.0),count]
