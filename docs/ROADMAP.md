@@ -142,3 +142,7 @@ Five district panoramas, connected time-priced journeys, optional synthesized au
 **3D Stage 12 (implemented):** actual source-skeleton-bound accessories, identity-stable wardrobe accent palettes, saved avatar appearance controls and source Quaternius Working clip tied to successful economic actions. This is a role/animation technical slice, not finished tailored clothing or artist-approved NPC diversity. See docs/3D_STAGE_12_WARDROBE_ACTIVITY.md.
 
 **3D Stage 13 (next):** professionally skinned garments and alternate faces/hairstyles, a richer activity/dialogue animation graph, target-PC audiovisual QA and longer real playtesting before city expansion.
+
+**3D Stage 13 (implemented, automated QA):** source-skin-bound upper/lower clothing renderer layers, non-destructive shader separation and independent jacket/trouser colors, reusing the original Quaternius skin weight data on the actual imported rig. Live wardrobe persistence/NPC styles and source animation integration preserved. Source: `docs/3D_STAGE_13_SKINNED_CLOTHES.md`. **This is a functional costume appearance prototype, not professionally designed garments or approved full character art.**
+
+**3D Stage 14 (next):** coherent art direction and proper custom garment mesh topology, expressive faces/hair variants and dialogue/action animations; evaluate a real 30+ minute game loop on player hardware with FPS/audio/UI measurements, social/economic balancing and market-life satisfaction before city expansion.

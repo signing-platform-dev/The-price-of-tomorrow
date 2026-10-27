@@ -108,3 +108,9 @@ No downloaded third-party art assets are included in this stage.
 - New godot/scripts/character_wardrobe.gd: original Godot BoneAttachment3D accessories on actual imported Quaternius skin bones, and role/identity color accents. No new external model/texture packs. This **does not** make the source mesh a separately skinned coat/trouser set.
 - The Working animation is already embedded in the Stage 11 Quaternius CC0 GLB (source SHA and original artist tracked); Stage 12 only calls that existing authored animation through runtime controllers.
 - No final clothing/cultural style/rig approval. All existing external sources retain their original CC0 licensing records and final_art_approved=false flags.
+
+## 3D Stage 13 — original shader-defined clothing layers (October 27, 2026)
+
+- `godot/scripts/skinned_outfit_layers.gd`: original GDScript and two original Godot spatial-shader band masks, each rendered through the already audited Quaternius CC0 source mesh, original skin resource, imported bone weights and Skeleton3D path. No new external commercial garments, images, human 3D scans or skeleton data.
+- The underlying source author remains **Quaternius**, source GLB's CC0 rights records are unchanged. Two visual MeshInstance3D nodes **reuse original geometry** rather than claiming unique professionally modeled clothing topology.
+- Current silhouette/clothing seam quality is NOT final or commercially artist-approved. All source and styling assets remain marked `final_art_approved=false`.
