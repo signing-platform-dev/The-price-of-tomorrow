@@ -135,29 +135,6 @@ static func signature(state: LifeState) -> String:
 		"pending":record(state).get("pending",{}).duplicate(true),
 		"blocked_until":record(state).get("blocked_until_week",0)})
 
-## This is an ILLUSTRATIVE next-week cash-only buffer. It never projects
-## real business revenue, future wages or supplier delivery success.
-## WeekReckoning is already the canonical non-mutating household/stall preview.
-static func liquidity_snapshot(state: LifeState, payment_now: int) -> Dictionary:
-	if state == null:
-		return {"available":false}
-	var before: int = int(state.s["stats"].get("money",0))
-	var cost: int = maxi(0,payment_now)
-	var forecast: Dictionary = WeekReckoning.preview(state)
-	if not bool(forecast.get("allowed",false)):
-		return {"available":false,"cash_before":before,"paid_today":cost,
-			"cash_after_payment":before-cost}
-	var living: int = int(forecast.get("estimated_household_cost",0))
-	var active_rent: int = int(forecast.get("estimated_stall_payment_including_arrears",0))
-	var after_payment: int = before-cost
-	return {"available":true,"cash_before":before,"paid_today":cost,
-		"cash_after_payment":after_payment,
-		"next_household_estimate":living,
-		"next_stall_payment_estimate":active_rent,
-		"next_week_cash_only_buffer":after_payment-living-active_rent,
-		"estimate_not_guaranteed":true,
-		"future_income_not_included":true}
-
 static func quote(state: LifeState, action: String) -> Dictionary:
 	if state == null:
 		return {"action":action,"allowed":false,"reason":"This life has ended."}
@@ -175,7 +152,7 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"cash":int(state.s["stats"]["money"]),"focus":int(state.s["focus"]),
 		"quality":quality,
 		"units":UNITS,"total":total,"deposit":deposit,"balance":balance,
-		"cash_due_now":due_now,"liquidity":liquidity_snapshot(state,due_now),
+		"cash_due_now":due_now,
 		"extension_fee":amendment,
 		"credit_terms":_credit_terms(state),
 		"extension_trust_required":_extension_min_trust(state),
