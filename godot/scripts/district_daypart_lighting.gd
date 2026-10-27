@@ -152,6 +152,8 @@ func sync(shift_index: int, graphics_profile: String = "Balanced") -> void:
 	# stable static lighting preset compatible with reduced motion.
 	lamp_material.emission_energy_multiplier = float(data["lamps"])
 	window_material.emission_energy_multiplier = float(data["windows"])
+	for pane in window_surfaces:
+		pane.visible = active_shift == 2
 	for lamp in outdoor_lights:
 		lamp.light_energy = float(data["lamps"]) if quality != "Low" else 0.0
 	for light in indoor_lights:
