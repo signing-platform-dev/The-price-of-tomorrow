@@ -104,6 +104,7 @@ func _add_actor(info: Dictionary) -> void:
 	if ["nia","tarek"].has(str(info["id"])):
 		var licensed := RiggedCharacter.new()
 		licensed.name = "RiggedHumanoid"
+		licensed.configure(str(info["id"]),str(info.get("kind","resident")))
 		center.add_child(licensed)
 		if licensed.construct():
 			person_art.visible = false

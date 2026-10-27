@@ -20,6 +20,21 @@ var anim_names: Dictionary = {}
 var ready_to_play := false
 var model_scale := 1.0
 var axis_correction := 0.0
+var costume: CharacterWardrobe
+var character_id := "resident"
+var wardrobe_role := "resident"
+var requested_style := ""
+var activity_seconds := 0.0
+var activity_name := ""
+var activity_count := 0
+
+func configure(id: String, role: String = "resident", style: String = "") -> void:
+	character_id = id
+	wardrobe_role = role
+	requested_style = style
+	if costume != null:
+		costume.set_style(style if style != "" else costume.selected)
+
 
 func construct() -> bool:
 	if ready_to_play:
@@ -62,11 +77,17 @@ func construct() -> bool:
 		original_scene.queue_free()
 		original_scene = null
 		return false
-	for state in ["idle","walk","run"]:
+	for state in ["idle","walk","run","working"]:
+		if not anim_names.has(state):
+			continue
 		var track: Animation = animated.get_animation(str(anim_names[state]))
 		if track != null:
 			track.loop_mode = Animation.LOOP_LINEAR
 	ready_to_play = true
+	costume = CharacterWardrobe.new()
+	costume.name = "Wardrobe"
+	add_child(costume)
+	costume.setup(original_scene,character_id,wardrobe_role,requested_style)
 	transition("idle")
 	return true
 
@@ -102,14 +123,45 @@ func transition(state: String) -> void:
 	switches += 1
 
 func locomotion(walking: bool, running: bool, reduced: bool = false) -> void:
+	if activity_seconds > 0.0:
+		return
 	if reduced:
 		transition("idle")
 	else:
 		transition("run" if walking and running else ("walk" if walking else "idle"))
+
+func play_activity(activity: String, seconds: float = 1.3) -> bool:
+	if not ready_to_play or not anim_names.has(activity):
+		return false
+	activity_seconds = clampf(seconds,0.08,5.0)
+	activity_name = activity
+	activity_count += 1
+	transition(activity)
+	return true
+
+func advance_activity(delta: float) -> void:
+	if activity_seconds <= 0.0:
+		return
+	activity_seconds = maxf(0.0,activity_seconds-maxf(0.0,delta))
+	if activity_seconds <= 0.0:
+		activity_name = ""
+		transition("idle")
+
+func _process(delta: float) -> void:
+	advance_activity(delta)
+
+func change_outfit(style: String) -> bool:
+	return costume != null and costume.set_style(style)
+
+func next_outfit() -> String:
+	return costume.next_style() if costume != null else ""
+
 
 func animation_info() -> Dictionary:
 	return {"source":SOURCE,"license":"CC0-1.0","original_author":"Quaternius",
 		"loaded":ready_to_play,"skeleton_bones":bones,
 		"mesh_nodes":mesh_count,"clips":anim_names.duplicate(),
 		"current":current_state,"active_clip":current_clip,
-		"switches":switches,"model_scale":model_scale}
+		"switches":switches,"model_scale":model_scale,
+		"activity":activity_name,"activity_count":activity_count,
+		"outfit":costume.info() if costume != null else {}}
