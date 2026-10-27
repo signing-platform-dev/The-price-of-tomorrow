@@ -543,7 +543,11 @@ func _verify() -> void:
 			int(migrated.s["stats"]["money"]) != migration_money or \
 			int(migrated.s["seed"]) != migration_seed or \
 			JSON.stringify(migrated.s["street"]["inventory"]) != migration_inventory:
-		_fail("Legacy save migration damaged previous cash, RNG or inventory.")
+		_fail("Legacy supplier save migration mismatch: record present %s, cash %d expected %d, seed %d expected %d, inventory %s expected %s, save schema %s." % [
+			migrated.s["street"].has("supplier_commitment"),int(migrated.s["stats"]["money"]),
+			migration_money,int(migrated.s["seed"]),migration_seed,
+			JSON.stringify(migrated.s["street"]["inventory"]),migration_inventory,
+			str(migrated.s.get("schema_version","missing"))])
 		return
 	var damaged := LifeState.new()
 	damaged.s = migrated.s.duplicate(true)
