@@ -19,6 +19,7 @@ static func fingerprint(life: LifeState) -> String:
 		"stock":s.get("street",{}).get("inventory",{}),
 		"stall_pricing":StallEconomy.record(life).duplicate(true),
 		"staff_contract":StallWorkforce.snapshot(life),
+		"actual_customer_cases":MarketCustomerReceipts.snapshot(life),
 		"coop_until":s.get("street",{}).get("cooperative_until"),
 		"price_index":s.get("economy",{}).get("price_index"),
 		"phase":s.get("economy",{}).get("phase"),
