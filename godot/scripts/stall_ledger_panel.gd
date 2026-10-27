@@ -162,6 +162,9 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 		-int(totals["registration"]),-int(totals["rent"]),
 		-int(totals["cooperative"])])
 	_line("Recorded supplier deposits/balances paid: NC %d. These are actual cash outflows, not guaranteed inventory or sales." % -int(totals.get("supplier",0)))
+	_line("ACTUALLY PAID EMPLOYEE COMPENSATION: NC %d. Weekly wages, cleared wage debt and genuine separation compensation are expenses, not merchandise costs." % -int(totals.get("payroll",0)))
+	if int(books.get("unpaid_worker_wages",0)) > 0:
+		_line("UNPAID LABOUR CLAIM: NC %d still owed to a real employee or former employee; this is NOT included in cash already paid." % int(books["unpaid_worker_wages"]),true)
 	if bool(books.get("supplier_contract_pending",false)):
 		_line("UNPAID FORWARD OBLIGATION: NC %d due Week %d for %s stock; this amount is NOT yet in paid cash totals. Delivery can default after household/rent bills." % [
 			int(books.get("unpaid_supplier_balance",0)),int(books.get("supplier_due_week",0)),
