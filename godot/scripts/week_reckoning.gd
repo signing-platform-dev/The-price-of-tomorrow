@@ -35,6 +35,10 @@ static func preview(state: LifeState) -> Dictionary:
 	var stall_active: bool = bool(stall.get("active",false))
 	var tentative_stall_rent: int = StallEconomy.weekly_rent(forecast_index) if stall_active else 0
 	var due_stall: int = tentative_stall_rent+int(stall.get("arrears",0)) if stall_active else 0
+	var employee: Dictionary = StallWorkforce.record(state)
+	var staff_active: bool = bool(employee.get("active",false))
+	var staff_wage: int = maxi(1,roundi(float(int(employee.get("base_wage",0)))*forecast_index)) if staff_active else 0
+	var staff_arrears: int = int(employee.get("arrears",0))
 	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
 	var supplier_pending: Dictionary = supplier_book.get("pending",{})
 	var supplier_due_next: bool = not supplier_pending.is_empty() and int(supplier_pending.get("due_week",0)) <= coming_week
@@ -46,6 +50,13 @@ static func preview(state: LifeState) -> Dictionary:
 		"cash_before":cash,"debt_before":debt,"focus_before":int(state.s.get("focus",0)),
 		"estimated_household_cost":estimated_expenses,
 		"stall_active":stall_active,
+		"worker_active":staff_active,
+		"worker_name":str(employee.get("name","")) if staff_active else "",
+		"expected_payroll_before_supplier":staff_wage,
+		"wage_arrears_before":staff_arrears,
+		"estimated_worker_payment":staff_wage+staff_arrears if staff_active else 0,
+		"worker_lifetime_paid_before":int(employee.get("lifetime_paid",0)),
+		"worker_quit_count_before":int(employee.get("quit_count",0)),
 		"supplier_due_next":supplier_due_next,
 		"supplier_historic_dispute":not supplier_book.get("quarantined_pending",{}).is_empty(),
 		"supplier_balance_due":int(supplier_pending.get("balance",0)) if supplier_due_next else 0,
@@ -78,6 +89,7 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 	var actual_expense: int = int(state.s["economy"].get("weekly_household_cost",0))
 	var current_stall: Dictionary = StallEconomy.record(state)
 	var supplier_book: Dictionary = MarketSupplierCommitment.record(state)
+	var current_worker: Dictionary = StallWorkforce.record(state)
 	return {
 		"advanced":true,"week_after":after_week,"age_after":after_age,
 		"cash_before":int(before["cash_before"]),"cash_after":after_cash,
@@ -85,6 +97,9 @@ static func receipt(before: Dictionary, state: LifeState, outcome: String) -> Di
 		"debt_before":int(before["debt_before"]),"debt_after":after_debt,
 		"debt_change":after_debt-int(before["debt_before"]),
 		"actual_household_cost":actual_expense,
+		"actual_payroll_paid":int(current_worker.get("lifetime_paid",0))-int(before.get("worker_lifetime_paid_before",0)),
+		"actual_unpaid_wage_change":int(current_worker.get("arrears",0))-int(before.get("wage_arrears_before",0)),
+		"worker_departures":int(current_worker.get("quit_count",0))-int(before.get("worker_quit_count_before",0)),
 		"supplier_delivered_change":int(supplier_book.get("delivered",0))-int(before.get("supplier_delivered_before",0)),
 		"supplier_defaulted_change":int(supplier_book.get("defaulted",0))-int(before.get("supplier_defaulted_before",0)),
 		"supplier_settlement_note":str(supplier_book.get("history",[])[0].get("text","")) if (int(supplier_book.get("delivered",0)) > int(before.get("supplier_delivered_before",0)) or int(supplier_book.get("defaulted",0)) > int(before.get("supplier_defaulted_before",0))) and not supplier_book.get("history",[]).is_empty() else "",
