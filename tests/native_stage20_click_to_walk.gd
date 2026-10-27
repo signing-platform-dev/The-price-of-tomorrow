@@ -50,7 +50,14 @@ func _verify() -> void:
 		_fail("Real outdoor floor test location is not on screen: %s in %s" % [str(screen),str(root.size)])
 		return
 	if not world.call("_request_click_walking",screen):
-		_fail("Screen-space mouse click did not ray-hit actual ground collision.")
+		var direction: Vector3 = world.camera.project_ray_normal(screen)
+		var origin: Vector3 = world.camera.project_ray_origin(screen)
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin,origin+direction*150.0)
+		var found: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(ray)
+		_fail("Screen-space ground ray rejected: screen=%s origin=%s direction=%s collider=%s normal=%s point=%s, nav=%s" % [
+			str(screen),str(origin),str(direction),
+			str(found.get("collider",null)),str(found.get("normal",null)),
+			str(found.get("position",null)),str(walking.diagnostics())])
 		return
 	if not walking.active or not walking.marker.visible or \
 			walking.path.size() < 2:
