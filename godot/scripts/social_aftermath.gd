@@ -155,7 +155,7 @@ func readable_lines(count: int = 4) -> String:
 	var lines: Array[String] = []
 	for event in latest:
 		lines.append("W%d • %s" % [int(event.get("week",0)),str(event.get("fact",""))])
-	return "\n\n".join(lines)
+	return "\n\n".join(PackedStringArray(lines))
 
 func facts_for(id: String) -> String:
 	var events := for_person(id,1)
