@@ -1,5 +1,5 @@
 extends Node3D
-## 3D Stage 9: textured market surfaces, camera visibility and world-state noticeboard.
+## 3D Stage 10: directly integrated licensed Kenney CC0 market art and genuine polygon meshes.
 ## Procedural geometry and a simple avatar are temporary original placeholders.
 ## All life, economic and narrative data remain in the existing LifeState save.
 const MAIN_SCENE := "res://godot/scenes/main.tscn"
@@ -14,6 +14,7 @@ var market_navigation: MarketNavigation
 var market_people: MarketActors
 var dressing: SceneDressing
 var market_quality: MarketQuality
+var kenney_models: KenneyMarketSet
 var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
 var visibility_controller: MarketCameraVisibility
@@ -70,6 +71,10 @@ func _ready() -> void:
 		market_quality.name = "BatchedMarketQuality"
 		add_child(market_quality)
 		market_quality.build()
+		kenney_models = KenneyMarketSet.new()
+		kenney_models.name = "KenneyLicensedMarketArt"
+		add_child(kenney_models)
+		kenney_models.construct()
 		market_surfaces = MarketSurfacePass.new()
 		market_surfaces.name = "OriginalMarketMaterialPass"
 		add_child(market_surfaces)
@@ -1168,6 +1173,8 @@ func _apply_quality_preset() -> void:
 		dressing.visible = graphics_profile != "Low"
 	if market_quality != null:
 		market_quality.visible = graphics_profile != "Low"
+	if kenney_models != null:
+		kenney_models.quality_visible(graphics_profile != "Low")
 	if market_surfaces != null:
 		market_surfaces.set_active(graphics_profile != "Low")
 	var sun: DirectionalLight3D = get_node_or_null("Sun")
@@ -1286,3 +1293,11 @@ func _has_player_collision() -> bool:
 		if child is CollisionShape3D and (child as CollisionShape3D).shape != null:
 			return true
 	return false
+
+func stage10_diagnostics() -> Dictionary:
+	return {"hub":hub_id,
+		"licensed_asset_scene":kenney_models.diagnostics() if kenney_models != null else {},
+		"licensed_assets_visible":kenney_models != null and kenney_models.visible,
+		"original_market_neighborhood":kit != null and interior_count() == 3,
+		"player_collision_preserved":_has_player_collision(),
+		"quality_profile":graphics_profile}
