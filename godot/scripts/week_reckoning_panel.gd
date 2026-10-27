@@ -128,7 +128,11 @@ func show_forecast(data: Dictionary) -> void:
 			int(data.get("estimated_private_housing_rent",0)),
 			int(data.get("housing_arrears_before",0))],true)
 	elif str(data.get("housing_mode","shared")) == "family":
-		_add_line("RELATIVES' SHARED ROOF: a contribution toward living costs lowers the estimate; every fourth week consumes one real opportunity for family care. Existing rent debt is not cancelled.",true)
+		_add_line("RELATIVES' SHARED ROOF: living costs are shared, but caregiving is voluntary and costs one finite time at Home. After two missed four-week obligations, relatives may withdraw their offer; old rent debts survive.",true)
+		if bool(data.get("housing_care_due_next",false)):
+			_add_line("FAMILY CARE RECKONING NEXT WEEK: %s. Previously missed cycles: %d. No action automatically takes your time." % [
+				"Care already given" if bool(data.get("housing_care_given_this_cycle",false)) else "Care not yet provided",
+				int(data.get("housing_missed_care_cycles_before",0))],true)
 	elif int(data.get("housing_arrears_before",0)) > 0:
 		_add_line("OLDER PRIVATE RENT: NC %d still owed even though the private lease has ended." % int(data["housing_arrears_before"]),true)
 	if bool(data.get("stall_active",false)):
@@ -197,8 +201,10 @@ func show_receipt(data: Dictionary) -> void:
 				str(data.get("housing_mode_after","shared")).to_upper()],true)
 			if int(data.get("actual_housing_evictions_change",0)) > 0:
 				_add_line("Private room tenancy ended after repeated missed rent. The original debt still exists.",true)
-		if int(data.get("actual_family_attention_spent",0)) > 0:
-			_add_line("One finite time unit went toward responsibilities under relatives' shared roof.",true)
+		if int(data.get("actual_family_care_missed_cycle_change",0)) > 0:
+			_add_line("RELATIVES' RESPONSE: this care obligation went unmet and family trust declined. No time was secretly deducted.",true)
+		if int(data.get("actual_family_invitation_withdrawals",0)) > 0:
+			_add_line("Relatives withdrew the offer of shared accommodation after repeated neglected responsibilities. Existing rent debts remain owed.",true)
 		if int(data.get("actual_payroll_paid",0)) > 0 or int(data.get("actual_unpaid_wage_change",0)) != 0 or int(data.get("worker_departures",0)) > 0:
 			_add_line("REAL EMPLOYEE PAYROLL: NC %d paid; documented unpaid salary change %+d. Worker departures this week: %d. Payroll was accounted before supplier settlement." % [
 				int(data.get("actual_payroll_paid",0)),int(data.get("actual_unpaid_wage_change",0)),int(data.get("worker_departures",0))],true)
