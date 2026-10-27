@@ -846,6 +846,10 @@ func talk_to_npc(id: String, approach: String) -> String:
 		return "Unknown approach."
 	if approach == "request" and int(s["stats"]["network"]) < 2:
 		return "You do not yet have the contacts to ask this favor."
+	if approach == "request":
+		var blocked_introduction: String = NPCReciprocity.request_availability(s,id)
+		if blocked_introduction != "":
+			return blocked_introduction
 	s["focus"] -= 1
 	npc["contact_week"] = s["week"]
 	var response := ""
@@ -876,6 +880,9 @@ func talk_to_npc(id: String, approach: String) -> String:
 	_remember(id + ": " + response, "relationship")
 	save_game()
 	return response
+
+func introduction_availability(id: String) -> String:
+	return NPCReciprocity.request_availability(s,id)
 
 func reciprocity_availability(id: String) -> String:
 	return NPCReciprocity.availability(s,id)
