@@ -63,11 +63,17 @@ func sync_state(life: LifeState) -> void:
 		"units":int(pending.get("units",0)),
 		"quality":str(pending.get("quality",""))}
 	if not pending.is_empty():
-		status_label.text = "COOPERATIVE · YOUR SIGNED ORDER\n#%d · %d %s bundles\nNC %d DUE WEEK %d\nDeposits cannot be refunded" % [
-			int(pending.get("id",0)),int(pending.get("units",0)),
-			str(pending.get("quality","")).to_upper(),int(pending.get("balance",0)),
-			int(pending.get("due_week",0))]
-		face_material.albedo_color = Color("#625039")
+		if int(pending.get("balance",0)) == 0:
+			status_label.text = "COOPERATIVE · PREPAID ORDER\n#%d · %d %s bundles\nPAID IN FULL · WEEK %d DELIVERY\nBinding purchase; no refund" % [
+				int(pending.get("id",0)),int(pending.get("units",0)),
+				str(pending.get("quality","")).to_upper(),int(pending.get("due_week",0))]
+			face_material.albedo_color = Color("#315949")
+		else:
+			status_label.text = "COOPERATIVE · YOUR SIGNED ORDER\n#%d · %d %s bundles\nNC %d DUE WEEK %d\nDeposit cannot be refunded" % [
+				int(pending.get("id",0)),int(pending.get("units",0)),
+				str(pending.get("quality","")).to_upper(),int(pending.get("balance",0)),
+				int(pending.get("due_week",0))]
+			face_material.albedo_color = Color("#625039")
 	elif week < int(book.get("blocked_until_week",0)):
 		status_label.text = "COOPERATIVE · CONTRACT RESTRICTED\nMissed supplier balance\nNo forward orders until Week %d\nAsk the clerk about your account" % int(book["blocked_until_week"])
 		face_material.albedo_color = Color("#634039")
