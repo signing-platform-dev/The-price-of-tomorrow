@@ -184,12 +184,53 @@ func _verify() -> void:
 			StallWorkforce.customer_service_bonus(arrears_worker) != 0:
 		_fail("Unpaid worker was still compelled to supply a free sales bonus.")
 		return
+	# A manager cannot force a still-unpaid person onto another
+	# productive rota merely by changing the name of their assignment.
+	var withheld_snapshot: String = JSON.stringify(arrears_worker.s)
+	var coerced_offer: Dictionary = arrears_worker.workforce_quote("assign_stockcare")
+	var coerced_outcome: String = arrears_worker.workforce_action("assign_stockcare")
+	if bool(coerced_offer.get("allowed",true)) or \
+			not str(coerced_offer.get("reason","")).contains("unpaid") or \
+			not coerced_outcome.contains("refuses") or \
+			JSON.stringify(arrears_worker.s) != withheld_snapshot:
+		_fail("Unpaid worker was forced into stockcare despite documented wage arrears.")
+		return
 	arrears_worker.s["stats"]["money"] = int(StallWorkforce.snapshot(arrears_worker)["arrears"])
 	arrears_worker.s["focus"] = 5
 	arrears_worker.workforce_action("settle_wage_arrears")
 	if int(StallWorkforce.snapshot(arrears_worker)["arrears"]) != 0 or \
 			StallWorkforce.customer_service_bonus(arrears_worker) <= 0:
 		_fail("Worker pay settlement failed to remove the documented strike without inventing clients.")
+		return
+	# Actual employee payroll is senior to supplier settlement. The
+	# cooperative's cash pressure preview must disclose those salaries
+	# instead of overstating the money left for stock delivery.
+	var payroll_supplier: LifeState = _employer("STAGE33-PAYROLL-SUPPLIER","esi")
+	payroll_supplier.street_action("join_coop")
+	payroll_supplier.forward_order_action("reserve_basic")
+	payroll_supplier.end_week()
+	var before_supplier_view: String = JSON.stringify(payroll_supplier.s)
+	var canonical_view: Dictionary = WeekReckoning.preview(payroll_supplier)
+	var supplier_cash_only: Dictionary = SupplierDeskPanel.liquidity_snapshot(payroll_supplier,0,"")
+	var supplier_remaining: int = int(canonical_view.get("supplier_balance_due",0))
+	var due_payroll: int = int(canonical_view.get("estimated_worker_payment",0))
+	var expected_available: int = int(payroll_supplier.s["stats"]["money"]) - \
+		int(canonical_view.get("estimated_household_cost",0)) - \
+		int(canonical_view.get("estimated_stall_payment_including_arrears",0)) - \
+		due_payroll - supplier_remaining
+	var paid_ahead: Dictionary = SupplierDeskPanel.liquidity_snapshot(
+		payroll_supplier,supplier_remaining,"prepay_balance")
+	if not bool(supplier_cash_only.get("available",false)) or \
+			not bool(canonical_view.get("supplier_due_next",false)) or \
+			due_payroll < 65 or \
+			int(supplier_cash_only.get("next_worker_payroll_estimate",-1)) != due_payroll or \
+			int(supplier_cash_only.get("next_supplier_balance_due",-1)) != supplier_remaining or \
+			int(supplier_cash_only.get("next_week_cash_only_buffer",0)) != expected_available or \
+			int(paid_ahead.get("next_worker_payroll_estimate",-1)) != due_payroll or \
+			int(paid_ahead.get("next_supplier_balance_due",-1)) != 0 or \
+			int(paid_ahead.get("next_week_cash_only_buffer",0)) != expected_available or \
+			JSON.stringify(payroll_supplier.s) != before_supplier_view:
+		_fail("Supplier quote omitted real priority payroll, paid twice or mutated income without consent.")
 		return
 	# A Stage 32 saved employment contract without new Stage 33 role
 	# keys must retain the employee, salary, cash, and real ownership.
