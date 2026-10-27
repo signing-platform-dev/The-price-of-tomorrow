@@ -1,4 +1,4 @@
-# The Price of Tomorrow — Stage 17 CLOSED PLAYTEST
+# The Price of Tomorrow — Stage 18 CLOSED PLAYTEST
 
 **This is an unfinished prototype, NOT a commercial game release.**
 You can play existing economic, civic and social simulation systems, but
@@ -25,6 +25,18 @@ mouse wheel changes zoom. **Interact** acts near people or entrances.
 **F2** optional Life Threads, **F3** graphics, **F4** witnessed NPC City Echoes,
 **F5** optional FPS recorder, **F6** reduced motion, and **F7** locally
 recorded voluntary playtest diagnostics.
+
+## Stage 18: offline human feedback form and safe sharing
+After a real physical PC play session, open the included
+`STAGE18_OFFLINE_FEEDBACK.html` file in your normal browser. The page
+works offline and exports a JSON feedback file only when you choose
+**Export JSON to my device**. It does not transmit or auto-upload any data.
+The developer can review that file locally using:
+`python3 release/stage18_triage.py feedback1.json feedback2.json --out local-summary.json`
+Do not submit a form you did not actually test. Before sharing, inspect
+for accidental personal information (including free-text issue details).
+The automatic summary strips all issue descriptions, machine details and
+local filenames, but does not independently verify who tested anything.
 
 ## Human testing protocol (target 30–60 minutes)
 Begin with no imported saves. Walk and interact with two distinct NPCs;

@@ -1,0 +1,29 @@
+name: Stage 18 offline feedback privacy and validation
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'release/STAGE18_OFFLINE_FEEDBACK.html'
+      - 'release/stage18_triage.py'
+      - 'tests/test_stage18_triage.py'
+      - '.github/workflows/stage18-feedback.yml'
+permissions:
+  contents: read
+jobs:
+  stage18-evidence-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify report schemas, local triage and privacy contract
+        run: python3 -m unittest discover -s tests -p 'test_stage18_triage.py' -v
+      - name: JavaScript syntax check of OFFLINE HTML form
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('release/STAGE18_OFFLINE_FEEDBACK.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+          assert len(scripts) == 1, 'exactly one inline script required'
+          pathlib.Path('/tmp/tpt-offline-form.js').write_text(scripts[0], encoding='utf-8')
+          PY
+          node --check /tmp/tpt-offline-form.js
