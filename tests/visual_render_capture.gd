@@ -63,6 +63,28 @@ func _render_review() -> void:
 	if not await _capture("old_market_exterior"):
 		_fail("Actual external 3D frame capture unavailable or visually blank.")
 		return
+	# Stage 22: real Godot rendered mid-day versus dusk pixel evidence.
+	# These are the very same 3D buildings, textures, physical characters
+	# and camera; only the player's local daypart lighting changes.
+	world.call("_change_market_shift") # opening -> midday
+	await _stable_frame()
+	if not await _capture("stage22_midday_living_market"):
+		_fail("Actual midday directional sun/ambient world failed to render.")
+		return
+	world.call("_change_market_shift") # midday -> dusk, switch fixtures ON
+	await _stable_frame()
+	if not await _capture("stage22_dusk_illuminated_market"):
+		_fail("Actual dusk sky, facade panes and electric lamps failed to render.")
+		return
+	var stage22_changed_pixels: int = _changed_character_pixels(
+		"stage22_midday_living_market","stage22_dusk_illuminated_market")
+	if stage22_changed_pixels < 700:
+		_fail("Actual 3D world pixels barely changed across dayparts: %d" % stage22_changed_pixels)
+		return
+	print("STAGE22 PIXEL PASS: %d actual lighting-dependent sample pixels changed" %
+		stage22_changed_pixels)
+	world.call("_change_market_shift") # dusk -> opening; staff available
+
 	# Stage 20: real navigation region returns a ground-route; actual 3D
 	# player walks toward a visible teal physical destination, without
 	# teleporting or triggering economy interactions. This is Godot/Mesa,
@@ -352,6 +374,7 @@ func _render_review() -> void:
 		"stage19_week_reckoning":world.stage19_diagnostics(),
 		"stage20_collision_navigation":world.stage20_diagnostics(),
 		"stage21_citizen_approach":world.stage21_diagnostics(),
+		"stage22_real_daypart_lighting":world.stage22_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -361,7 +384,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE21 RENDERED REVIEW PASS: actual 3D citizen approach, guided walking, week settlement and runner-labelled metrics.json")
+	print("STAGE22 RENDERED REVIEW PASS: actual changed daylight-to-dusk pixels, live citizen approach, physical walking and runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
