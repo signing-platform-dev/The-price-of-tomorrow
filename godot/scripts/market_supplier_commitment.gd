@@ -44,6 +44,12 @@ static func migrate(street: Dictionary) -> void:
 			if not raw_pending.has(field):
 				invalid = true
 		if not invalid:
+			for numeric_field in ["id","units","price","deposit","balance","due_week"]:
+				if not (raw_pending[numeric_field] is int or raw_pending[numeric_field] is float):
+					invalid = true
+			if not raw_pending["quality"] is String:
+				invalid = true
+		if not invalid:
 			if not ["basic","quality"].has(str(raw_pending["quality"])) or \
 					int(raw_pending["id"]) < 1 or int(raw_pending["units"]) != UNITS or \
 					int(raw_pending["price"]) < 1 or int(raw_pending["deposit"]) < 1 or \
