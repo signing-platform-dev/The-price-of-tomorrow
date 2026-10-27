@@ -184,6 +184,11 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 			int(paid_ticket.get("units",0)),int(paid_ticket.get("cash_received",0))],true)
 	else:
 		_line("No actual recorded buyer receipt. Unsold inventory and future customer demand remain uncertain.")
+	_line("Actual after-sales settlement: NC %d in historical cash refunds; %d replacement goods issued (NC %d verified stock cost, %d unknown-cost parcels). This is NOT a reduction to the original documented gross sales ticket." % [
+		int(customers.get("real_refund_cash_paid",0)),
+		int(customers.get("actual_replacements",0)),
+		int(customers.get("verified_replacement_cost",0)),
+		int(customers.get("unpriced_replacement_units",0))])
 	var buyer_issue: Dictionary = customers.get("oldest_unresolved",{})
 	if not buyer_issue.is_empty():
 		_line("UNRESOLVED CUSTOMER CONCERN #%d: one %s bundle, original paid share NC %d. Status %s; %d other open/contested matters in the register. Allegation NOT proven." % [
