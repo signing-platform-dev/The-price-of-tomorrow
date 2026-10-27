@@ -177,6 +177,12 @@ static func quote(state: LifeState, action: String) -> Dictionary:
 		"signature":signature(state),"candidate":id,
 		"candidate_name":str(terms.get("name",work.get("name",""))),
 		"candidate_perspective":str(terms.get("perspective","")),
+		"shift_now":str(work.get("work_mode","counter")),
+		"shift_requested":str(SHIFT_ACTIONS.get(action,"")),
+		"strain":int(work.get("strain",0)),
+		"rest_requested":int(work.get("strain",0)) >= REST_REQUEST_STRAIN,
+		"candidate_service_bonus":int(terms.get("service_bonus",0)),
+		"candidate_stockcare_spoilage_multiplier":float(terms.get("spoilage_multiplier",1.0)),
 		"weekly_wage_estimate":contract_wage if action.begins_with("hire_") else wage_due(state),
 		"upfront_cash":upfront,"arrears":int(work["arrears"]),
 		"separation_cost":separation_due(state) if action == "end_contract" else 0,
@@ -204,9 +210,19 @@ static func execute(state: LifeState, action: String) -> String:
 		work["last_hired_week"] = week
 		work["last_paid_week"] = week
 		work["missed_weeks"] = 0
+		work["work_mode"] = "counter"
+		work["strain"] = 0
+		work["last_assignment_week"] = 0
+		work["last_counter_sale_week"] = 0
 		work["termination_reason"] = ""
 		message = "%s accepted a documented NC %d base weekly wage. The first inflation-indexed wage falls due NEXT week after household expenses and stall rent, before supplier settlement. The worker has obligations and may leave if not paid." % [
 			str(work["name"]),int(work["base_wage"])]
+	elif SHIFT_ACTIONS.has(action):
+		var role: String = str(SHIFT_ACTIONS[action])
+		work["work_mode"] = role
+		work["last_assignment_week"] = week
+		message = "%s accepted %s duty. This used a real management time unit, not cash. COUNTER can influence authentic buyers; STOCKCARE protects real owned goods; PAID REST protects the person while yielding no commercial bonus. Wages are still owed." % [
+			str(work.get("name","Employee")),role.to_upper()]
 	elif action == "settle_wage_arrears":
 		var cleared: int = int(work["arrears"])
 		state.s["stats"]["money"] = int(state.s["stats"]["money"])-cleared
@@ -266,6 +282,25 @@ static func charge_week(state: LifeState) -> String:
 			work["termination_reason"] = "Worker withdrew labour after repeated missed wages."
 			message += " They chose to leave the job. The player's wage debt did NOT disappear."
 			state._effects({"stress":2,"trust":-1})
+	if bool(work["active"]):
+		var role: String = str(work.get("work_mode","counter"))
+		if role == "rest":
+			work["strain"] = maxi(0,int(work["strain"])-3)
+			work["rest_weeks"] = int(work["rest_weeks"])+1
+			message += " Paid rest reduced accumulated exhaustion; no shop benefits were generated."
+		else:
+			work["strain"] = int(work["strain"])+(2 if role == "counter" else 1)
+			var week_key: String = "counter_weeks" if role == "counter" else "stockcare_weeks"
+			work[week_key] = int(work.get(week_key,0))+1
+			if int(work["strain"]) >= REST_REQUEST_STRAIN:
+				message += " %s requested rest and may withhold labour until recovered." % str(work["name"])
+			if int(work["strain"]) >= OVERWORK_EXIT_STRAIN:
+				work["active"] = false
+				work["quit_count"] = int(work["quit_count"])+1
+				work["overwork_exits"] = int(work["overwork_exits"])+1
+				work["termination_reason"] = "Worker ended an unsafe sustained rota; recorded wage claims remain."
+				message += " They withdrew their labour permanently after repeated rest requests were ignored."
+				state._effects({"stress":1,"trust":-1})
 	if not bool(StallEconomy.record(state).get("active",false)) and bool(work["active"]):
 		work["active"] = false
 		work["termination_reason"] = "The market stall closed; recorded wage claims remain."
@@ -287,4 +322,12 @@ static func snapshot(state: LifeState) -> Dictionary:
 		"termination_reason":str(work["termination_reason"]),
 		"hire_week":int(work["hire_week"]),
 		"last_paid_week":int(work["last_paid_week"]),
+		"work_mode":str(work.get("work_mode","counter")),
+		"strain":int(work.get("strain",0)),
+		"rest_requested":int(work.get("strain",0)) >= REST_REQUEST_STRAIN,
+		"service_bonus":customer_service_bonus(state),
+		"spoilage_multiplier":spoilage_multiplier(state),
+		"last_assignment_week":int(work.get("last_assignment_week",0)),
+		"overwork_exits":int(work.get("overwork_exits",0)),
+		"rest_weeks":int(work.get("rest_weeks",0)),
 		"has_no_automatic_income":true}
