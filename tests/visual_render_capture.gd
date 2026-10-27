@@ -85,6 +85,27 @@ func _render_review() -> void:
 		return
 	world.set_physics_process(true)
 	world.player_walk.stop("render_review_reset")
+	# Stage 21: actual real, live on-duty character selection in the
+	# physical 3D world. A golden world-space circle marks the person,
+	# but the dialogue does NOT appear automatically or charge resources.
+	var stage21_vendor: Dictionary = {}
+	for visible_contact in world.market_people.visible_contacts("outdoor"):
+		if str(visible_contact.get("id","")) == "vendor":
+			stage21_vendor = visible_contact
+			break
+	if stage21_vendor.is_empty() or not world.call("_request_actor_approach",stage21_vendor):
+		_fail("Stage 21 visible physical vendor could not be approached.")
+		return
+	world.set_physics_process(false)
+	await _stable_frame()
+	if not world.citizen_approach.interest_marker.visible or world.dialogue.visible:
+		_fail("Stage 21 actor visual marker must be visible without automatic dialogue.")
+		return
+	if not await _capture("stage21_physical_citizen_approach"):
+		_fail("Stage 21 real 3D citizen focus screenshot did not render.")
+		return
+	world.citizen_approach.clear("render_review_reset")
+	world.set_physics_process(true)
 	# Stage 14 product-view screenshot: the guide is an actual in-world
 	# overlay over actual Godot 3D, not a generated concept mockup.
 	world.call("_choose_life_thread","livelihood")
@@ -330,6 +351,7 @@ func _render_review() -> void:
 		"stage16_social_aftermath":world.stage16_diagnostics(),
 		"stage19_week_reckoning":world.stage19_diagnostics(),
 		"stage20_collision_navigation":world.stage20_diagnostics(),
+		"stage21_citizen_approach":world.stage21_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -339,7 +361,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE20 RENDERED REVIEW PASS: real guided walking, week preview/settlement, and runner-labelled metrics.json")
+	print("STAGE21 RENDERED REVIEW PASS: actual 3D citizen approach, guided walking, week settlement and runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
