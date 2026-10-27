@@ -93,7 +93,8 @@ func construct() -> void:
 	column.add_child(notes_label)
 
 func show_report(data: Dictionary) -> void:
-	title_label.text = str(data.get("title","Choose a life thread"))
+	var raw_title: String = str(data.get("title","Choose a life thread"))
+	title_label.text = "LIFE THREAD • " + raw_title.split(":")[0]
 	details_label.text = str(data.get("body",""))
 	cost_label.text = str(data.get("last_cost",""))
 	latest_label.text = str(data.get("latest",""))
