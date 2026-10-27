@@ -124,7 +124,7 @@ func _ready() -> void:
 	player_walk = PlayerWalkNavigator.new()
 	player_walk.name = "OutdoorPhysicalClickToWalk"
 	add_child(player_walk)
-	player_walk.setup(market_navigation)
+	player_walk.setup(market_navigation,explorer)
 	visibility_controller = MarketCameraVisibility.new()
 	visibility_controller.name = "CameraOcclusionGuard"
 	add_child(visibility_controller)
@@ -768,7 +768,7 @@ func _physics_process(delta: float) -> void:
 	var travel_direction := Vector3(axes.x, 0, axes.y).rotated(Vector3.UP, camera_pivot.rotation.y)
 	if player_walk != null and current_space == "outdoor":
 		if axes.length_squared() > 0.02:
-			if player_walk.active:
+			if player_walk.active or player_walk.pending:
 				player_walk.stop("manual_override")
 		elif player_walk.active:
 			travel_direction = player_walk.heading(explorer.position)
