@@ -29,6 +29,7 @@ var market_surfaces: MarketSurfacePass
 var market_bulletin: MarketBulletin
 var market_stock_display: MarketStockDisplay
 var market_cost_board: MarketCostBoard
+var customer_notice: MarketCustomerNotice
 var hired_worker: MarketWorkerPresence
 var stall_sign: StallOccupancySign
 var stall_panel: StallLedgerPanel
@@ -128,6 +129,10 @@ func _ready() -> void:
 		add_child(market_cost_board)
 		market_cost_board.construct()
 		market_cost_board.sync_state(life)
+		customer_notice = MarketCustomerNotice.new()
+		add_child(customer_notice)
+		customer_notice.construct()
+		customer_notice.sync_state(life)
 		hired_worker = MarketWorkerPresence.new()
 		add_child(hired_worker)
 		hired_worker.construct()
@@ -1319,6 +1324,8 @@ func _confirm_stall_action() -> void:
 		market_bulletin.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if customer_notice != null:
+		customer_notice.sync_state(life)
 	if hired_worker != null:
 		hired_worker.sync_state(life)
 	if outcome_line != null:
@@ -1334,6 +1341,14 @@ func stage25_diagnostics() -> Dictionary:
 		"panel_visible":stall_panel != null and stall_panel.visible,
 		"panel_mode":stall_panel.mode if stall_panel != null else ""}
 
+
+
+func stage34_diagnostics() -> Dictionary:
+	if life == null:
+		return {"installed":false}
+	return {"real_sales":MarketCustomerReceipts.snapshot(life),
+		"3d_notice":customer_notice.diagnostics() if customer_notice != null else {},
+		"read_only":true}
 
 
 func stage33_diagnostics() -> Dictionary:
@@ -1693,6 +1708,8 @@ func _choose_actor_action(action: String) -> void:
 		stall_sign.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if customer_notice != null:
+		customer_notice.sync_state(life)
 	if hired_worker != null:
 		hired_worker.sync_state(life)
 	_refresh_resource_line()
@@ -1856,6 +1873,8 @@ func _advance_week() -> void:
 		supplier_contract_sign.sync_state(life)
 	if market_cost_board != null:
 		market_cost_board.sync_state(life)
+	if customer_notice != null:
+		customer_notice.sync_state(life)
 	if hired_worker != null:
 		hired_worker.sync_state(life)
 	_refresh_resource_line()
