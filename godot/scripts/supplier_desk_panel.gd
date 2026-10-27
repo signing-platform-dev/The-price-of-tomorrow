@@ -102,7 +102,7 @@ func show_dashboard(life: LifeState) -> void:
 	visible = true
 	_mode("dashboard")
 	title_label.text = "Your stock commitments · Week %d" % int(life.s["week"])
-	summary.text = "Reserve now, pay later. Unlike buying owned stock today, this agreement risks losing a nonrefundable deposit."
+	summary.text = "Choose when to pay. Keeping cash for household bills risks default at delivery; paying the balance early protects delivery but ties up money now."
 	_erase(details)
 	_erase(option_buttons)
 	var book: Dictionary = MarketSupplierCommitment.record(life)
@@ -116,19 +116,31 @@ func show_dashboard(life: LifeState) -> void:
 		_line("ACTIVE ORDER #%d · %d %s bundles · Week %d due · NC %d balance outstanding." % [
 			int(pending["id"]),int(pending["units"]),str(pending["quality"]),
 			int(pending["due_week"]),int(pending["balance"])],true)
-		_line("NC %d deposit already spent. Cancelling forfeits it. Delivery requires full payment after the household bill and any stall rent." % int(pending["deposit"]))
+		if int(pending.get("balance",0)) == 0:
+			_line("FULLY PREPAID in Week %d. Cash is already committed. Goods arrive in Week %d; this binding order cannot be cancelled." % [
+				int(pending.get("prepaid_week",0)),int(pending["due_week"])],true)
+		else:
+			_line("NC %d deposit spent; cancelling now forfeits it. You may pay the remaining NC %d early, or keep cash for household bills and risk non-delivery." % [
+				int(pending["deposit"]),int(pending["balance"])])
 	_line("Previously delivered: %d · Defaults: %d · Cancelled: %d." % [
 		int(book["delivered"]),int(book["defaulted"]),int(book["cancelled"])])
 	if int(life.s["week"]) < int(book.get("blocked_until_week",0)):
 		_line("COOPERATIVE CONTRACT SUSPENSION: New forward orders unavailable until Week %d after the unpaid settlement." % int(book["blocked_until_week"]),true)
-	for op in ["reserve_basic","reserve_quality","cancel_order"]:
+	for op in ["reserve_basic","reserve_quality","prepay_balance","cancel_order"]:
 		var data: Dictionary = MarketSupplierCommitment.quote(life,op)
 		var button := Button.new()
-		var label_text := "Reserve 8 everyday bundles" if op == "reserve_basic" else (
-			"Reserve 8 quality bundles" if op == "reserve_quality" else "Cancel and forfeit deposit")
-		if op != "cancel_order":
-			label_text += " · NC %d now + NC %d Week %d" % [
-				int(data["deposit"]),int(data["balance"]),int(data["due_week"])]
+		var label_text := ""
+		match op:
+			"reserve_basic":
+				label_text = "Reserve 8 everyday bundles · NC %d now + NC %d Week %d" % [
+					int(data["deposit"]),int(data["balance"]),int(data["due_week"])]
+			"reserve_quality":
+				label_text = "Reserve 8 quality bundles · NC %d now + NC %d Week %d" % [
+					int(data["deposit"]),int(data["balance"]),int(data["due_week"])]
+			"prepay_balance":
+				label_text = "Pay remaining NC %d EARLY · 1 time; order becomes binding" % int(data["balance"])
+			"cancel_order":
+				label_text = "Cancel and forfeit deposit · 1 time"
 		button.text = label_text + (" — " + str(data["reason"]) if not bool(data["allowed"]) else "")
 		button.disabled = not bool(data["allowed"])
 		button.custom_minimum_size = Vector2(0,49)
@@ -145,7 +157,7 @@ func _select(life: LifeState, action: String) -> void:
 	visible = true
 	_mode("preview")
 	title_label.text = "Confirm forward obligation · Week %d" % int(quote["week"])
-	summary.text = "No cash, time or inventory has changed. Confirm only if you accept the deposit loss and future payment risk."
+	summary.text = "Nothing has been deducted yet. The chosen payment timing has real, irreversible opportunity costs."
 	_erase(details)
 	_erase(option_buttons)
 	_line("Your cash NC %d · Remaining time %d. This decision costs 1 time unit." % [
@@ -153,6 +165,13 @@ func _select(life: LifeState, action: String) -> void:
 	if str(action) == "cancel_order":
 		_line("CANCEL ORDER: permanently surrender NC %d paid deposit; no stock or refund is received." % int(quote["deposit"]),true)
 		_line("Any unpaid NC %d future balance is cancelled." % int(quote["balance"]))
+	elif str(action) == "prepay_balance":
+		_line("PAY NC %d NOW to clear the entire remaining balance for order #%d." % [
+			int(quote["cash_due_now"]),int(quote["pending"].get("id",0))],true)
+		_line("You will have NC %d left BEFORE household expenses and any stall rent. This decision also uses one time unit." % [
+			int(quote["cash"])-int(quote["cash_due_now"])],true)
+		_line("The agreement becomes binding: you cannot cancel or recover prepaid money. No bundles arrive until Week %d." % int(quote["due_week"]))
+		_line("Unlike leaving a balance to the future, the supplier will not charge it again at delivery. You may still need to borrow for household essentials.")
 	else:
 		_line("Pay NC %d NONREFUNDABLE deposit today for 8 %s bundles." % [
 			int(quote["deposit"]),str(quote["quality"])],true)
@@ -177,8 +196,11 @@ func show_receipt(life: LifeState, original: Dictionary, result: String) -> void
 		int(life.s["street"]["inventory"]["quality"])])
 	var pending: Dictionary = MarketSupplierCommitment.record(life).get("pending",{})
 	if not pending.is_empty():
-		_line("Remaining obligation: NC %d due in Week %d. Your NC %d deposit has already left cash." % [
-			int(pending["balance"]),int(pending["due_week"]),int(pending["deposit"])])
+		if int(pending.get("balance",0)) == 0:
+			_line("PAID IN FULL: 8 bundles remain with the cooperative until Week %d. No future supplier balance is due; cancellation is unavailable." % int(pending["due_week"]),true)
+		else:
+			_line("Remaining obligation: NC %d due in Week %d. Your NC %d deposit has already left cash." % [
+				int(pending["balance"]),int(pending["due_week"]),int(pending["deposit"])])
 	back_button.grab_focus()
 
 func _confirm() -> void:
