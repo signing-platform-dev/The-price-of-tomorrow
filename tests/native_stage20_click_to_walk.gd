@@ -10,6 +10,7 @@ func _fail(why: String) -> void:
 	quit(1)
 
 func _verify() -> void:
+	root.size = Vector2i(1280,800)
 	var original := LifeState.new()
 	original.new_game("PRIVATE STAGE20 WALK QA","working")
 	original.travel("market")
@@ -46,7 +47,7 @@ func _verify() -> void:
 	var screen: Vector2 = world.camera.unproject_position(target)
 	if screen.x < 0.0 or screen.y < 0.0 or \
 			screen.x > root.size.x or screen.y > root.size.y:
-		_fail("Real outdoor floor test location is not on screen.")
+		_fail("Real outdoor floor test location is not on screen: %s in %s" % [str(screen),str(root.size)])
 		return
 	if not world.call("_request_click_walking",screen):
 		_fail("Screen-space mouse click did not ray-hit actual ground collision.")
