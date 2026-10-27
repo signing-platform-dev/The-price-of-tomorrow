@@ -10,6 +10,8 @@ const GRAVITY := 22.0
 
 var life: LifeState
 var life_threads: LifeThreads
+var npc_dialogue: NPCDialogue
+var last_actor_voice := ""
 var thread_panel: LifeThreadsPanel
 var thread_button: Button
 var kit: MarketKit
@@ -66,6 +68,7 @@ func _ready() -> void:
 		return
 	life_threads = LifeThreads.new(life)
 	life_threads.refresh()
+	npc_dialogue = NPCDialogue.new(life)
 	_create_environment()
 	_create_market()
 	dressing = SceneDressing.new()
@@ -965,6 +968,7 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	if str(actor.get("kind","")) != "actor" or life == null or not life.is_alive():
 		return
 	selected_actor = actor.duplicate()
+	last_actor_voice = ""
 	if thread_panel != null:
 		thread_panel.visible = false
 	dialogue.visible = true
@@ -972,6 +976,7 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 
 func _close_actor_dialogue() -> void:
 	selected_actor = {}
+	last_actor_voice = ""
 	if dialogue != null:
 		dialogue.visible = false
 
@@ -983,6 +988,8 @@ func _render_actor_dialogue() -> void:
 		control.queue_free()
 	_dialogue_label(str(selected_actor.get("name","Market contact")), true)
 	_dialogue_label(str(selected_actor.get("role","")) + " — interaction occurs in this physical location.")
+	if last_actor_voice != "":
+		_dialogue_label(last_actor_voice)
 	var kind: String = str(selected_actor.get("actor_kind",""))
 	var actions: Array = []
 	if kind == "trade":
@@ -1012,9 +1019,16 @@ func _render_actor_dialogue() -> void:
 	elif kind == "person":
 		actions = ["listen","request","challenge"]
 		var id: String = str(selected_actor.get("npc_id",""))
+		if npc_dialogue != null:
+			_dialogue_label(npc_dialogue.character_line(id))
 		_dialogue_label("Relationship: %d. Conversations cost one time unit and may change trust." %
 			int(life.s["relations"].get(id,0)))
-		_dialogue_label("People may refuse favors, remember conversations, or be elsewhere next week.")
+		if npc_dialogue != null:
+			_dialogue_label(npc_dialogue.relationship_summary(id))
+		var open_offer: Dictionary = NPCReciprocity.pending(life.s,id)
+		if not open_offer.is_empty():
+			actions.append("reciprocate")
+		_dialogue_label("Introduction favors can create time-bound obligations. You may repay them or let them lapse.")
 	else:
 		_dialogue_label("No service is available from this contact.")
 	for action in actions:
@@ -1033,7 +1047,9 @@ func _render_actor_dialogue() -> void:
 			reason = "Need two time units and NC 100."
 		elif kind == "person":
 			var npc_id := str(selected_actor.get("npc_id",""))
-			if int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
+			if action == "reciprocate":
+				reason = life.reciprocity_availability(npc_id)
+			elif int(life.s["npcs"][npc_id].get("contact_week",0)) == int(life.s["week"]):
 				reason = "You already spoke this week."
 			elif int(life.s["focus"]) < 1:
 				reason = "No time remaining this week."
@@ -1069,6 +1085,10 @@ func _choose_actor_action(action: String) -> void:
 	var before: Dictionary = life_threads._snapshot() if life_threads != null else {}
 	var actor_id: String = str(selected_actor.get("npc_id",""))
 	var message: String = perform_world_action(action)
+	# Every authored reaction is grounded in a canonical result. A failed
+	# request gets a refusal, never the granted-favor voice or obligation.
+	if npc_dialogue != null and actor_id != "":
+		last_actor_voice = npc_dialogue.react(actor_id,action,message)
 	if life_threads != null:
 		life_threads.action_result(action,actor_id,before,message)
 	_update_life_thread_hud()
@@ -1084,7 +1104,7 @@ func _choose_actor_action(action: String) -> void:
 	if soundtrack != null:
 		soundtrack.cue("decline" if _action_failed(message) else "confirm")
 	if outcome_line != null:
-		outcome_line.text = message
+		outcome_line.text = last_actor_voice if actor_id != "" and last_actor_voice != "" else message
 	if market_bulletin != null:
 		market_bulletin.sync_state(life)
 	_refresh_resource_line()
@@ -1127,10 +1147,10 @@ func perform_world_action(action: String) -> String:
 			response = life.apply_job("accounts_clerk")
 		elif action == "take_accounts_shift":
 			response = life.work_shift() if str(life.s["finance"].get("job_id","")) == "accounts_clerk" else "You are not employed as an accounts clerk."
-	elif kind == "person" and ["listen","request","challenge"].has(action):
+	elif kind == "person" and ["listen","request","challenge","reciprocate"].has(action):
 		var npc_id: String = str(selected_actor.get("npc_id",""))
 		if market_people != null and market_people.npc_visible(npc_id) and 				str(life.s["npcs"].get(npc_id,{}).get("district","")) == hub_id:
-			response = life.talk_to_npc(npc_id,action)
+			response = life.reciprocate_npc(npc_id) if action == "reciprocate" else life.talk_to_npc(npc_id,action)
 		else:
 			response = "This person has left the market."
 	return response
@@ -1168,6 +1188,13 @@ func _advance_week() -> void:
 		outcome_line.text = message
 	if market_bulletin != null:
 		market_bulletin.sync_state(life)
+	# Let actual neglected favors surface as a social consequence,
+	# alongside the original market negotiation and household bill.
+	var past_due: Array = life.s.get("social_reciprocity",{}).get("history",[])
+	if not past_due.is_empty() and int(past_due[0].get("week",0)) == int(life.s["week"]) and 			str(past_due[0].get("status","")) == "elapsed":
+		message += " A contact's expectations changed after an unreturned favor."
+		if outcome_line != null:
+			outcome_line.text = message
 	_refresh_resource_line()
 	if not life.is_alive():
 		_leave_world()
@@ -1446,3 +1473,13 @@ func stage14_diagnostics() -> Dictionary:
 		"real_week":int(life.s.get("week",0)) if life != null else 0,
 		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
 		"real_time":int(life.s.get("focus",0)) if life != null else 0}
+
+func stage15_diagnostics() -> Dictionary:
+	var actor_id: String = str(selected_actor.get("npc_id",""))
+	return {"authored_characters":npc_dialogue.characters.size() if npc_dialogue != null else 0,
+		"dialogue_open":dialogue != null and dialogue.visible,
+		"actor_id":actor_id,
+		"actor_line":npc_dialogue.character_line(actor_id) if npc_dialogue != null and actor_id != "" else "",
+		"last_authored_reply":last_actor_voice,
+		"open_obligations":life.s.get("social_reciprocity",{}).get("open",{}).size() if life != null else 0,
+		"resolved_social_events":life.s.get("social_reciprocity",{}).get("history",[]).size() if life != null else 0}
