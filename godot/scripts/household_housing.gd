@@ -15,7 +15,8 @@ static func initial() -> Dictionary:
 		"last_changed_week":0,"last_charged_week":0,"evictions":0,
 		"lifetime_setup":0,"lifetime_premium_paid":0,
 		"family_attention_weeks":0,"care_last_week":0,"care_due_last_week":0,
-		"missed_care_cycles":0,"family_invitation_withdrawn":0,"history":[]}
+		"missed_care_cycles":0,"family_invitation_withdrawn":0,
+		"family_blocked_until_week":0,"history":[]}
 
 static func migrate(saved: Dictionary) -> void:
 	if not saved.has("household_housing") or not saved["household_housing"] is Dictionary:
@@ -32,7 +33,8 @@ static func migrate(saved: Dictionary) -> void:
 		record["history"] = []
 	for field in ["arrears","missed_weeks","last_changed_week","last_charged_week",
 		"evictions","lifetime_setup","lifetime_premium_paid","family_attention_weeks",
-		"care_last_week","care_due_last_week","missed_care_cycles","family_invitation_withdrawn"]:
+		"care_last_week","care_due_last_week","missed_care_cycles","family_invitation_withdrawn",
+		"family_blocked_until_week"]:
 		if not record[field] is int and not record[field] is float:
 			record[field] = defaults[field]
 		record[field] = maxi(0,int(record[field]))
@@ -78,6 +80,8 @@ static func availability(state: LifeState, action: String) -> String:
 		if int(s["stats"].get("money",0)) < _inflated(state,MOVE_SETUP_BASE):
 			return "The non-refundable private-room setup payment is not affordable."
 	elif action == "share_family":
+		if int(housing.get("family_blocked_until_week",0)) > int(s["week"]):
+			return "After a broken sharing agreement, the relatives will reconsider only in Week %d or later." % int(housing["family_blocked_until_week"])
 		if mode == "family":
 			return "You are already sharing household responsibilities with relatives."
 		if int(s["stats"].get("family",0)) < 1:
@@ -193,6 +197,7 @@ static func charge_week(state: LifeState) -> String:
 		if int(housing["missed_care_cycles"]) >= 2:
 			housing["mode"] = "shared"
 			housing["family_invitation_withdrawn"] = int(housing["family_invitation_withdrawn"])+1
+			housing["family_blocked_until_week"] = week+12
 			neglected += " After repeated neglect, the relatives withdrew their offer of shared accommodation. Your previous private-room debts remain owed."
 		_note(housing,week,neglected)
 		state._remember(neglected,"family")
