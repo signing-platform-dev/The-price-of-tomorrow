@@ -1277,4 +1277,12 @@ func stage9_diagnostics() -> Dictionary:
 		"materials":market_surfaces.diagnostics() if market_surfaces != null else {},
 		"bulletin":market_bulletin.canonical_status() if market_bulletin != null else {},
 		"occlusion":visibility_controller.diagnostics() if visibility_controller != null else {},
-		"player_collision_preserved":explorer != null and explorer.get_node_or_null("CollisionShape3D") != null}
+		"player_collision_preserved":_has_player_collision()}
+
+func _has_player_collision() -> bool:
+	if explorer == null:
+		return false
+	for child in explorer.get_children():
+		if child is CollisionShape3D and (child as CollisionShape3D).shape != null:
+			return true
+	return false
