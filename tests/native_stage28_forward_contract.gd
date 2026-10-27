@@ -100,6 +100,18 @@ func _verify() -> void:
 			bool(MarketSupplierCommitment.quote(deceased,"cancel_order").get("allowed",true)):
 		_fail("Death erased a true unpaid supplier claim or minted estate cash or goods.")
 		return
+	# Historic or partially migrated saves may contain an overdue order.
+	# A read-only week preview must expose its balance before it is settled.
+	var overdue := LifeState.new()
+	overdue.s = life.s.duplicate(true)
+	overdue.s["street"]["supplier_commitment"]["pending"]["due_week"] = int(overdue.s["week"])-1
+	var overdue_snapshot: String = JSON.stringify(overdue.s)
+	var overdue_forecast: Dictionary = WeekReckoning.preview(overdue)
+	if not bool(overdue_forecast.get("supplier_due_next",false)) or \
+			int(overdue_forecast.get("supplier_balance_due",-1)) != int(order["balance"]) or \
+			JSON.stringify(overdue.s) != overdue_snapshot:
+		_fail("Restored overdue supplier balances were hidden or consumed preview resources.")
+		return
 	var held: String = JSON.stringify(life.s)
 	if life.forward_order_action("reserve_quality").contains("Forward order #") or JSON.stringify(life.s) != held:
 		_fail("An active forward order allowed a second overlapping order.")
