@@ -144,6 +144,13 @@ func _verify() -> void:
 		_fail("Worker migration minted a contract or disturbed an old finite life.")
 		return
 	# The real 3D market hires an employee only through the physical kiosk.
+	# Make a clean saved world fixture so older tests' saves cannot make
+	# the kiosk appear leased before this specific native acceptance.
+	var physical_fixture := LifeState.new()
+	physical_fixture.new_game("STAGE32-3D","working")
+	physical_fixture.travel("market")
+	physical_fixture.s["stats"]["money"] = 3000
+	physical_fixture.save_game()
 	var scene: PackedScene = load("res://godot/scenes/free_roam.tscn")
 	if scene == null:
 		_fail("Missing actual 3D market.")
