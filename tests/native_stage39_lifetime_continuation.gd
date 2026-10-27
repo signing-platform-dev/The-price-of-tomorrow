@@ -125,7 +125,9 @@ func _verify() -> void:
 		{"id":"suspension","place":"market","event":"later_after_pause","choice":"mutual"},
 		{"id":"rapid_completion","place":"harbor","event":"later_after_road","choice":"name"},
 		{"id":"fractured_compromise","place":"home","event":"later_after_split","choice":"school"}]
-	var all_outcome_events: Array = outcomes.map(func(x: Dictionary) -> String: return str(x["event"]))
+	var all_outcome_events: Array = []
+	for option in outcomes:
+		all_outcome_events.append(str(option["event"]))
 	for outcome in outcomes:
 		var route := LifeState.new()
 		route.new_game("Stage39 Aftermath", "working")
