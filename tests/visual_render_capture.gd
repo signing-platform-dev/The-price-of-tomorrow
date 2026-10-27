@@ -245,6 +245,18 @@ func _render_review() -> void:
 		_fail("Real weekly household consequence screenshot missing.")
 		return
 	world.call("_toggle_life_threads")
+	# Before the market purchase the real source dialogue already met Nia.
+	# The subsequent independent weekly Nia/Tarek credit bargain is now
+	# witnessed by the persisted read-only F4 city echo journal.
+	if world.social_aftermath == null or world.social_aftermath.for_person("nia").is_empty():
+		_fail("No witnessed independent NPC follow-up after real weekly simulation.")
+		return
+	world.call("_toggle_city_echoes")
+	await _stable_frame()
+	if not await _capture("stage16_observed_independent_market_followup"):
+		_fail("City Echoes F4 observed-aftereffect journal did not render.")
+		return
+	world.call("_toggle_city_echoes")
 	var report := {
 		"test":"Stage 7 reference hardware/software-render sample",
 		"resolution":[root.size.x,root.size.y],
@@ -263,6 +275,7 @@ func _render_review() -> void:
 		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"stage14_real_decisions":world.stage14_diagnostics(),
 		"stage15_recorded_social_reactions":world.stage15_diagnostics(),
+		"stage16_social_aftermath":world.stage16_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -272,7 +285,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE15 RENDERED REVIEW PASS: sixteen actual images and a runner-labelled metrics.json")
+	print("STAGE16 RENDERED REVIEW PASS: seventeen actual images and runner-labelled metrics.json")
 	world.free()
 	quit(0)
 

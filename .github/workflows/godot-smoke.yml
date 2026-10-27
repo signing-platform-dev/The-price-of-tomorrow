@@ -81,3 +81,6 @@ jobs:
 
       - name: Stage 15 distinctive canonical NPC voices and true relationship consequences
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage15_dialogue_consequences.gd
+
+      - name: Stage 16 authentic social aftermath, F4 city echoes and untouched NPC privacy
+        run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage16_social_aftermath.gd

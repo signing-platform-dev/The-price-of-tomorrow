@@ -1,3 +1,12 @@
+# 3D Stage 16 — Witnessed NPC Aftereffects and City Echoes (October 27, 2026)
+
+- Implemented additive read-only `social_aftermath` observation record (max 48 entries) that watches only actual weekly `LifeState` NPC moves, canonical districts and market-credit commitment signals **after the player's prior real encounters**.
+- Added optional **F4 City echoes** in-game button/panel with source-grounded public changes, dates and an explicit disclaimer that independent NPC decisions are not caused by the protagonist.
+- NPC-specific follow-up lines now include relevant observed changes when the player meets an actual character again. No direct relation/network/money/time changes or invented privacy-sensitive motives.
+- No-reward, bounded, cross-save persistence. Old saves start with an empty baseline; the diary cannot backfill made-up past events or duplicate the same week.
+- Native Godot 4.7.2 regression performs actual in-world Nia/Tarek conversations, autonomous market-credit tightening, next week's independent district routes, same-week deduplication, save/load, a capped chronicle and empty histories of never-met strangers.
+- Actual software-rendered Godot screenshot captures the **verified F4 follow-up** after a real market credit event; human artistic/usability and real-device performance audits remain necessary.
+
 # Stage 15 — Individuated NPC Dialogue and Consequence Ledger (October 27, 2026)
 
 - Authored nine distinct provisional psychological voices and conflicts for the full fictional cast, including contractor Nia, financier Tarek, family member Mira, organizer Bako, reporter Ama, politician Daniel, auditor Elias, teacher Samuel and clinician Zara.

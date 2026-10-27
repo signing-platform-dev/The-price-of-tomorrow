@@ -11,6 +11,9 @@ const GRAVITY := 22.0
 var life: LifeState
 var life_threads: LifeThreads
 var conversations: NpcConversations
+var social_aftermath: SocialAftermath
+var city_echo_panel: CityEchoPanel
+var city_echo_button: Button
 var conversation_feedback := ""
 var thread_panel: LifeThreadsPanel
 var thread_button: Button
@@ -68,6 +71,8 @@ func _ready() -> void:
 		return
 	life_threads = LifeThreads.new(life)
 	conversations = NpcConversations.new(life)
+	social_aftermath = SocialAftermath.new(life)
+	social_aftermath.initialize()
 	life_threads.refresh()
 	_create_environment()
 	_create_market()
@@ -548,6 +553,20 @@ func _create_hud() -> void:
 	thread_panel.dismissed.connect(_toggle_life_threads)
 	canvas.add_child(thread_panel)
 	_update_life_thread_hud()
+	city_echo_button = Button.new()
+	city_echo_button.name = "CityEchoShortcut"
+	city_echo_button.text = "City echoes  [F4]"
+	city_echo_button.offset_left = 299.0
+	city_echo_button.offset_right = 525.0
+	city_echo_button.offset_top = 129.0
+	city_echo_button.offset_bottom = 170.0
+	city_echo_button.pressed.connect(_toggle_city_echoes)
+	canvas.add_child(city_echo_button)
+	city_echo_panel = CityEchoPanel.new()
+	city_echo_panel.construct()
+	city_echo_panel.dismissed.connect(_toggle_city_echoes)
+	canvas.add_child(city_echo_panel)
+	city_echo_panel.update_entries(social_aftermath)
 	var exit_button := Button.new()
 	exit_button.text = "Back to life dashboard  [Esc / B]"
 	exit_button.anchor_left = 1.0
@@ -971,6 +990,8 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	conversation_feedback = ""
 	if thread_panel != null:
 		thread_panel.visible = false
+	if city_echo_panel != null:
+		city_echo_panel.visible = false
 	dialogue.visible = true
 	_render_actor_dialogue()
 
@@ -1023,6 +1044,10 @@ func _render_actor_dialogue() -> void:
 		_dialogue_label("Relationship: %d (%s). Conversations cost one time unit." % [
 			int(social.get("relationship",0)),str(social.get("relationship_word","cautious"))])
 		_dialogue_label(str(social.get("last_exchange","No previous exchange.")))
+		if social_aftermath != null:
+			var independently_observed: String = social_aftermath.facts_for(id)
+			if independently_observed != "":
+				_dialogue_label(independently_observed)
 		if conversation_feedback != "":
 			_dialogue_label("CONSEQUENCE RECORDED\n"+conversation_feedback)
 		_dialogue_label("Each approach has different risks. Their words are not a promise of cooperation.")
@@ -1174,7 +1199,14 @@ func _advance_week() -> void:
 		return
 	_close_actor_dialogue()
 	var previous: Dictionary = life_threads._snapshot() if life_threads != null else {}
+	var social_previous: Dictionary = social_aftermath.snapshot() if social_aftermath != null else {}
 	var message: String = life.end_week()
+	if social_aftermath != null:
+		var echoes: int = social_aftermath.observe_week(social_previous)
+		if echoes > 0:
+			message += "  %d independently observed changes recorded [F4]." % echoes
+		if city_echo_panel != null:
+			city_echo_panel.update_entries(social_aftermath)
 	if life_threads != null:
 		life_threads.week_result(previous,message)
 	_update_life_thread_hud()
@@ -1323,6 +1355,8 @@ func _unhandled_key_accessibility(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F2:
 			_toggle_life_threads()
+		elif event.keycode == KEY_F4:
+			_toggle_city_echoes()
 		elif event.keycode == KEY_F3:
 			_cycle_graphics_profile()
 		elif event.keycode == KEY_F5:
@@ -1443,6 +1477,8 @@ func _toggle_life_threads() -> void:
 	if dialogue != null and dialogue.visible:
 		return
 	thread_panel.visible = not thread_panel.visible
+	if thread_panel.visible and city_echo_panel != null:
+		city_echo_panel.visible = false
 	_update_life_thread_hud()
 
 func _update_life_thread_hud() -> void:
@@ -1474,3 +1510,22 @@ func stage15_diagnostics() -> Dictionary:
 		"real_week":int(life.s.get("week",0)) if life != null else 0,
 		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
 		"real_focus":int(life.s.get("focus",0)) if life != null else 0}
+
+func _toggle_city_echoes() -> void:
+	if city_echo_panel == null:
+		return
+	if dialogue != null and dialogue.visible:
+		return
+	city_echo_panel.visible = not city_echo_panel.visible
+	if city_echo_panel.visible:
+		if thread_panel != null:
+			thread_panel.visible = false
+		city_echo_panel.update_entries(social_aftermath)
+
+func stage16_diagnostics() -> Dictionary:
+	return {"social_witness":social_aftermath.diagnostics() if social_aftermath != null else {},
+		"echo_ui_available":city_echo_panel != null,
+		"echo_visible":city_echo_panel != null and city_echo_panel.visible,
+		"week":int(life.s.get("week",0)) if life != null else 0,
+		"cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
+		"focus":int(life.s.get("focus",0)) if life != null else 0}
