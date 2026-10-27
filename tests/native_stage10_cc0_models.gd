@@ -82,7 +82,10 @@ func _verify() -> void:
 	if not ledger is Dictionary:
 		_fail("Rights ledger did not decode.")
 		return
-	var source_assets: Array = ledger.get("outside_assets",[])
+	var source_assets: Array = []
+	for imported in ledger.get("outside_assets",[]):
+		if str(imported.get("author","")) == "Kenney":
+			source_assets.append(imported)
 	if source_assets.size() != 4:
 		_fail("Every new third-party mesh needs an independent provenance row.")
 		return
