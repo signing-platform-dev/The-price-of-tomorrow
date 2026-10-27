@@ -9,6 +9,7 @@ func _fail(reason: String) -> void:
 	quit(1)
 
 func _verify() -> void:
+	print("STAGE13 TRACE 01 start")
 	var seed := LifeState.new()
 	seed.new_game("True-clothes QA","working")
 	seed.travel("market")
@@ -16,6 +17,7 @@ func _verify() -> void:
 	if stage == null:
 		_fail("Old Market source scene not found.")
 		return
+	print("STAGE13 TRACE 02 instantiated")
 	var world: Node3D = stage.instantiate()
 	root.add_child(world)
 	for n in range(4):
@@ -25,6 +27,7 @@ func _verify() -> void:
 	if rig == null or not rig.garments_ready_to_play or rig.costume == null:
 		_fail("Skinned stage 11 protagonist or costume source not available.")
 		return
+	print("STAGE13 TRACE 03 world built")
 	var apparel: SkinnedOutfitLayers = rig.costume.true_garments
 	if apparel == null or not apparel.garments_ready:
 		_fail("Real source-weighted garment shell extraction failed.")
@@ -59,6 +62,7 @@ func _verify() -> void:
 		if pverts.size() < 150 or joints.size() != weights.size() or 				joints.size() < pverts.size()*4:
 			_fail("Garment material is just a rigid shell with no vertex-weight stream.")
 			return
+	print("STAGE13 TRACE 04 skinned layers valid")
 	var old_jacket_color: Color = (apparel.garments["UpperGarment"] as MeshInstance3D).material_override.albedo_color
 	var start_cash: int = int(world.life.s["stats"]["money"])
 	var start_focus: int = int(world.life.s["focus"])
@@ -90,6 +94,7 @@ func _verify() -> void:
 	if int(world.life.s["stats"]["money"]) != start_cash or 			int(world.life.s["focus"]) != start_focus or 			int(world.life.s["week"]) != start_week:
 		_fail("Pure avatar rendering changed game money/time/life.")
 		return
+	print("STAGE13 TRACE 05 animation and economy")
 	var saved := LifeState.new()
 	if str(saved.s.get("visual_preferences",{}).get("avatar_style","")) != "Office":
 		_fail("Visual style did not persist with save and other player settings.")
@@ -115,6 +120,7 @@ func _verify() -> void:
 	if not world.call("enter_room","cooperative") or not world.call("leave_room"):
 		_fail("Outfit upgrade broke walkable workplaces and their exits.")
 		return
+	print("STAGE13 TRACE 06 NPC and entry checks")
 	world.free()
 	var reload_scene: Node3D = stage.instantiate()
 	root.add_child(reload_scene)
@@ -124,6 +130,7 @@ func _verify() -> void:
 		_fail("A game reload lost the player's separate fitted-clothing state.")
 		return
 	reload_scene.free()
+	print("STAGE13 TRACE 07 world reloaded")
 	var ledger: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art_manifest.json"))
 	if not ledger is Dictionary:
 		_fail("Third-party/procedural-art provenance ledger unreadable.")
