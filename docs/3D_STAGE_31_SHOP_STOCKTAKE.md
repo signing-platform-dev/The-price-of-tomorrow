@@ -15,6 +15,7 @@ At the player's real **leased Old Market stall**, a new original **3D stock cost
 - How many basic/quality units the player physically owns.
 - The real remaining verified paid stock acquisition cost (noncash inventory value, **not** current spendable money).
 - A prominently labelled count of **unknown-cost older stock**, and an unverified warning if cost records do not match the physical count.
+- A separate **unexplained stock adjustment** category for physical parcels missing from previously VERIFIED paid cost lots: their historic acquisition cost is preserved as an unexplained adjustment, explicitly **not** counted as sales, known spoilage, or refunded cash. No arbitrary theft or guilt assumption is made.
 - The **most recent actual sale**, distinguishing a verified per-sale gross contribution (cash receipts less known merchandise cost) from a sale with unknown historic basis. It says clearly **NOT NET PROFIT**: rent, general overhead, debt service, household costs and other claims are not all included.
 - Whether a formal weekly count has been documented, and in which week.
 
