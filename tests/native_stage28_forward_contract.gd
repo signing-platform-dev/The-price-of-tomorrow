@@ -633,6 +633,66 @@ func _verify() -> void:
 		_fail("Actual 3D supplier notice and paid market bundles did not reconcile at delivery.")
 		return
 	world.free()
+	# Fresh actual Old Market scene: an extension is available ONLY from
+	# the real clerk, and its 3D notice must reflect the new deadline.
+	var amend_world_life := LifeState.new()
+	amend_world_life.new_game("STAGE28-PHYSICAL-AMENDMENT","working")
+	amend_world_life.travel("market")
+	amend_world_life.s["stats"]["money"] = 2000
+	var amend_world: Node3D = scene.instantiate()
+	root.add_child(amend_world)
+	for i in range(8):
+		await physics_frame
+	if not amend_world.call("enter_room","cooperative") or not _near_clerk(amend_world):
+		_fail("Cannot physically renegotiate with the cooperative clerk.")
+		return
+	amend_world.life.street_action("join_coop")
+	amend_world.call("_open_supplier_desk")
+	var amendment_panel: SupplierDeskPanel = amend_world.supplier_panel
+	amendment_panel.call("_select",amend_world.life,"reserve_quality")
+	if amendment_panel.mode != "preview":
+		_fail("Cooperative clerk cannot create a normal payable contract.")
+		return
+	amendment_panel.confirm_button.pressed.emit()
+	amendment_panel.back_button.pressed.emit()
+	amend_world.call("_open_supplier_desk")
+	var initial_due: int = int(MarketSupplierCommitment.record(amend_world.life).get("pending",{}).get("due_week",0))
+	var initial_balance: int = int(MarketSupplierCommitment.record(amend_world.life).get("pending",{}).get("balance",0))
+	var unchanged_before_ui: String = JSON.stringify(amend_world.life.s)
+	amendment_panel.call("_select",amend_world.life,"extend_order")
+	if amendment_panel.mode != "preview" or \
+			int(amendment_panel.proposal.get("new_due_week",-1)) != initial_due+1 or \
+			JSON.stringify(amend_world.life.s) != unchanged_before_ui:
+		_fail("Physical renegotiation silently altered the due date before consent.")
+		return
+	var fee_now: int = int(amendment_panel.proposal.get("extension_fee",0))
+	var money_before_amend: int = int(amend_world.life.s["stats"]["money"])
+	var time_before_amend: int = int(amend_world.life.s["focus"])
+	amendment_panel.confirm_button.pressed.emit()
+	var actual_amend: Dictionary = MarketSupplierCommitment.record(amend_world.life).get("pending",{})
+	var amended_visual: Dictionary = amend_world.stage28_diagnostics().get("supplier_sign",{})
+	if amendment_panel.mode != "receipt" or \
+			int(amend_world.life.s["stats"]["money"]) != money_before_amend-fee_now or \
+			int(amend_world.life.s["focus"]) != time_before_amend-1 or \
+			int(actual_amend.get("due_week",-1)) != initial_due+1 or \
+			int(actual_amend.get("balance",-1)) != initial_balance or \
+			int(amended_visual.get("extension_count",0)) != 1 or \
+			not str(amended_visual.get("status_text","")).contains("EXTENDED ONCE"):
+		_fail("An actually approved physical supplier amendment failed its saved cash/date/sign contract.")
+		return
+	var paid_amendment: String = JSON.stringify(amend_world.life.s)
+	amend_world.call("_confirm_supplier_order")
+	if JSON.stringify(amend_world.life.s) != paid_amendment:
+		_fail("Repeated supplier amendment receipt charged extra money.")
+		return
+	amendment_panel.back_button.pressed.emit()
+	amend_world.call("_open_supplier_desk")
+	amendment_panel.call("_select",amend_world.life,"extend_order")
+	if amendment_panel.mode != "dashboard" or \
+			JSON.stringify(amend_world.life.s) != paid_amendment:
+		_fail("Physical counter permitted a second fee-based delivery extension.")
+		return
+	amend_world.free()
 	print("STAGE28 PASS: physical contract consent, locked paid stock, cash-after-bills delivery,")
 	print("default/forfeiture, read-only quote and week preview, replay and stale-term protection.")
 	quit(0)
