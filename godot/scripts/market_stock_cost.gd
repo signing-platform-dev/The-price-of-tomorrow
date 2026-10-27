@@ -192,11 +192,27 @@ static func snapshot(state: LifeState) -> Dictionary:
 	var book: Dictionary = record(state)
 	var valued: int = 0
 	var qty_known: int = 0
+	var detail: Dictionary = {}
+	var physical_difference: int = 0
 	for kind in KINDS:
+		var type_cost: int = 0
+		var type_qty: int = 0
 		for lot in book[kind]:
-			qty_known += int(lot["qty"])
-			valued += int(lot["cost"])
+			type_qty += int(lot["qty"])
+			type_cost += int(lot["cost"])
+		qty_known += type_qty
+		valued += type_cost
+		var missing_basis: int = maxi(0,int(book.get("unknown_"+kind,0)))
+		var owned: int = maxi(0,int(state.s["street"]["inventory"].get(kind,0)))
+		var mismatch: int = owned-type_qty-missing_basis
+		physical_difference += absi(mismatch)
+		detail[kind] = {"owned":owned,"known_units":type_qty,
+			"unknown_units":missing_basis,"verified_paid_cost":type_cost,
+			"unreconciled_units":mismatch}
 	return {"week":int(state.s["week"]),
+		"types":detail,
+		"unreconciled_quantity":physical_difference,
+		"physical_count_agrees_with_basis":physical_difference == 0,
 		"known_owned_units":qty_known,
 		"unknown_owned_units":int(book["unknown_basic"])+int(book["unknown_quality"]),
 		"known_owned_cost":valued,
