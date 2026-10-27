@@ -34,7 +34,7 @@ func _capture(name_value: String) -> bool:
 	# A full-screen dark modal intentionally occludes the colorful 3D city.
 	# Its proof is live, readable UI and a real pixel change on settlement.
 	# Other outdoor/interior frames retain the stricter color diversity gate.
-	var palette_floor: int = 4 if name_value.begins_with("stage19_") or name_value.begins_with("stage24_") else 7
+	var palette_floor: int = 4 if name_value.begins_with("stage19_") or name_value.begins_with("stage24_") or name_value.begins_with("stage25_lease_") else 7
 	if unique_buckets.size() < palette_floor:
 		push_error("The rendered screenshot contains too few distinct color regions ("+str(unique_buckets.size())+").")
 		return false
@@ -352,6 +352,57 @@ func _render_review() -> void:
 		_fail("Stock purchase did not materially change the physical 3D trade stall pixels: %d" % purchased_3d_pixel_change)
 		return
 	print("STAGE23 PURCHASED CARGO PIXEL PASS: %d actual pixels changed" % purchased_3d_pixel_change)
+	# Stage 25: the same exact real 3D stall sign changes when the
+	# player pays rent at its *physical* outdoor decision kiosk.
+	world.explorer.position = Vector3(-6.30,0.20,-7.25)
+	world.explorer.velocity = Vector3.ZERO
+	world.call("_sync_camera")
+	world.set_physics_process(false)
+	await _stable_frame()
+	if not await _capture("stage25_unleased_stall_in_3d"):
+		_fail("True unleased physical market display did not render.")
+		return
+	world.call("_open_stall_desk")
+	if world.stall_panel == null or world.stall_panel.mode != "dashboard":
+		_fail("Actual outdoor market failed to open occupancy ledger.")
+		return
+	world.stall_panel.call("_choose","lease")
+	if world.stall_panel.mode != "preview":
+		_fail("Real lease consent preview didn't open in Godot.")
+		return
+	await _stable_frame()
+	if not await _capture("stage25_lease_before_real_debit"):
+		_fail("3D lease forecast before genuine cash debit didn't render.")
+		return
+	world.stall_panel.confirm_button.pressed.emit()
+	if world.stall_panel.mode != "receipt" or \
+			not world.stall_sign.status.text.contains("LEASE ACTIVE"):
+		_fail("Actually paid lease did not update physical sign and receipt.")
+		return
+	await _stable_frame()
+	if not await _capture("stage25_lease_actual_paid_receipt"):
+		_fail("Paid and recorded stall occupancy receipt didn't render.")
+		return
+	var lease_receipt_pixels: int = _changed_character_pixels(
+		"stage25_lease_before_real_debit","stage25_lease_actual_paid_receipt")
+	if lease_receipt_pixels < 180:
+		_fail("The real lease receipt didn't visually differ from its read-only quote.")
+		return
+	world.stall_panel.close_button.pressed.emit()
+	await _stable_frame()
+	if not await _capture("stage25_active_stall_in_3d"):
+		_fail("True leased physical market display didn't render.")
+		return
+	var lease_sign_pixels: int = _changed_character_pixels(
+		"stage25_unleased_stall_in_3d","stage25_active_stall_in_3d")
+	if lease_sign_pixels < 18:
+		_fail("Actual 3D stall status sign did not change when rent was paid: %d" % lease_sign_pixels)
+		return
+	print("STAGE25 PIXEL PASS: genuine paid lease receipt %d / physical stall sign %d" %
+		[lease_receipt_pixels,lease_sign_pixels])
+	world.set_physics_process(true)
+	world.explorer.position = (vendor["node"] as Node3D).position+Vector3(0,0.08,0)
+	world.call("_sync_camera")
 	world.call("_update_proximity")
 	world.call("_activate_closest")
 	world.call("_choose_actor_action","sell")
@@ -430,6 +481,7 @@ func _render_review() -> void:
 		"stage22_real_daypart_lighting":world.stage22_diagnostics(),
 		"stage23_real_market_stock":world.stage23_diagnostics(),
 		"stage24_counter_decision":world.stage24_diagnostics(),
+		"stage25_stall_tenancy":world.stage25_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -439,7 +491,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE24 RENDERED REVIEW PASS: true quoted-and-paid counter, owned 3D stock, dusk and economic life")
+	print("STAGE25 RENDERED REVIEW PASS: actual paid physical stall tenancy, trade and immutable finite-life economy")
 	world.free()
 	quit(0)
 
