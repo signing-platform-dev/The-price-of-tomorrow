@@ -47,6 +47,7 @@ static func preview(state: LifeState) -> Dictionary:
 		"estimated_household_cost":estimated_expenses,
 		"stall_active":stall_active,
 		"supplier_due_next":supplier_due_next,
+		"supplier_historic_dispute":not supplier_book.get("quarantined_pending",{}).is_empty(),
 		"supplier_balance_due":int(supplier_pending.get("balance",0)) if supplier_due_next else 0,
 		"supplier_units_due":int(supplier_pending.get("units",0)) if supplier_due_next else 0,
 		"supplier_type_due":str(supplier_pending.get("quality","")) if supplier_due_next else "",
