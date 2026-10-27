@@ -131,6 +131,18 @@ func _verify() -> void:
 				JSON.stringify(forged.s) != fake_original:
 			_fail("Inflated consumer demand was accepted without the exact original paid sale share.")
 			return
+	# Malformed recorded invoice types must not be coerced into valid
+	# buyer compensation merely because an integer conversion succeeds.
+	var typed := LifeState.new()
+	typed.s = original.s.duplicate(true)
+	var typed_book: Dictionary = MarketCustomerReceipts.record(typed)
+	typed_book["claims"][0]["paid_for_unit"] = str(refund_amount)
+	var typed_snapshot: String = JSON.stringify(typed.s)
+	if bool(MarketCustomerReceipts.quote(typed,"refund_customer").get("allowed",true)) or \
+			not MarketCustomerReceipts.execute(typed,"refund_customer").contains("invalid recorded field types") or \
+			JSON.stringify(typed.s) != typed_snapshot:
+		_fail("Typed historic claim data improperly created a real cash transfer.")
+		return
 	# Ticket rollover must NEVER erase evidence supporting an unresolved
 	# claimant. Forty later real market sales can push old normal tickets
 	# off the bounded list, but the old still-open paid ticket stays.
