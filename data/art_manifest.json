@@ -80,6 +80,13 @@
       "kind": "code_generated_original",
       "rights_basis": "Original geometry and Godot Skeleton3D/BoneAttachment3D costume accents, palette variations, and non-final clothing overlay on separately CC0-licensed Quaternius skinned asset",
       "final_art_approved": false
+    },
+    {
+      "id": "original_source_derived_skin_weighted_outfits",
+      "path": "godot/scripts/skinned_outfit_layers.gd",
+      "kind": "code_generated_original",
+      "rights_basis": "Project-written conservative retopology-free shells extracted from existing Quaternius CC0 human.glb bone-weighted skin vertices; matching source skeleton and skin resource. No third-party garment library.",
+      "final_art_approved": false
     }
   ],
   "outside_assets": [
@@ -197,5 +204,5 @@
     }
   ],
   "no_final_art_claim": true,
-  "rights_review_status": "Stage 12 adds original bone-attached costume accents and imported authored Working activity animations to the existing audited Quaternius CC0 rig. These are not professionally tailored/skinned garments and remain not final art approved."
+  "rights_review_status": "Stage 13 adds original skinned upper/lower garment shell geometry built from existing audited CC0 source's weighted triangles, not professional licensed costume meshes. Imported rig provenance unchanged. Human design review outstanding."
 }
