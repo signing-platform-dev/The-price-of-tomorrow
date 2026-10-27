@@ -68,6 +68,16 @@ func _render_review() -> void:
 		return
 	world.explorer.position = Vector3(0,0.2,-3)
 	world.call("_sync_camera")
+	# Real Godot rendering from actual licensed mesh at the Old Market's
+	# northwest private residences. This is not generated concept art.
+	world.explorer.position = Vector3(-8.3,0.2,12.1)
+	world.camera.size = 18.0
+	world.call("_sync_camera")
+	await _stable_frame()
+	if not await _capture("stage10_kenney_authored_building"):
+		_fail("Real authored Kenney OBJ model screenshot is blank or unavailable.")
+		return
+	world.explorer.position = Vector3(0,0.2,-3)
 	world.camera.size = 11.0
 	world.call("_sync_camera")
 	await _stable_frame()
@@ -107,6 +117,7 @@ func _render_review() -> void:
 		"geometry":world.stage7_metrics(),
 		"character_art":"Stage 8 generated adult character with articulated hierarchy, no external models",
 		"market_surfaces":world.stage9_diagnostics(),
+		"licensed_art":world.stage10_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -116,6 +127,6 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE9 RENDERED REVIEW PASS: five actual images and a runner-labelled metrics.json")
+	print("STAGE10 RENDERED REVIEW PASS: six actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
