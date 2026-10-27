@@ -45,6 +45,7 @@ static func preview(life: LifeState, action: String) -> Dictionary:
 		"action":action,"signature":fingerprint(life),
 		"week":week,"cash":cash,"focus":focus,
 		"basic":basic,"quality":quality,"time_cost":spend,
+		"recorded_sales_before":int(stock.get("units_sold",0)),
 		"cash_cost":price,"price_index":index,"discounted":discounted,
 		"phase":str(s.get("economy",{}).get("phase","steady")),
 		"credit_terms":str(s.get("city",{}).get("market_society",{}).get("credit_terms","ordinary")),
@@ -94,4 +95,7 @@ static func receipt(before: Dictionary, life: LifeState, response: String) -> Di
 		"basic_before":old_basic,"basic_after":int(inventory.get("basic",0)),
 		"quality_before":old_quality,"quality_after":int(inventory.get("quality",0)),
 		"units_sold":int(s.get("street",{}).get("units_sold",0)),
+		"this_sale_units":maxi(0,int(s.get("street",{}).get("units_sold",0))-int(before.get("recorded_sales_before",0))) if str(before.get("action","")) == "sell" else 0,
+		"this_sale_receipts":int(s["stats"]["money"])-old_cash if str(before.get("action","")) == "sell" else 0,
+		"posted_pricing_on_sale":str(before.get("posted_pricing","standard")),
 		"actual":true}
