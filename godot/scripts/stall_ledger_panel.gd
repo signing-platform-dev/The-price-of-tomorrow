@@ -158,6 +158,10 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 	_line("KNOWN COST OF GOODS ALREADY SOLD: NC %d. Costed stock is not spendable cash or guaranteed sale value." % int(costs.get("lifetime_known_cost_sold",0)))
 	_line("VERIFIED SPOILAGE WRITE-OFF: NC %d known paid stock cost; %d unpriced historic bundles lost." % [
 		int(costs.get("lifetime_known_cost_spoiled",0)),int(costs.get("lifetime_unknown_units_spoiled",0))])
+	if int(costs.get("unexplained_adjustment_units",0)) > 0:
+		_line("UNEXPLAINED STOCK DISCREPANCY: %d historical bundles, NC %d verified acquisition costs were adjusted out of physical count WITHOUT declaring cash receipts, a sale or proven spoilage." % [
+			int(costs.get("unexplained_adjustment_units",0)),
+			int(costs.get("unexplained_adjustment_cost",0))],true)
 	var last_sale: Dictionary = costs.get("last_sale",{})
 	if not last_sale.is_empty():
 		if bool(last_sale.get("cost_complete",false)):
