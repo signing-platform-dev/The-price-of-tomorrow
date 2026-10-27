@@ -114,3 +114,8 @@ No downloaded third-party art assets are included in this stage.
 - `godot/scripts/skinned_outfit_layers.gd`: original GDScript and two original Godot spatial-shader band masks, each rendered through the already audited Quaternius CC0 source mesh, original skin resource, imported bone weights and Skeleton3D path. No new external commercial garments, images, human 3D scans or skeleton data.
 - The underlying source author remains **Quaternius**, source GLB's CC0 rights records are unchanged. Two visual MeshInstance3D nodes **reuse original geometry** rather than claiming unique professionally modeled clothing topology.
 - Current silhouette/clothing seam quality is NOT final or commercially artist-approved. All source and styling assets remain marked `final_art_approved=false`.
+
+## Stage 15 — Original authored narrative data and social logic (October 27, 2026)
+- `data/npc_dialogue.json`: nine independently written original fictional NPC roles and response perspectives; no public-person likeness, imported dialogue books, TTS, voice clips or external image assets.
+- `godot/scripts/npc_dialogue.gd`, `godot/scripts/npc_reciprocity.gd`: project-written contextual dialogue selector and social consequence logic; no external licensed narrative libraries imported.
+- The existing Quaternius CC0 rig and Kenney CC0 environment assets remain unchanged and not approved as final commercial visuals. Stage 15 changes narrative code/data rather than art asset licensing.

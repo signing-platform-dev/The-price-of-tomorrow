@@ -1,3 +1,13 @@
+# 3D Stage 15 — Named NPC Voices, Reciprocity and Delayed Social Consequences (October 27, 2026)
+
+- Authored nine distinct fictional character voices, including role-specific openings and receptive/guarded, favored/refused and evidence-informed lines; responses only interpret actual LifeState outcomes.
+- Added conversation-specific remembered NPC encounter information to the real interactive 3D dialogue. Tighter autonomous market credit modifies Nia/Tarek's visible tone.
+- A genuinely granted introduction creates **one open favor per person**, with a 3-week expiration. Optional return of help costs NC 45 and 1 focus for a bounded +2 *individual* relationship; ignoring it changes that person's expectations (−1) exactly once. No morality or free quest rewards.
+- Added eight-week per-person cooldown and no-new-introduction-while-open checks, blocking repeated contact farming.
+- Bounded 24-entry favor history and existing per-person NPC personal memories survive save/migration; delayed expiry runs through canonical weekly simulation in every district.
+- Godot native acceptance verifies physical Nia interaction, canonical RNG, true time/network/money deltas, independent Tarek expiry after household costs, idempotence, anti-farming and save/reload. Software-rendered Godot screenshots include an authentic named conversation and possible reciprocity choice.
+- Major remaining gaps: fully bespoke dialogue arcs for many years, acted voice/facial motion, genuine character and cultural art direction, real-PC game feel/performance and human testing.
+
 # 3D Stage 14 — Real Trade, Civic and Relationship Consequence Paths (October 27, 2026)
 
 - Created optional in-world F2 Life threads journal with three genuinely playable, independent voluntary progressions through existing economics, civic action and NPC relationships. Hidden when chatting and dismissible without changing career.
