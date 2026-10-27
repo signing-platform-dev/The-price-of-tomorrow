@@ -112,6 +112,7 @@ static func signature(state: LifeState) -> String:
 	return JSON.stringify({"week":s.get("week"),"district":s.get("district"),
 		"event":s.get("active_event"),"alive":state.is_alive(),
 		"focus":s.get("focus"),"cash":s["stats"].get("money"),
+		"trust":s["stats"].get("trust"),
 		"price_index":s["economy"].get("price_index"),
 		"cooperative_until":s["street"].get("cooperative_until"),
 		"pending":record(state).get("pending",{}).duplicate(true),
