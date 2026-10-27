@@ -124,6 +124,10 @@ func show_dashboard(life: LifeState) -> void:
 		else:
 			_line("NC %d deposit spent; cancelling now forfeits it. You may pay the remaining NC %d early, or keep cash for household bills and risk non-delivery." % [
 				int(pending["deposit"]),int(pending["balance"])])
+	var credit_terms: String = MarketSupplierCommitment._credit_terms(life)
+	var minimum_trust: int = MarketSupplierCommitment._extension_min_trust(life)
+	_line("LOCAL CREDIT CONDITIONS: %s · one-week extension needs trust %d. NPC lenders and contractors affect these terms; they can change before you sign." % [
+		credit_terms.to_upper(),minimum_trust],credit_terms == "tight")
 	_line("Previously delivered: %d · Defaults: %d · Cancelled: %d." % [
 		int(book["delivered"]),int(book["defaulted"]),int(book["cancelled"])])
 	if int(life.s["week"]) < int(book.get("blocked_until_week",0)):
@@ -171,6 +175,8 @@ func _select(life: LifeState, action: String) -> void:
 		_line("Any unpaid NC %d future balance is cancelled." % int(quote["balance"]))
 	elif str(action) == "extend_order":
 		_line("ONE-WEEK EXTENSION: Pay NC %d NONREFUNDABLE fee now, plus one time unit." % int(quote["extension_fee"]),true)
+		_line("Current local credit: %s. The cooperative requires trust %d for this negotiation. Changing market conditions invalidate this quote." % [
+			str(quote["credit_terms"]).to_upper(),int(quote["extension_trust_required"])],true)
 		_line("Order #%d moves from Week %d to Week %d. The NC %d unpaid purchase balance is STILL due after that week\u0027s household and stall bills." % [
 			int(quote["pending"].get("id",0)),int(quote["due_week"]),int(quote["new_due_week"]),int(quote["balance"])],true)
 		_line("Extending leaves NC %d cash now, cannot be repeated, and does not guarantee stock sales or a future ability to pay." % [
