@@ -66,6 +66,13 @@
       "kind": "project_original_integration",
       "rights_basis": "Original Godot scene placement and source-model instrumentation; imported meshes independently CC0 licensed",
       "final_art_approved": false
+    },
+    {
+      "id": "rigged_character_controller",
+      "path": "godot/scripts/rigged_character.gd",
+      "kind": "project_original_integration",
+      "rights_basis": "Original Godot skeleton/AnimationPlayer selection, scale normalization and source-mesh integration using externally authored CC0 source rig",
+      "final_art_approved": false
     }
   ],
   "outside_assets": [
@@ -152,8 +159,36 @@
       "final_art_approved": false,
       "commercial_use_allowed_under_license": true,
       "style_review_complete": false
+    },
+    {
+      "id": "quaternius_original_animated_human",
+      "repository_path": "godot/assets/quaternius_humanoid/human.glb",
+      "original_author": "Quaternius",
+      "redistribution_preparation": "UMRAM-Bilkent/supine-human-model; original retained human.glb",
+      "upstream_repo": "https://github.com/UMRAM-Bilkent/supine-human-model",
+      "original_upstream_path": "assets/human.glb",
+      "upstream_blob_sha": "de56d83cdcd5d741955fe6acd983a61e50e367c3",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "original_publisher": "https://quaternius.com/",
+      "clip_names": [
+        "Human Armature|Idle",
+        "Human Armature|Walk",
+        "Human Armature|Run",
+        "Human Armature|Jump",
+        "Human Armature|Death",
+        "Human Armature|Punch",
+        "Human Armature|Working",
+        "Human Armature|ArmatureAction.002"
+      ],
+      "source_skeleton_joint_count": 41,
+      "source_animation_count": 8,
+      "source_bytes": 698560,
+      "commercial_use_allowed_under_license": true,
+      "final_art_approved": false,
+      "usage": "Proof of skinned rig import with actual animation for playable avatar and selective NPCs; art direction and attire unapproved"
     }
   ],
   "no_final_art_claim": true,
-  "rights_review_status": "Four real CC0 3D OBJ mesh assets now included. Attribution to Kenney is recorded voluntarily. These are low-poly imported professional assets, not finalized world art or skinned characters. Human art and culture review remain outstanding."
+  "rights_review_status": "Imported intact 698,560-byte Quaternius CC0 source GLB via public UMRAM-Bilkent copy; confirmed glTF JSON holds 41 skin joints and 8 clips, source blob SHA tracked. Not professionally dressed/art-directed for this game, and no full-cast visual final approval."
 }
