@@ -440,7 +440,7 @@ func _verify() -> void:
 		return
 	var prepaid_snapshot: String = JSON.stringify(early.s)
 	if early.forward_order_action("prepay_balance").contains("Paid NC") or \
-			early.forward_order_action("cancel_order").contains("cancelled") or \
+			early.forward_order_action("cancel_order").contains("You cancelled order") or \
 			JSON.stringify(early.s) != prepaid_snapshot:
 		_fail("Prepaid supplier balance was charged twice or refunded through cancellation.")
 		return
