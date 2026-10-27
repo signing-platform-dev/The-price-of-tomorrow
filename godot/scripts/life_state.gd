@@ -1339,9 +1339,10 @@ func _complete_life(cause: String) -> void:
 		voices.append({"speaker":"The Old Market register", "text":"Your market sales, reporting and petitions remain in the public and private record. Not everyone agrees on their value."})
 	if not s["power"]["records"].is_empty():
 		voices.append({"speaker":"A register of promises", "text":"Promises were kept, broken or withdrawn. The record cannot explain every private cost."})
-	# An unfinished cooperative purchase is a genuine outstanding estate
-	# obligation, not silently delivered goods or a phantom cash payment.
-	# The simulation ends with this life; no invented heirs pay the balance.
+	# An unfinished cooperative purchase is a genuine saved estate record,
+	# not silently delivered goods or a phantom cash payment. A fully prepaid
+	# order awaiting delivery is not mislabeled as an unpaid creditor claim.
+	# The simulation ends with this life; no invented heirs receive goods.
 	var supplier_pending: Dictionary = MarketSupplierCommitment.record(self).get("pending",{})
 	var supplier_claim: Dictionary = {}
 	if not supplier_pending.is_empty():
@@ -1350,10 +1351,16 @@ func _complete_life(cause: String) -> void:
 			"units":int(supplier_pending.get("units",0)),
 			"outstanding_balance":int(supplier_pending.get("balance",0)),
 			"deposit_paid":int(supplier_pending.get("deposit",0)),
+			"balance_prepaid":int(supplier_pending.get("prepaid_balance",0)),
 			"due_week":int(supplier_pending.get("due_week",0)),
 			"not_settled":true}
+		var supplier_voice: String = ""
+		if int(supplier_claim["outstanding_balance"]) > 0:
+			supplier_voice = "An unfinished stock order still has NC %d outstanding. A deposit was paid; goods were never delivered. The game does not assume who bears that debt." % int(supplier_claim["outstanding_balance"])
+		else:
+			supplier_voice = "An order was fully paid before delivery, but the bundles had not arrived when this life ended. Its claim to goods remains unresolved; no transfer or refund is invented."
 		voices.append({"speaker":"The cooperative accounts register",
-			"text":"An unfinished stock order still has NC %d outstanding. A deposit was paid; goods were never delivered. The game does not assume who bears that debt." % int(supplier_claim["outstanding_balance"])})
+			"text":supplier_voice})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
