@@ -191,6 +191,24 @@ func _verify() -> void:
 			StallWorkforce.customer_service_bonus(arrears_worker) <= 0:
 		_fail("Worker pay settlement failed to remove the documented strike without inventing clients.")
 		return
+	# A Stage 32 saved employment contract without new Stage 33 role
+	# keys must retain the employee, salary, cash, and real ownership.
+	var legacy_worker: LifeState = _employer("STAGE33-LEGACY-EMPLOYEE","kwame")
+	var worker_record: Dictionary = StallWorkforce.record(legacy_worker)
+	for field in ["work_mode","strain","last_assignment_week",
+			"last_counter_sale_week","counter_weeks","stockcare_weeks",
+			"rest_weeks","overwork_exits"]:
+		worker_record.erase(field)
+	var legacy_cash: int = int(legacy_worker.s["stats"]["money"])
+	var legacy_seed: int = int(legacy_worker.s["seed"])
+	StallWorkforce.migrate(legacy_worker.s["street"])
+	if not bool(StallWorkforce.snapshot(legacy_worker).get("active",false)) or \
+			str(StallWorkforce.snapshot(legacy_worker).get("work_mode","")) != "counter" or \
+			int(StallWorkforce.snapshot(legacy_worker).get("strain",-1)) != 0 or \
+			int(legacy_worker.s["stats"]["money"]) != legacy_cash or \
+			int(legacy_worker.s["seed"]) != legacy_seed:
+		_fail("Stage 33 migration erased a real Stage 32 employee or introduced imaginary wages.")
+		return
 	# Physical scene: a posted rota, an actual visible colleague and
 	# an absent person on paid rest, without virtual remote assignment.
 	var fixture := LifeState.new()
