@@ -1,0 +1,1165 @@
+{
+  "schema_version": 1,
+  "production_note": "New self-contained lifetime aftermath threads. Independent real-world NPCs; neither moral score nor guaranteed income. Fictional canon, no spoiler leakage from standalone prequel novel.",
+  "events": [
+    {
+      "id": "later_worker_clinic",
+      "arc": "life",
+      "thread": "working_household",
+      "act": "Becoming",
+      "location": "home",
+      "age_min": 23,
+      "age_max": 31,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Mira lays her old night-shift wage slips beside a clinic deposit. She worked the hours while your father was ill. The firm paid, but the household spent the earnings to keep a roof over everyone. 'Do not make my work a story about your success,' she says. 'Read the bill first.'",
+      "backgrounds": [
+        "working"
+      ],
+      "choices": [
+        {
+          "id": "cover",
+          "text": "Pay part of the medical deposit; postpone training.",
+          "hint": "NC 180 and two opportunities; treatment may still be delayed.",
+          "followup": "The clerk issues a receipt, not a cure. Mira is relieved, and angry that a small payment deserves gratitude.",
+          "cost": 2,
+          "effects": {
+            "money": -180,
+            "family": 1,
+            "flags": {
+              "cont_later_worker_clinic_cover": true
+            }
+          },
+          "requirements": {
+            "money": 180
+          },
+          "npc_reactions": {
+            "mira": 1
+          }
+        },
+        {
+          "id": "records",
+          "text": "Compare the wage book and treatment invoices with Mira.",
+          "hint": "Two time units; paperwork does not recover lost salary.",
+          "followup": "You discover a duplicated charge. Mira labels a folder that she will ask you to carry for years.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "flags": {
+              "cont_later_worker_clinic_records": true
+            }
+          },
+          "npc_reactions": {
+            "mira": 1
+          }
+        },
+        {
+          "id": "protect",
+          "text": "Keep your savings for employment, and explain why.",
+          "hint": "One time unit; another relative must find the deposit.",
+          "followup": "Mira calls your caution reasonable. She does not ask you to repeat it to the person waiting at the clinic.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "cont_later_worker_clinic_protect": true
+            }
+          },
+          "npc_reactions": {
+            "mira": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_trader_crate",
+      "arc": "life",
+      "thread": "trader_household",
+      "act": "Becoming",
+      "location": "market",
+      "age_min": 23,
+      "age_max": 31,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Nia shows you a shipment marked pristine. Rain has softened the cartons. The clerk wants a clean receiving note before the driver leaves; the driver says his children lose supper if delayed. The shop has advertised tomorrow's sale. One signature protects someone and exposes someone else.",
+      "backgrounds": [
+        "trade"
+      ],
+      "choices": [
+        {
+          "id": "inspect",
+          "text": "Pay for a witnessed inspection and revised invoice.",
+          "hint": "NC 210 and two time units; the driver will wait.",
+          "followup": "Three damaged boxes are documented. The driver watches the clerk change the form twice.",
+          "cost": 2,
+          "effects": {
+            "money": -210,
+            "enterprise_experience": 1,
+            "flags": {
+              "cont_later_trader_crate_inspect": true
+            }
+          },
+          "requirements": {
+            "money": 210
+          },
+          "npc_reactions": {
+            "nia": -1
+          }
+        },
+        {
+          "id": "accept",
+          "text": "Accept the risk and ask privately for replacement.",
+          "hint": "One time unit; a private promise is hard to prove.",
+          "followup": "Nia agrees without witnesses. The clerk smiles because the day's ledger balances; you hold no enforceable receipt.",
+          "cost": 1,
+          "effects": {
+            "enterprise_experience": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_trader_crate_accept": true
+            }
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Refuse delivery and let the driver take the goods back.",
+          "hint": "One time unit; no stock or free revenue appears.",
+          "followup": "The buyer sells nothing that afternoon. The driver carries the wet crates down a road you need not travel.",
+          "cost": 1,
+          "effects": {
+            "trust": -1,
+            "flags": {
+              "cont_later_trader_crate_refuse": true
+            }
+          },
+          "npc_reactions": {
+            "nia": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_civil_page",
+      "arc": "life",
+      "thread": "civil_household",
+      "act": "Becoming",
+      "location": "civic",
+      "age_min": 23,
+      "age_max": 31,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Elias brings two copies of a council minute. The signed original includes an amendment qualifying informal residents for compensation; the public copy omits it. Daniel says the amendment failed. The clerk remembers a vote but doubts her memory of its legal status. Every accusation has a source and a cost.",
+      "backgrounds": [
+        "civil"
+      ],
+      "choices": [
+        {
+          "id": "file",
+          "text": "Submit a signed discrepancy notice with source references.",
+          "hint": "NC 75 and two time units; a discrepancy is not proof of fraud.",
+          "followup": "Your receipt names the missing page but not its author. Elias keeps a stamped copy.",
+          "cost": 2,
+          "effects": {
+            "money": -75,
+            "civic_experience": 1,
+            "flags": {
+              "cont_later_civil_page_file": true
+            }
+          },
+          "requirements": {
+            "money": 75
+          },
+          "npc_reactions": {
+            "elias": 1,
+            "daniel": -1
+          }
+        },
+        {
+          "id": "private",
+          "text": "Ask Daniel privately for another version.",
+          "hint": "One time unit; access can compromise independence.",
+          "followup": "Daniel produces a third copy. It answers one question while opening another.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "flags": {
+              "cont_later_civil_page_private": true
+            }
+          },
+          "npc_reactions": {
+            "daniel": 1,
+            "elias": -1
+          }
+        },
+        {
+          "id": "preserve",
+          "text": "Preserve the evidence without alleging a culprit.",
+          "hint": "One time unit; a household's deadline may pass.",
+          "followup": "You seal the envelopes carefully. The council continues spending funds while you decide whom to trust.",
+          "cost": 1,
+          "effects": {
+            "education": 1,
+            "flags": {
+              "cont_later_civil_page_preserve": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_after_audit",
+      "arc": "life",
+      "thread": "harbor_legacy",
+      "act": "Choosing",
+      "location": "civic",
+      "age_min": 23,
+      "age_max": 29,
+      "min_week": 80,
+      "max_week": 240,
+      "once": true,
+      "when": {},
+      "body": "The new independent compliance panel lists compensation appointments in careful columns, but omits informal tenants. Elias calls this a correctable defect. Bako calls it a decision disguised as an administrative problem. Construction employs some people who lost their homes to the route.",
+      "harbor_outcomes": [
+        "audited_continuation"
+      ],
+      "choices": [
+        {
+          "id": "claims",
+          "text": "Document tenants omitted from the schedule.",
+          "hint": "NC 95 and two time units; compensation remains uncertain.",
+          "followup": "You gather seven receipts and twelve addresses. Two households disagree about who paid the rent.",
+          "cost": 2,
+          "effects": {
+            "money": -95,
+            "civic_experience": 1,
+            "flags": {
+              "cont_later_after_audit_claims": true
+            }
+          },
+          "requirements": {
+            "money": 95
+          },
+          "npc_reactions": {
+            "elias": 1,
+            "bako": 1
+          }
+        },
+        {
+          "id": "contract",
+          "text": "Take a legitimate infrastructure work opportunity.",
+          "hint": "One time unit; leave the omitted claims to others.",
+          "followup": "The first invoice will not be paid until next month. A worker asks about the panel's school transport promise.",
+          "cost": 1,
+          "effects": {
+            "enterprise_experience": 1,
+            "flags": {
+              "cont_later_after_audit_contract": true
+            }
+          },
+          "npc_reactions": {
+            "bako": -1
+          }
+        },
+        {
+          "id": "hearing",
+          "text": "Demand public testimony about excluded residents.",
+          "hint": "Two time units; the panel may resist.",
+          "followup": "The panel agrees to hear three tenants. It has not agreed to revise any award.",
+          "cost": 2,
+          "effects": {
+            "stress": 2,
+            "flags": {
+              "cont_later_after_audit_hearing": true
+            }
+          },
+          "npc_reactions": {
+            "ama": 1,
+            "daniel": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_after_pause",
+      "arc": "life",
+      "thread": "harbor_legacy",
+      "act": "Choosing",
+      "location": "market",
+      "age_min": 23,
+      "age_max": 29,
+      "min_week": 80,
+      "max_week": 240,
+      "once": true,
+      "when": {},
+      "body": "The works have stopped. Nia cannot pay her subcontractor until an inquiry releases procurement files. Samuel thinks the pause saved the ward, but the school assistant's salary depended on a levy the halted works funded. Tarek offers bridge finance. Nobody agrees whose losses count as evidence.",
+      "harbor_outcomes": [
+        "suspension"
+      ],
+      "choices": [
+        {
+          "id": "mutual",
+          "text": "Finance a small, worker-run emergency food ledger.",
+          "hint": "NC 250 and two time units; this is expenditure, not profit.",
+          "followup": "The first week's food is covered. There is no donor for the second. Workers keep the accounts in their names.",
+          "cost": 2,
+          "effects": {
+            "money": -250,
+            "trust": 1,
+            "flags": {
+              "cont_later_after_pause_mutual": true
+            }
+          },
+          "requirements": {
+            "money": 250
+          },
+          "npc_reactions": {
+            "nia": 1,
+            "samuel": 1
+          }
+        },
+        {
+          "id": "account",
+          "text": "Document actual unpaid work against projected income.",
+          "hint": "Two time units; some firms refuse access.",
+          "followup": "You separate legally owed wages from future earnings that never occurred. Neither category is small.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "civic_experience": 1,
+            "flags": {
+              "cont_later_after_pause_account": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 1,
+            "nia": -1
+          }
+        },
+        {
+          "id": "avoid",
+          "text": "Refuse the offered bridge loan.",
+          "hint": "One time unit; sacrifices influence, preserves liquidity.",
+          "followup": "Tarek calls you timid. Months later he may be right about the project and wrong about the debt.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "cont_later_after_pause_avoid": true
+            }
+          },
+          "npc_reactions": {
+            "tarek": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_after_road",
+      "arc": "life",
+      "thread": "harbor_legacy",
+      "act": "Choosing",
+      "location": "harbor",
+      "age_min": 23,
+      "age_max": 29,
+      "min_week": 80,
+      "max_week": 240,
+      "once": true,
+      "when": {},
+      "body": "New buses cross the completed road under banners calling it a national triumph. Bako's route is quicker but his shift longer. A family whose former home now lies beneath an exit ramp was offered a room far from school. Daniel wants you at the opening; Ama wants a photograph without banners.",
+      "harbor_outcomes": [
+        "rapid_completion"
+      ],
+      "choices": [
+        {
+          "id": "name",
+          "text": "Name displaced families publicly at the opening.",
+          "hint": "Two time units; attention can help and endanger claims.",
+          "followup": "You read the names. Some applause stops. The buses continue running on time.",
+          "cost": 2,
+          "effects": {
+            "influence": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_after_road_name": true
+            }
+          },
+          "npc_reactions": {
+            "daniel": -2,
+            "ama": 1
+          }
+        },
+        {
+          "id": "map",
+          "text": "Help Bako map new commute times and lost access.",
+          "hint": "Two time units; measured outcomes cannot decide justice.",
+          "followup": "Some journeys shorten; others grow. Bako refuses to call either dataset a complete verdict.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "flags": {
+              "cont_later_after_road_map": true
+            }
+          },
+          "npc_reactions": {
+            "bako": 2
+          }
+        },
+        {
+          "id": "attend",
+          "text": "Attend the opening and build work contacts.",
+          "hint": "One time unit; attendance does not settle anyone's claim.",
+          "followup": "Your name appears on the guest list. The displaced family's name does not.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "flags": {
+              "cont_later_after_road_attend": true
+            }
+          },
+          "npc_reactions": {
+            "daniel": 1,
+            "ama": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_after_split",
+      "arc": "life",
+      "thread": "harbor_legacy",
+      "act": "Choosing",
+      "location": "home",
+      "age_min": 23,
+      "age_max": 29,
+      "min_week": 80,
+      "max_week": 240,
+      "once": true,
+      "when": {},
+      "body": "The shortened corridor ends before Mira's ward. Road crews have steady work on one side, unanswered survey notices on the other. Samuel wants tuition receipts documented. Nia says unfinished construction will not pay its creditors. Every ministry letter promises the final route is still being considered.",
+      "harbor_outcomes": [
+        "fractured_compromise"
+      ],
+      "choices": [
+        {
+          "id": "school",
+          "text": "Document transport and school costs for the affected pupils.",
+          "hint": "NC 175 and two time units; not a reimbursable contract.",
+          "followup": "Samuel records missed schooldays without calling absence a failure of character.",
+          "cost": 2,
+          "effects": {
+            "money": -175,
+            "family": 1,
+            "flags": {
+              "cont_later_after_split_school": true
+            }
+          },
+          "requirements": {
+            "money": 175
+          },
+          "npc_reactions": {
+            "samuel": 1,
+            "mira": 1
+          }
+        },
+        {
+          "id": "survey",
+          "text": "Map the unserved ward with residents.",
+          "hint": "Two time units; evidence may aid one claim and weaken another.",
+          "followup": "Two families dispute the boundary. You record both objections instead of selecting a winner.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 1,
+            "stress": 1,
+            "flags": {
+              "cont_later_after_split_survey": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 1,
+            "bako": 1
+          }
+        },
+        {
+          "id": "finish",
+          "text": "Argue to complete the remaining work before another inquiry.",
+          "hint": "One time unit; work resumes only if funded.",
+          "followup": "Nia calls your position practical. A teacher asks whether it includes the pupils beside the unfinished road.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "flags": {
+              "cont_later_after_split_finish": true
+            }
+          },
+          "npc_reactions": {
+            "nia": 1,
+            "samuel": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_worker_hours",
+      "arc": "life",
+      "thread": "working_household",
+      "act": "Choosing",
+      "location": "market",
+      "age_min": 32,
+      "age_max": 45,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Mira's former colleague finds an overtime roster in an archive. The firm's lawyer calls it provisional. One widow wants any settlement she can receive now; another refuses to sign away an accurate claim. You know the wages were needed, but not who received them.",
+      "backgrounds": [
+        "working"
+      ],
+      "requires_seen": [
+        "later_worker_clinic"
+      ],
+      "choices": [
+        {
+          "id": "copy",
+          "text": "Pay to copy and reconcile the payroll records independently.",
+          "hint": "NC 330 and two time units; no award is guaranteed.",
+          "followup": "The missing pay went to the wrong worker number. The claim becomes harder, not easier, to summarize.",
+          "cost": 2,
+          "effects": {
+            "money": -330,
+            "education": 1,
+            "flags": {
+              "cont_later_worker_hours_copy": true
+            }
+          },
+          "requirements": {
+            "money": 330
+          },
+          "npc_reactions": {
+            "mira": 1,
+            "elias": 1
+          }
+        },
+        {
+          "id": "settle",
+          "text": "Recommend a limited settlement with its disputed terms exposed.",
+          "hint": "Two time units; claimants can refuse your advice.",
+          "followup": "One widow signs. Another keeps her roster and asks you not to speak for her again.",
+          "cost": 2,
+          "effects": {
+            "family": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_worker_hours_settle": true
+            }
+          },
+          "npc_reactions": {
+            "mira": -1
+          }
+        },
+        {
+          "id": "decline",
+          "text": "Leave the claim to the workers without representing them.",
+          "hint": "One time unit; an expiry date approaches.",
+          "followup": "The widows form their own committee. They invite you to attend but not to chair.",
+          "cost": 1,
+          "effects": {
+            "flags": {
+              "cont_later_worker_hours_decline": true
+            }
+          },
+          "npc_reactions": {
+            "mira": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_trader_claim",
+      "arc": "life",
+      "thread": "trader_household",
+      "act": "Choosing",
+      "location": "market",
+      "age_min": 32,
+      "age_max": 45,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Old receiving notes match a newer warehouse claim, but several shops list the same batch number. Nia says pooled invoicing is ordinary wholesale practice. The assistant remembers which crates arrived, but cannot prove who paid. Traders want an accusation before another shipment disappears.",
+      "backgrounds": [
+        "trade"
+      ],
+      "requires_seen": [
+        "later_trader_crate"
+      ],
+      "choices": [
+        {
+          "id": "audit",
+          "text": "Pay for a joint batch-level cost audit.",
+          "hint": "NC 300 and two time units; it may expose your old signature.",
+          "followup": "Every crate is numbered. Three of them point back to your first receiving note.",
+          "cost": 2,
+          "effects": {
+            "money": -300,
+            "education": 1,
+            "flags": {
+              "cont_later_trader_claim_audit": true
+            }
+          },
+          "requirements": {
+            "money": 300
+          },
+          "npc_reactions": {
+            "nia": -2
+          }
+        },
+        {
+          "id": "escrow",
+          "text": "Help shops negotiate a documented replacement dispute.",
+          "hint": "Two time units; signing doesn't create new goods.",
+          "followup": "Nia agrees to record the dispute. Nobody gets paid today; the buyers keep their names on the form.",
+          "cost": 2,
+          "effects": {
+            "trust": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_trader_claim_escrow": true
+            }
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "private",
+          "text": "Protect your personal supplier relationship and leave.",
+          "hint": "One time unit; the other shops carry the risk.",
+          "followup": "Your next delivery arrives. The neighboring shop never reopens.",
+          "cost": 1,
+          "effects": {
+            "network": 1,
+            "flags": {
+              "cont_later_trader_claim_private": true
+            }
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_civil_witness",
+      "arc": "life",
+      "thread": "civil_household",
+      "act": "Choosing",
+      "location": "civic",
+      "age_min": 32,
+      "age_max": 45,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Elias has prepared an appeal except for a sworn statement from the clerk who copied the missing minute. Daniel says public testimony will endanger her job. The clerk will testify only if the record also names the person who instructed her. You cannot honestly promise protection.",
+      "backgrounds": [
+        "civil"
+      ],
+      "requires_seen": [
+        "later_civil_page"
+      ],
+      "choices": [
+        {
+          "id": "witness",
+          "text": "Submit her fully informed statement with its uncertainty intact.",
+          "hint": "Two time units; no finding or job security guaranteed.",
+          "followup": "She signs after reading each sentence. Daniel sends no reply. She takes home a copy.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 2,
+            "stress": 2,
+            "flags": {
+              "cont_later_civil_witness_witness": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 2,
+            "daniel": -2
+          }
+        },
+        {
+          "id": "narrow",
+          "text": "File a narrower procedural complaint without naming her.",
+          "hint": "Two time units; the central omission may stay unproved.",
+          "followup": "The registry accepts your filing and asks who can authenticate the altered minute.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "flags": {
+              "cont_later_civil_witness_narrow": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 1
+          }
+        },
+        {
+          "id": "defer",
+          "text": "Allow the clerk to decide, even if the appeal period ends.",
+          "hint": "One time unit; another family's claim may lapse.",
+          "followup": "She thanks you, and does not promise to return the favor.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "cont_later_civil_witness_defer": true
+            }
+          },
+          "npc_reactions": {
+            "daniel": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_worker_account",
+      "arc": "life",
+      "thread": "working_household",
+      "act": "Consequences",
+      "location": "home",
+      "age_min": 53,
+      "age_max": 68,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A teenager reads Mira's shift diary aloud. Its totals disagree with the family legend of who supported whom. Your name appears beside both a payment and a refusal. Mira says the diary is true but incomplete. The teenager asks whether leaving home to earn money would be betrayal.",
+      "backgrounds": [
+        "working"
+      ],
+      "requires_seen": [
+        "later_worker_hours"
+      ],
+      "choices": [
+        {
+          "id": "record",
+          "text": "Record contradictory family recollections without editing them.",
+          "hint": "Two time units; no family verdict emerges.",
+          "followup": "You preserve the disagreements. The teenager notices that every adult defines sacrifice differently.",
+          "cost": 2,
+          "effects": {
+            "family": 1,
+            "flags": {
+              "cont_later_worker_account_record": true
+            }
+          },
+          "npc_reactions": {
+            "mira": 1
+          }
+        },
+        {
+          "id": "tuition",
+          "text": "Fund NC 400 of the student's chosen course.",
+          "hint": "A payment and one time unit; no job is guaranteed.",
+          "followup": "The course receives the payment. The student selects a profession nobody recommended.",
+          "cost": 1,
+          "effects": {
+            "money": -400,
+            "flags": {
+              "cont_later_worker_account_tuition": true
+            }
+          },
+          "requirements": {
+            "money": 400
+          },
+          "npc_reactions": {
+            "samuel": 1
+          }
+        },
+        {
+          "id": "private",
+          "text": "Keep the diary private at Mira's request.",
+          "hint": "One time unit; the unanswered questions survive.",
+          "followup": "The teenager remembers your silence; later they might call it respect or fear.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "cont_later_worker_account_private": true
+            }
+          },
+          "npc_reactions": {
+            "mira": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_trader_invoice",
+      "arc": "life",
+      "thread": "trader_household",
+      "act": "Consequences",
+      "location": "market",
+      "age_min": 53,
+      "age_max": 68,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The old warehouse has been sold twice. A new investor offers to buy the disputed claim for a fraction of its face value. Nia says the registry will decide ownership. Two original shopkeepers are dead and their workers still remember the crates.",
+      "backgrounds": [
+        "trade"
+      ],
+      "requires_seen": [
+        "later_trader_claim"
+      ],
+      "choices": [
+        {
+          "id": "archive",
+          "text": "Pay to publish a chain-of-custody archive.",
+          "hint": "NC 120 and two time units; a public record is not compensation.",
+          "followup": "Each disputed invoice has its own copy. None says who finally deserves payment.",
+          "cost": 2,
+          "effects": {
+            "money": -120,
+            "education": 1,
+            "flags": {
+              "cont_later_trader_invoice_archive": true
+            }
+          },
+          "requirements": {
+            "money": 120
+          },
+          "npc_reactions": {
+            "nia": -1
+          }
+        },
+        {
+          "id": "younger",
+          "text": "Let younger traders negotiate ownership of the claim.",
+          "hint": "Two time units; the deal can fail after you leave.",
+          "followup": "They ask you to step out before voting on terms. You leave the room.",
+          "cost": 2,
+          "effects": {
+            "enterprise_experience": 1,
+            "flags": {
+              "cont_later_trader_invoice_younger": true
+            }
+          },
+          "npc_reactions": {
+            "nia": 1
+          }
+        },
+        {
+          "id": "withdraw",
+          "text": "Stop funding an unsolved dispute.",
+          "hint": "One time unit; the market carries the unresolved history.",
+          "followup": "The registry retains the case number; shopkeepers retell the case in less formal language.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "cont_later_trader_invoice_withdraw": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_civil_office",
+      "arc": "life",
+      "thread": "civil_household",
+      "act": "Consequences",
+      "location": "civic",
+      "age_min": 53,
+      "age_max": 68,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A younger clerk inherits three versions of a disputed council minute. Elias has retired; Daniel's allies call the matter closed. One informal tenant returns each month with a receipt the registry considers invalid. The compensation formula has outlived its defenders.",
+      "backgrounds": [
+        "civil"
+      ],
+      "requires_seen": [
+        "later_civil_witness"
+      ],
+      "choices": [
+        {
+          "id": "reopen",
+          "text": "Request a procedural public review, not a fresh accusation.",
+          "hint": "Two time units; institutions have their own limits.",
+          "followup": "The filing rules change. No one agrees whether the first omission was deliberate.",
+          "cost": 2,
+          "effects": {
+            "civic_experience": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_civil_office_reopen": true
+            }
+          },
+          "npc_reactions": {
+            "elias": 1
+          }
+        },
+        {
+          "id": "teach",
+          "text": "Pay NC 250 to train clerks to preserve disputed records.",
+          "hint": "Money and two time units; not this tenant's lost claim.",
+          "followup": "A trainee asks who trained the clerk who removed the first page. You cannot answer.",
+          "cost": 2,
+          "effects": {
+            "money": -250,
+            "education": 1,
+            "flags": {
+              "cont_later_civil_office_teach": true
+            }
+          },
+          "requirements": {
+            "money": 250
+          },
+          "npc_reactions": {
+            "samuel": 1
+          }
+        },
+        {
+          "id": "close",
+          "text": "Let the office close the file without attributing a motive.",
+          "hint": "One time unit; the family retains independent rights.",
+          "followup": "The archive gains a box; the household receives no correction.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "cont_later_civil_office_close": true
+            }
+          },
+          "npc_reactions": {
+            "daniel": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_shared_roof",
+      "arc": "life",
+      "thread": "aftermath_family",
+      "act": "Consequences",
+      "location": "home",
+      "age_min": 39,
+      "age_max": 59,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "A displaced woman asks Mira to attest that she slept under your roof during the first works. No rent contract was signed. The city demands one for compensation. Mira can truthfully swear the woman stayed, but cannot remember when she first arrived. The claimant fears an empty file more than an imperfect date.",
+      "when_any": [
+        "cont_later_after_audit_claims",
+        "cont_later_after_split_school",
+        "cont_later_worker_clinic_cover",
+        "cont_later_civil_witness_witness"
+      ],
+      "choices": [
+        {
+          "id": "limited",
+          "text": "Fund a statement limited to what Mira witnessed.",
+          "hint": "NC 90 and two time units; it cannot prove a legal lease.",
+          "followup": "Mira signs only the dates she knows. The claimant is grateful and angry about their limits.",
+          "cost": 2,
+          "effects": {
+            "money": -90,
+            "civic_experience": 1,
+            "flags": {
+              "cont_later_shared_roof_limited": true
+            }
+          },
+          "requirements": {
+            "money": 90
+          },
+          "npc_reactions": {
+            "mira": 1,
+            "elias": 1
+          }
+        },
+        {
+          "id": "standard",
+          "text": "Challenge the agency's demand for formal tenancy evidence.",
+          "hint": "Two time units; a challenge can fail.",
+          "followup": "An officer records your objection. The woman still needs somewhere to sleep tonight.",
+          "cost": 2,
+          "effects": {
+            "trust": 1,
+            "stress": 2,
+            "flags": {
+              "cont_later_shared_roof_standard": true
+            }
+          },
+          "npc_reactions": {
+            "mira": 1,
+            "elias": -1
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Refuse to supply any uncertain dates.",
+          "hint": "One time unit; the file has no witness.",
+          "followup": "You return home without a false statement. The claimant leaves with her empty folder.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "cont_later_shared_roof_refuse": true
+            }
+          },
+          "npc_reactions": {
+            "mira": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_three_archives",
+      "arc": "life",
+      "thread": "aftermath_records",
+      "act": "Consequences",
+      "location": "press",
+      "age_min": 42,
+      "age_max": 62,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "Ama prepares an anniversary edition. She holds a ministry map, a market ledger and a pupil's school notebook. The dates differ. Daniel insists any account must include the road's economic gains. Ama says the contradictions themselves are news. Neither claim can tell the entire story.",
+      "when_any": [
+        "cont_later_after_pause_account",
+        "cont_later_after_road_map",
+        "cont_later_trader_claim_audit",
+        "cont_later_civil_page_file"
+      ],
+      "choices": [
+        {
+          "id": "annotate",
+          "text": "Publish all three records with source and gap notes.",
+          "hint": "NC 160 and two time units; the edition may not sell.",
+          "followup": "Readers discover errors in every document. The newsroom prints corrections without judging an entire lifetime.",
+          "cost": 2,
+          "effects": {
+            "money": -160,
+            "press_experience": 1,
+            "flags": {
+              "cont_later_three_archives_annotate": true
+            }
+          },
+          "requirements": {
+            "money": 160
+          },
+          "npc_reactions": {
+            "ama": 2,
+            "daniel": -1
+          }
+        },
+        {
+          "id": "voices",
+          "text": "Record people omitted from all three archives.",
+          "hint": "Two time units; some refuse publication.",
+          "followup": "One witness insists on anonymity; another demands her name beside the quotation.",
+          "cost": 2,
+          "effects": {
+            "education": 1,
+            "flags": {
+              "cont_later_three_archives_voices": true
+            }
+          },
+          "npc_reactions": {
+            "ama": 1
+          }
+        },
+        {
+          "id": "quiet",
+          "text": "Decline to reopen the harbor argument.",
+          "hint": "One time unit; others write the history.",
+          "followup": "Ama publishes without your help. A footnote records your refusal, not your reasons.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "cont_later_three_archives_quiet": true
+            }
+          },
+          "npc_reactions": {
+            "ama": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "later_final_letter",
+      "arc": "life",
+      "thread": "finite_life",
+      "act": "Reckoning",
+      "location": "home",
+      "age_min": 74,
+      "age_max": 100,
+      "min_week": 1,
+      "max_week": 99999,
+      "once": true,
+      "when": {},
+      "body": "The next generation sorts a wage slip, an unfinished petition, a family recipe, an unclaimed receipt and a harbor photograph into a box. None proves who you were. One relative asks for instructions. Another says even a gentle instruction can burden the person left behind.",
+      "choices": [
+        {
+          "id": "account",
+          "text": "Write honestly about a decision you still cannot justify.",
+          "hint": "Two time units; your descendants remain free to disagree.",
+          "followup": "You write the date and names, then cross out the line saying the matter is settled.",
+          "cost": 2,
+          "effects": {
+            "family": 1,
+            "flags": {
+              "cont_later_final_letter_account": true
+            }
+          },
+          "npc_reactions": {
+            "mira": 1
+          }
+        },
+        {
+          "id": "release",
+          "text": "Give the box to the people it concerns.",
+          "hint": "One time unit; they may lose or reinterpret its contents.",
+          "followup": "They argue where to keep it. For once you hear the argument without ending it.",
+          "cost": 1,
+          "effects": {
+            "stress": -1,
+            "flags": {
+              "cont_later_final_letter_release": true
+            }
+          }
+        },
+        {
+          "id": "private",
+          "text": "Keep the box sealed and leave no instructions.",
+          "hint": "One time unit; privacy and uncertainty remain.",
+          "followup": "The box stays under your bed. Somebody else will eventually decide its fate.",
+          "cost": 1,
+          "effects": {
+            "stress": 1,
+            "flags": {
+              "cont_later_final_letter_private": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
