@@ -3,8 +3,8 @@ name: TEMPORARY one-shot market + housing acceptance — remove after run
 # This one-off exception to manual-only CI MUST be removed after evaluation.
 on:
   pull_request:
-    types: [opened]
-    branches: [main]
+    types: [opened, edited]
+    branches: [stage38-household-housing-obligations]
     paths:
       - docs/VERIFY_ONE_SHOT_STAGE38_20261027.md
 
