@@ -74,14 +74,14 @@ func _verify() -> void:
 		return
 	desk.call("_choose","lease")
 	var fresh: Dictionary = desk.pending.duplicate(true)
-	if int(fresh.get("initial_payment",-1)) != 165:
-		_fail("Fresh indexed registration and first rent cost should be NC165.")
+	if int(fresh.get("initial_payment",-1)) != 166:
+		_fail("Fresh indexed registration and first rent cost should be NC166.")
 		return
 	desk.confirm_button.pressed.emit()
 	var current: Dictionary = StallEconomy.record(world.life)
 	if desk.mode != "receipt" or not bool(current["active"]) or \
 			int(current["paid_weeks"]) != 1 or int(current["lifetime_rent"]) != 53 or \
-			int(world.life.s["stats"]["money"]) != quote_cash-165 or \
+			int(world.life.s["stats"]["money"]) != quote_cash-166 or \
 			int(world.life.s["focus"]) != quote_focus-1 or \
 			not permit.status.text.contains("LEASE ACTIVE") or \
 			permit.lit_material.emission_energy_multiplier <= 0.0:
