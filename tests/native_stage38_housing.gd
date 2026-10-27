@@ -134,7 +134,6 @@ func _verify() -> void:
 	neglect.travel("home")
 	neglect.s["stats"]["family"] = maxi(2,int(neglect.s["stats"]["family"]))
 	neglect.housing_action("share_family")
-	var neglect_initial_seed: int = int(neglect.s["seed"])
 	for i in range(7):
 		neglect.end_week()
 	var withdrawn: Dictionary = HouseholdHousing.record(neglect)
@@ -148,10 +147,6 @@ func _verify() -> void:
 	if bool(neglect.housing_quote("share_family").get("allowed",false)):
 		_fail("Relatives immediately offered an exploitably free room after withdrawing it.")
 		return
-	if int(neglect.s["seed"]) == neglect_initial_seed:
-		# The ordinary world continues to draw economic and social chance.
-		# This should not imply the housing model generated any new luck.
-		pass
 	# Migration must not rewrite original finances, story or external debts.
 	var legacy := LifeState.new()
 	legacy.s = family.s.duplicate(true)
