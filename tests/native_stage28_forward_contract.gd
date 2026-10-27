@@ -152,6 +152,32 @@ func _verify() -> void:
 			not str(outcome.get("supplier_settlement_note","")).contains("defaulted"):
 		_fail("Unfunded order fabricated stock or hid nonpayment consequences.")
 		return
+	# A failed balance has enduring *business* consequences: the cooperative
+	# suspends NEW forward contracts for four weeks, and the restriction
+	# survives normal save/load rather than existing only in a UI warning.
+	var cooldown_until: int = int(MarketSupplierCommitment.record(life).get("blocked_until_week",0))
+	if cooldown_until != int(life.s["week"])+MarketSupplierCommitment.DEFAULT_COOLDOWN_WEEKS:
+		_fail("Supplier default did not record the agreed four-week suspension.")
+		return
+	life.s["stats"]["money"] = 900
+	life.s["focus"] = 5
+	var blocked_terms: Dictionary = MarketSupplierCommitment.quote(life,"reserve_basic")
+	if bool(blocked_terms.get("allowed",true)) or \
+			not str(blocked_terms.get("reason","")).contains("suspended"):
+		_fail("Defaulting cooperative buyers can immediately take another forward obligation.")
+		return
+	life.save_game()
+	var blocked_reload := LifeState.new()
+	if int(MarketSupplierCommitment.record(blocked_reload).get("blocked_until_week",0)) != cooldown_until:
+		_fail("Supplier sanction did not survive save/reload.")
+		return
+	var future_customer := LifeState.new()
+	future_customer.s = life.s.duplicate(true)
+	future_customer.s["week"] = cooldown_until
+	future_customer.s["focus"] = 5
+	if not bool(MarketSupplierCommitment.quote(future_customer,"reserve_basic").get("allowed",false)):
+		_fail("A completed supplier suspension wrongly blocks an otherwise solvent member.")
+		return
 	# Old save migration initializes a missing record without changing money,
 	# owned bundles, stock purchase receipts or the persisted RNG seed.
 	var migration_money: int = int(life.s["stats"]["money"])
