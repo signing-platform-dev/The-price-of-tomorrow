@@ -1097,8 +1097,18 @@ func street_action(op: String) -> String:
 		var formal_stall: bool = bool(StallEconomy.record(self).get("active",false))
 		var demand := clampi(int(floor((3.0+_roll()*4.0)*climate))+
 			(1 if formal_stall else 0),1,7)
-		var regular: int = mini(demand,int(t["inventory"]["basic"]))
-		var quality_count: int = mini(demand-regular,int(t["inventory"]["quality"]))
+		# Stage 26: a leased stall may put purchased quality stock first.
+		# Only the allocation of the SAME stochastic customer demand changes;
+		# no extra customers, bonus price, RNG reroll or phantom stock.
+		var quality_first: bool = formal_stall and str(StallEconomy.record(self).get("display_priority","basic")) == "quality"
+		var regular: int = 0
+		var quality_count: int = 0
+		if quality_first:
+			quality_count = mini(demand,int(t["inventory"]["quality"]))
+			regular = mini(demand-quality_count,int(t["inventory"]["basic"]))
+		else:
+			regular = mini(demand,int(t["inventory"]["basic"]))
+			quality_count = mini(demand-regular,int(t["inventory"]["quality"]))
 		t["inventory"]["basic"] -= regular
 		t["inventory"]["quality"] -= quality_count
 		# Scarcer contractor-linked credit depresses customer turnover locally.
