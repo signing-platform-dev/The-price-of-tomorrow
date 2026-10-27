@@ -59,9 +59,101 @@
       "kind": "code_generated_original",
       "rights_basis": "Original camera-to-wall occlusion fading logic; no external visual assets",
       "final_art_approved": false
+    },
+    {
+      "id": "kenney_runtime_placements",
+      "path": "godot/scripts/kenney_market_set.gd",
+      "kind": "project_original_integration",
+      "rights_basis": "Original Godot scene placement and source-model instrumentation; imported meshes independently CC0 licensed",
+      "final_art_approved": false
     }
   ],
-  "outside_assets": [],
+  "outside_assets": [
+    {
+      "id": "kenney_city_suburban_building-type-h",
+      "repository_path": "godot/assets/kenney_city_suburban/building-type-h.obj",
+      "author": "Kenney",
+      "official_pack": "https://kenney.nl/assets/city-kit-suburban",
+      "license": "CC0-1.0",
+      "license_page": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "hosted_upstream": "https://github.com/petroulacl/fps-buildings-env-kit",
+      "original_upstream_path": "buildings/kenney-city-kit-suburban/Models/OBJ format/building-type-h.obj",
+      "upstream_blob_sha": "4bd9ae48cc6cf508b8940817d9b813e2a9ccbf85",
+      "format": "OBJ",
+      "modifications": [
+        "Removed obsolete MTL/material-name dependency",
+        "Added attribution/provenance comments",
+        "Original vertices, face topology, UV coordinates and normals preserved"
+      ],
+      "texture_status": "Original colormap not included; color-tinted with project materials",
+      "final_art_approved": false,
+      "commercial_use_allowed_under_license": true,
+      "style_review_complete": false
+    },
+    {
+      "id": "kenney_city_suburban_planter",
+      "repository_path": "godot/assets/kenney_city_suburban/planter.obj",
+      "author": "Kenney",
+      "official_pack": "https://kenney.nl/assets/city-kit-suburban",
+      "license": "CC0-1.0",
+      "license_page": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "hosted_upstream": "https://github.com/petroulacl/fps-buildings-env-kit",
+      "original_upstream_path": "buildings/kenney-city-kit-suburban/Models/OBJ format/planter.obj",
+      "upstream_blob_sha": "181a027a26418b2101cbbe05e50adecd4fde970d",
+      "format": "OBJ",
+      "modifications": [
+        "Removed obsolete MTL/material-name dependency",
+        "Added attribution/provenance comments",
+        "Original vertices, face topology, UV coordinates and normals preserved"
+      ],
+      "texture_status": "Original colormap not included; color-tinted with project materials",
+      "final_art_approved": false,
+      "commercial_use_allowed_under_license": true,
+      "style_review_complete": false
+    },
+    {
+      "id": "kenney_city_suburban_fence-1x3",
+      "repository_path": "godot/assets/kenney_city_suburban/fence-1x3.obj",
+      "author": "Kenney",
+      "official_pack": "https://kenney.nl/assets/city-kit-suburban",
+      "license": "CC0-1.0",
+      "license_page": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "hosted_upstream": "https://github.com/petroulacl/fps-buildings-env-kit",
+      "original_upstream_path": "buildings/kenney-city-kit-suburban/Models/OBJ format/fence-1x3.obj",
+      "upstream_blob_sha": "c2cf353f711f0d32b6a90c291912878b3c62d794",
+      "format": "OBJ",
+      "modifications": [
+        "Removed obsolete MTL/material-name dependency",
+        "Added attribution/provenance comments",
+        "Original vertices, face topology, UV coordinates and normals preserved"
+      ],
+      "texture_status": "Original colormap not included; color-tinted with project materials",
+      "final_art_approved": false,
+      "commercial_use_allowed_under_license": true,
+      "style_review_complete": false
+    },
+    {
+      "id": "kenney_city_suburban_tree-small",
+      "repository_path": "godot/assets/kenney_city_suburban/tree-small.obj",
+      "author": "Kenney",
+      "official_pack": "https://kenney.nl/assets/city-kit-suburban",
+      "license": "CC0-1.0",
+      "license_page": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "hosted_upstream": "https://github.com/petroulacl/fps-buildings-env-kit",
+      "original_upstream_path": "buildings/kenney-city-kit-suburban/Models/OBJ format/tree-small.obj",
+      "upstream_blob_sha": "df01945b2afed921328e82c0034c49dae9fa3502",
+      "format": "OBJ",
+      "modifications": [
+        "Removed obsolete MTL/material-name dependency",
+        "Added attribution/provenance comments",
+        "Original vertices, face topology, UV coordinates and normals preserved"
+      ],
+      "texture_status": "Original colormap not included; color-tinted with project materials",
+      "final_art_approved": false,
+      "commercial_use_allowed_under_license": true,
+      "style_review_complete": false
+    }
+  ],
   "no_final_art_claim": true,
-  "rights_review_status": "All Stage 9 material pixels, status signs and fade controls are original code; professional released art, cultural review and licensed third-party 3D packs remain unresolved."
+  "rights_review_status": "Four real CC0 3D OBJ mesh assets now included. Attribution to Kenney is recorded voluntarily. These are low-poly imported professional assets, not finalized world art or skinned characters. Human art and culture review remain outstanding."
 }
