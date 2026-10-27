@@ -59,6 +59,21 @@ func _verify() -> void:
 	if JSON.stringify(life.s) != before:
 		_fail("Reading supplier commitment used RNG, cash, focus or save writes.")
 		return
+	var liquidity: Dictionary = quote.get("liquidity",{})
+	var source_bills: Dictionary = WeekReckoning.preview(life)
+	if not bool(liquidity.get("available",false)) or \
+			not bool(liquidity.get("estimate_not_guaranteed",false)) or \
+			not bool(liquidity.get("future_income_not_included",false)) or \
+			int(liquidity.get("cash_after_payment",-1)) != int(life.s["stats"]["money"])-int(quote["deposit"]) or \
+			int(liquidity.get("next_household_estimate",-1)) != int(source_bills.get("estimated_household_cost",-2)) or \
+			int(liquidity.get("next_stall_payment_estimate",-1)) != int(source_bills.get("estimated_stall_payment_including_arrears",-2)) or \
+			int(liquidity.get("next_week_cash_only_buffer",0)) != (
+				int(life.s["stats"]["money"])-int(quote["deposit"])-
+				int(source_bills["estimated_household_cost"])-
+				int(source_bills["estimated_stall_payment_including_arrears"])) or \
+			JSON.stringify(life.s) != before:
+		_fail("Supplier liquidity quote invented expenses, RNG mutations or guaranteed revenue.")
+		return
 	var cash_before: int = int(life.s["stats"]["money"])
 	var focus_before: int = int(life.s["focus"])
 	var seed_before: int = int(life.s["seed"])
@@ -177,6 +192,7 @@ func _verify() -> void:
 	if not bool(terms.get("allowed",false)) or \
 			int(terms.get("cash_due_now",-1)) != fee_estimate or \
 			int(terms.get("new_due_week",-1)) != original_due_week+1 or \
+			int(terms.get("liquidity",{}).get("cash_after_payment",-1)) != int(extended.s["stats"]["money"])-fee_estimate or \
 			JSON.stringify(extended.s) != before_amend:
 		_fail("Supplier extension forecast consumed resources or gave the wrong terms.")
 		return
