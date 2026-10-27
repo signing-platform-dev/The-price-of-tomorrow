@@ -165,7 +165,7 @@ func show_dashboard(life: LifeState) -> void:
 ## Read-only, non-binding cash-only stress view. Kept in UI rather than
 ## the economic model to avoid circular GDScript dependencies:
 ## WeekReckoning already reads MarketSupplierCommitment, not vice versa.
-static func liquidity_snapshot(life: LifeState, payment_now: int) -> Dictionary:
+static func liquidity_snapshot(life: LifeState, payment_now: int, action: String = "") -> Dictionary:
 	if life == null:
 		return {"available":false}
 	var current_cash: int = int(life.s["stats"].get("money",0))
@@ -176,11 +176,22 @@ static func liquidity_snapshot(life: LifeState, payment_now: int) -> Dictionary:
 			"paid_today":cash_payment,"cash_after_payment":current_cash-cash_payment}
 	var household: int = int(weekly.get("estimated_household_cost",0))
 	var stall: int = int(weekly.get("estimated_stall_payment_including_arrears",0))
+	var original_supplier_due: int = int(weekly.get("supplier_balance_due",0))
+	var next_supplier_due: int = original_supplier_due
+	# A full prepayment, actual cancellation, or paid extension clears or
+	# defers the currently scheduled NEXT-WEEK supplier balance. These are
+	# illustrative post-decision terms, not mutations of canonical state.
+	if ["prepay_balance","extend_order","cancel_order"].has(action):
+		next_supplier_due = 0
+	var remainder: int = current_cash-cash_payment-household-stall-next_supplier_due
 	return {"available":true,"cash_before":current_cash,"paid_today":cash_payment,
 		"cash_after_payment":current_cash-cash_payment,
 		"next_household_estimate":household,
 		"next_stall_payment_estimate":stall,
-		"next_week_cash_only_buffer":current_cash-cash_payment-household-stall,
+		"original_supplier_due":original_supplier_due,
+		"next_supplier_balance_due":next_supplier_due,
+		"supplier_liability_changed_by_action":original_supplier_due != next_supplier_due,
+		"next_week_cash_only_buffer":remainder,
 		"estimate_not_guaranteed":true,"future_income_not_included":true}
 
 func _select(life: LifeState, action: String) -> void:
@@ -198,13 +209,14 @@ func _select(life: LifeState, action: String) -> void:
 	_line("Your cash NC %d · Remaining time %d. This decision costs 1 time unit." % [
 		int(quote["cash"]),int(quote["focus"])],true)
 	if str(action) != "cancel_order":
-		var liquidity: Dictionary = liquidity_snapshot(life,int(quote.get("cash_due_now",0)))
+		var liquidity: Dictionary = liquidity_snapshot(life,int(quote.get("cash_due_now",0)),str(action))
 		if bool(liquidity.get("available",false)):
-			_line("ILLUSTRATIVE CASH BUFFER (not a forecast of earnings): pay NC %d now → NC %d remains; next week's estimated household NC %d + existing stall obligation NC %d → NC %+d left if there is NO other income or expense." % [
+			_line("ILLUSTRATIVE CASH BUFFER (not guaranteed earnings): pay NC %d now → NC %d remains; next week's household NC %d + existing stall NC %d + supplier payment still due NC %d → NC %+d cash-only buffer with NO other income or expense." % [
 				int(liquidity.get("paid_today",0)),
 				int(liquidity.get("cash_after_payment",0)),
 				int(liquidity.get("next_household_estimate",0)),
 				int(liquidity.get("next_stall_payment_estimate",0)),
+				int(liquidity.get("next_supplier_balance_due",0)),
 				int(liquidity.get("next_week_cash_only_buffer",0))],
 				int(liquidity.get("next_week_cash_only_buffer",0)) < 0)
 			_line("The actual settlement can differ: wages, sales, chance events, inflation, rent and debt may change.")
