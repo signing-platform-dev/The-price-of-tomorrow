@@ -1336,6 +1336,19 @@ func stage25_diagnostics() -> Dictionary:
 
 
 
+func stage33_diagnostics() -> Dictionary:
+	if life == null:
+		return {"installed":false}
+	var worker: Dictionary = StallWorkforce.snapshot(life)
+	return {"installed":hired_worker != null and stall_panel != null,
+		"actual_worker":worker,
+		"physical_presence":hired_worker.diagnostics() if hired_worker != null else {},
+		"counter_customer_bonus":StallWorkforce.customer_service_bonus(life),
+		"stockcare_loss_multiplier":StallWorkforce.spoilage_multiplier(life),
+		"finite_time_remaining":int(life.s.get("focus",0)),
+		"read_only":true}
+
+
 func stage32_diagnostics() -> Dictionary:
 	if life == null:
 		return {"installed":false}
