@@ -68,6 +68,35 @@ func _render_review() -> void:
 		_fail("Actual guided life-thread game HUD was not rendered.")
 		return
 	world.call("_toggle_life_threads")
+	# Stage 15: actual scene and in-world character, including authored
+	# perspective, factual relationship score, and honest choice risks.
+	var nia: Dictionary = {}
+	for actor in world.market_people.actors:
+		if str(actor.get("npc_id","")) == "nia":
+			nia = actor
+			break
+	if nia.is_empty():
+		_fail("Nia is missing from Old Market's source-of-truth roster.")
+		return
+	world.explorer.position = (nia["node"] as Node3D).position+Vector3(0,0.07,0)
+	world.call("_update_proximity")
+	world.call("_activate_closest")
+	if not world.dialogue.visible:
+		_fail("Cannot open actual animated market NPC dialogue.")
+		return
+	await _stable_frame()
+	if not await _capture("stage15_ania_distinct_moral_perspective"):
+		_fail("Stage 15 authored character voice did not render.")
+		return
+	world.call("_choose_actor_action","listen")
+	if world.conversations.recent_for("nia").size() != 1 or 			world.conversation_feedback == "":
+		_fail("Actual Nia conversation produced no canonical outcome.")
+		return
+	await _stable_frame()
+	if not await _capture("stage15_real_relationship_consequence"):
+		_fail("Stage 15 real trust/time consequence did not render.")
+		return
+	world.call("_close_actor_dialogue")
 	world.explorer.position = Vector3(-7.9,0.2,-5.05)
 	world.camera.size = 15.0
 	world.call("_sync_camera")
@@ -215,6 +244,7 @@ func _render_review() -> void:
 		"wardrobe_and_activity":world.stage12_diagnostics(),
 		"stage13_skinned_clothing":original_rig.costume.true_garments.diagnostics(),
 		"stage14_real_decisions":world.stage14_diagnostics(),
+		"stage15_recorded_social_reactions":world.stage15_diagnostics(),
 		"visual_profile":world.graphics_profile,
 		"comparison":"Real rendered Godot pixels only. Human art review and real-device QA remain open."
 	}
@@ -224,7 +254,7 @@ func _render_review() -> void:
 		return
 	f.store_string(JSON.stringify(report,"  "))
 	f.close()
-	print("STAGE14 RENDERED REVIEW PASS: fourteen actual images and a runner-labelled metrics.json")
+	print("STAGE15 RENDERED REVIEW PASS: sixteen actual images and a runner-labelled metrics.json")
 	world.free()
 	quit(0)
 
