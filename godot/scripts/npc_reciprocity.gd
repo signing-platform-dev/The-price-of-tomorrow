@@ -8,6 +8,7 @@ const COST_NC := 45
 const COST_FOCUS := 1
 const DUE_WEEKS := 3
 const MAX_HISTORY := 24
+const INTRODUCTION_COOLDOWN_WEEKS := 8
 
 static func ensure(state: Dictionary) -> void:
 	if not state.has("social_reciprocity") or 			not (state["social_reciprocity"] is Dictionary):
@@ -22,6 +23,15 @@ static func pending(state: Dictionary, id: String) -> Dictionary:
 	ensure(state)
 	var record: Dictionary = state["social_reciprocity"]["open"].get(id,{})
 	return record.duplicate(true)
+
+static func request_availability(state: Dictionary, id: String) -> String:
+	ensure(state)
+	if state["social_reciprocity"]["open"].has(id):
+		return "An earlier introduction remains unsettled."
+	for item in state["social_reciprocity"]["history"]:
+		if str(item.get("npc_id","")) == id and 				int(state.get("week",0))-int(item.get("week",-100)) < INTRODUCTION_COOLDOWN_WEEKS:
+			return "This contact cannot arrange another introduction so soon."
+	return ""
 
 static func offer(state: Dictionary, id: String) -> bool:
 	ensure(state)
@@ -67,12 +77,13 @@ static func repay(state: Dictionary, id: String) -> String:
 	var promise: Dictionary = ledger["open"][id]
 	state["focus"] = int(state["focus"])-COST_FOCUS
 	state["stats"]["money"] = int(state["stats"]["money"])-COST_NC
-	state["relations"][id] = clampi(int(state["relations"].get(id,0))+2,-20,20)
+	var before_trust: int = int(state["relations"].get(id,0))
+	state["relations"][id] = clampi(before_trust+2,-20,20)
 	ledger["open"].erase(id)
 	_history(ledger,{"npc_id":id,"status":"repaid",
 		"week":int(state["week"]),"given_week":int(promise["given_week"]),
 		"cash_delta":-COST_NC,"focus_delta":-COST_FOCUS,
-		"relation_delta":2})
+		"relation_delta":int(state["relations"][id])-before_trust})
 	return "You set aside NC %d and one time unit to help with the introduction you received. Their trust grows, but your other obligations remain." % COST_NC
 
 static func advance(state: Dictionary) -> Array[String]:
