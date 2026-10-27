@@ -110,7 +110,9 @@ func show_dashboard(life: LifeState) -> void:
 	_line("Cash NC %d · Time %d · Cooperative through Week %d." % [
 		int(life.s["stats"]["money"]),int(life.s["focus"]),
 		int(life.s["street"]["cooperative_until"])],true)
-	if pending.is_empty():
+	if not book.get("quarantined_pending",{}).is_empty():
+		_line("HISTORIC SUPPLIER ACCOUNT REQUIRES REVIEW. A damaged saved contract was preserved separately. Its unknown terms have NOT been paid, cancelled or converted into inventory. New forward orders are paused.",true)
+	elif pending.is_empty():
 		_line("No outstanding supplier contract. You may reserve ONE batch of 8 bundles.")
 	else:
 		_line("ACTIVE ORDER #%d · %d %s bundles · Week %d due · NC %d balance outstanding." % [
@@ -136,6 +138,8 @@ func show_dashboard(life: LifeState) -> void:
 	if not recorded.is_empty():
 		_line("RECENT DOCUMENTED SUPPLIER ACCOUNT EVENTS (latest first)",true)
 		for index in range(mini(recorded.size(),4)):
+			if not recorded[index] is Dictionary:
+				continue
 			var entry: Dictionary = recorded[index]
 			_line("Week %d: %s" % [int(entry.get("week",0)),str(entry.get("text",""))])
 	for op in ["reserve_basic","reserve_quality","prepay_balance","extend_order","cancel_order"]:
