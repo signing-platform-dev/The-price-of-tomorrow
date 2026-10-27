@@ -137,6 +137,9 @@ static func availability(state: LifeState, action: String) -> String:
 		var desired: String = str(SHIFT_ACTIONS[action])
 		if str(work.get("work_mode","counter")) == desired:
 			return "This working schedule is already posted."
+		if desired != "rest" and int(work.get("arrears",0)) > 0:
+			return "%s refuses reassignment while NC %d in wages remains unpaid." % [
+				str(work.get("name","Worker")),int(work.get("arrears",0))]
 		if desired != "rest" and int(work.get("strain",0)) >= REST_REQUEST_STRAIN:
 			return "%s refuses another work shift without sufficient rest." % str(work.get("name","Worker"))
 		if desired == "stockcare" and int(work.get("last_counter_sale_week",0)) == int(state.s["week"]):
