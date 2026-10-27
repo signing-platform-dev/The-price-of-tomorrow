@@ -69,3 +69,17 @@ exact file sizes and SHA-256 checksums. Linux CI attempts a clean-folder
 startup smoke. Windows executable structure is verified but **it has not
 been booted on real Windows hardware**. Both are closed-test packages,
 not store-ready builds.
+
+
+### Stage 22 — real district dayparts and lighting
+
+While exploring one of the three outdoor hubs, select the **Local light** shift
+button to cycle **Opening → Midday → Dusk**. The same physical world now
+changes directional sun, ambient sky, night-ready window panes and lampposts;
+Low graphics omits point lights but preserves visible emissive cues. Return to
+the hub to confirm the daypart is remembered. Dusk is not a weekly clock or
+an economic wage: the existing Advance week choice is still separate.
+
+Playtest: check late-day legibility on a real monitor, whether any room looks
+too dark, how the window glow reads in the environment and actual GPU FPS on
+Low/Balanced/High. Software-rendered CI images are not physical PC results.

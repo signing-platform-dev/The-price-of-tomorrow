@@ -96,3 +96,6 @@ jobs:
 
       - name: Stage 21 visible-NPC screen hit, physical approach, dialogue consent and shift safety
         run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage21_citizen_approach.gd
+
+      - name: Stage 22 real sunlight, outdoor/indoor lamps, GPU profiles, saved hub daypart
+        run: timeout --signal=TERM 110s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage22_daypart_lighting.gd

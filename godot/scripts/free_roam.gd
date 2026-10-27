@@ -20,6 +20,7 @@ var thread_button: Button
 var kit: MarketKit
 var market_navigation: MarketNavigation
 var market_people: MarketActors
+var daypart_lighting: DistrictDaypartLighting
 var dressing: SceneDressing
 var market_quality: MarketQuality
 var kenney_models: KenneyMarketSet
@@ -120,6 +121,11 @@ func _ready() -> void:
 	market_people.set_navigation(market_navigation)
 	market_people.refresh(life)
 	market_people.set_shift(int(_saved_hub_state().get("shift",0)))
+	daypart_lighting = DistrictDaypartLighting.new()
+	add_child(daypart_lighting)
+	daypart_lighting.construct(hub_id,
+		get_node("Atmosphere") as WorldEnvironment,
+		get_node("Sun") as DirectionalLight3D)
 	_create_explorer()
 	_create_camera()
 	player_walk = PlayerWalkNavigator.new()
@@ -1439,6 +1445,8 @@ func _advance_week() -> void:
 		life_threads.week_result(previous,message)
 	_update_life_thread_hud()
 	market_people.set_shift(0)
+	if daypart_lighting != null:
+		daypart_lighting.sync(market_people.shift_index,graphics_profile)
 	_update_shift_caption()
 	var society: Dictionary = life.s.get("city",{}).get("market_society",{})
 	var signals: Array = society.get("signals",[])
@@ -1466,15 +1474,21 @@ func _change_market_shift() -> void:
 		citizen_approach.clear("staff_shift")
 	_close_actor_dialogue()
 	market_people.set_shift((market_people.shift_index + 1) % 3)
+	if daypart_lighting != null:
+		daypart_lighting.sync(market_people.shift_index,graphics_profile)
 	_update_shift_caption()
 	_update_proximity()
 	_save_exploration()
 	if outcome_line != null:
 		outcome_line.text = "Local daypart: %s. Market shifts change where people go, not the weekly income clock." % market_people.shift_name()
 
+func stage22_diagnostics() -> Dictionary:
+	return daypart_lighting.info() if daypart_lighting != null else {}
+
+
 func _update_shift_caption() -> void:
 	if shift_button != null and market_people != null:
-		shift_button.text = "Market: " + market_people.shift_name() + "  [switch]"
+		shift_button.text = "Local light: " + market_people.shift_name() + "  [switch]"
 
 func _action_failed(reply: String) -> bool:
 	var lowered := reply.to_lower()
@@ -1521,9 +1535,12 @@ func _apply_quality_preset() -> void:
 		kenney_models.quality_visible(graphics_profile != "Low")
 	if market_surfaces != null:
 		market_surfaces.set_active(graphics_profile != "Low")
-	var sun: DirectionalLight3D = get_node_or_null("Sun")
-	if sun != null:
-		sun.shadow_enabled = graphics_profile == "High"
+	if daypart_lighting != null and market_people != null:
+		daypart_lighting.sync(market_people.shift_index,graphics_profile)
+	else:
+		var sun: DirectionalLight3D = get_node_or_null("Sun")
+		if sun != null:
+			sun.shadow_enabled = graphics_profile == "High"
 
 func _save_visual_preferences() -> void:
 	if life == null:
