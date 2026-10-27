@@ -1,3 +1,12 @@
+# Stage 17 — Real Native Playtest Packages and Local QA (October 27, 2026)
+
+- Built reproducible unsigned **Linux x86_64** and **Windows x86_64** desktop-playtest exports from the actual Godot 4.7.2 project and official release templates. Explicit JSON inclusion preserves canonical game data/dialogue in the exported PCK archives.
+- Added dedicated GitHub Actions CI job: import/parse all actual assets/scripts, run native acceptance, build both executables, smoke **the Linux exported binary from a clean directory**, verify ELF/Windows PE/Godot PCK signatures, generate SHA-256 build/source manifest and ZIP with a closed-test manual.
+- Added opt-in **F7** anonymous local tester diagnostic log: duration, real canonical action-category counts, actual weeks advanced and FPS p10/median; opt-in session persists through 3D scene changes without changing player finances, NPC behavior, narrative, eligibility or time. No automatic telemetry/upload.
+- Added official native Stage 17 test: recorder off by default, consent-on, controlled FPS statistics, actual 3D trading, real weekly economy, cross-scene restoration, consent-off report and absence of player name/dialogue/money values.
+- Added volunteer physical Windows/Linux test protocol and form. **Not yet validated:** Windows GUI boot on hardware, real player engagement, actual PC GPU/thermal stability, rich controller accessibility, final African architecture/clothing art and storefront release.
+- Source stage-17 binary evidence: Linux 73,519,416 bytes + 1,095,820-byte PCK; Windows 109,127,680 bytes + 1,095,820-byte PCK. Download manifests contain exact checksums/commit.
+
 # 3D Stage 16 — Witnessed NPC Aftereffects and City Echoes (October 27, 2026)
 
 - Implemented additive read-only `social_aftermath` observation record (max 48 entries) that watches only actual weekly `LifeState` NPC moves, canonical districts and market-credit commitment signals **after the player's prior real encounters**.

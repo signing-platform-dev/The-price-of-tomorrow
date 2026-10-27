@@ -1,0 +1,59 @@
+# The Price of Tomorrow — Stage 17 CLOSED PLAYTEST
+
+**This is an unfinished prototype, NOT a commercial game release.**
+You can play existing economic, civic and social simulation systems, but
+graphics, controller support, art direction and balance are not approved.
+
+## Run
+**Windows x86_64:** Extract the entire Windows ZIP. Double-click
+`ThePriceOfTomorrow.exe`; keep `ThePriceOfTomorrow.pck` beside it.
+The build is **unsigned**. Do not disable security software or circumvent
+workplace security policies to run it.
+
+**Linux x86_64:** Extract the entire Linux ZIP. Run
+`chmod +x ThePriceOfTomorrow.x86_64` and start that executable from a
+graphical desktop. Both the executable and matching `.pck` must remain
+together.
+
+Start a new life on the native opening screen, then enter Old Market via
+the City tab and Explore. Windows/desktop GPU compatibility has NOT been
+established just because CI can render using software Mesa.
+
+## Native 3D controls
+WASD or arrows move, Shift runs, Q/R or right-drag changes camera angle;
+mouse wheel changes zoom. **Interact** acts near people or entrances.
+**F2** optional Life Threads, **F3** graphics, **F4** witnessed NPC City Echoes,
+**F5** optional FPS recorder, **F6** reduced motion, and **F7** locally
+recorded voluntary playtest diagnostics.
+
+## Human testing protocol (target 30–60 minutes)
+Begin with no imported saves. Walk and interact with two distinct NPCs;
+return after a week. Purchase/sell stock and record how profit compares
+with weekly household bills. Apply for actual work and complete a paid
+shift. Visit Civic Square, gather signatures, file a petition, and see
+the eventual council reply; evaluate the wait and household costs. Visit
+the Learning Centre and compare learning time/fees with career prospects.
+Use all three graphics presets and confirm save/quit/reload. Note which
+decisions felt compelling versus confusing, and whether setbacks arose
+from actual systems rather than scripted moral judgment.
+
+## Local privacy and voluntary performance diagnostics
+F5 and F7 are **opt-in**. Neither automatically transmits data. The F7
+report contains only locally observed duration, action category counts,
+sampled frame rates and *not* a player's name, detailed financial record,
+NPC utterances, GPS location or contact information. Inspect it before
+sharing; feel free to delete it. Avoid using your real name as the game's
+protagonist during any public test session.
+
+If you choose to provide feedback, include your OS, optional CPU/GPU,
+graphics profile, time played, FPS p10/median, confusing interactions and
+a short written enjoyment/clarity assessment. Do not share entire save
+files without reviewing them. Only a real human session can validate
+gameplay engagement and artistic suitability.
+
+## Binary provenance
+`PLAYTEST_BUILD_MANIFEST.json` documents Godot 4.7.2, source commit,
+exact file sizes and SHA-256 checksums. Linux CI attempts a clean-folder
+startup smoke. Windows executable structure is verified but **it has not
+been booted on real Windows hardware**. Both are closed-test packages,
+not store-ready builds.

@@ -1,0 +1,102 @@
+name: Stage 17 closed desktop playtest packages (Godot 4.7.2)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'export_presets.cfg'
+      - 'godot/**'
+      - 'data/**'
+      - 'tests/native_stage17_playtest_acceptance.gd'
+      - 'release/**'
+      - '.github/workflows/desktop-playtest.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  export-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official Godot 4.7.2 editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --version
+      - name: Install only the official desktop RELEASE templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz \
+            --output /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          unzip -j -o -q /tmp/templates.tpz \
+            'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' \
+            -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          test -s "$HOME/.local/share/godot/export_templates/4.7.2.stable/linux_release.x86_64"
+          test -s "$HOME/.local/share/godot/export_templates/4.7.2.stable/windows_release_x86_64.exe"
+          sha256sum "$HOME/.local/share/godot/export_templates/4.7.2.stable/"*release*
+          rm -f /tmp/templates.tpz
+      - name: Parse all native GDScript and import actual GLB/OBJ assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage17_playtest_acceptance.gd
+      - name: Export native Linux and Windows x86_64 playtest binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/linux dist/windows
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . \
+            --export-release 'Linux x86_64 playtest' dist/linux/ThePriceOfTomorrow.x86_64
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . \
+            --export-release 'Windows x86_64 playtest' dist/windows/ThePriceOfTomorrow.exe
+          test -s dist/linux/ThePriceOfTomorrow.x86_64
+          test -s dist/linux/ThePriceOfTomorrow.pck
+          test -s dist/windows/ThePriceOfTomorrow.exe
+          test -s dist/windows/ThePriceOfTomorrow.pck
+      - name: Smoke-test EXPORTED Linux executable in a clean folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/tpt-standalone
+          cp dist/linux/ThePriceOfTomorrow* /tmp/tpt-standalone/
+          chmod +x /tmp/tpt-standalone/ThePriceOfTomorrow.x86_64
+          cd /tmp/tpt-standalone
+          ./ThePriceOfTomorrow.x86_64 --headless --quit-after 40 \
+             > /tmp/tpt-runtime.log 2>&1 || { cat /tmp/tpt-runtime.log; exit 1; }
+          cat /tmp/tpt-runtime.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|Cannot open file|Failed to open.*json' /tmp/tpt-runtime.log; then
+            echo 'Packaged executable reported missing scripts/resources/data.'
+            exit 1
+          fi
+          grep -q 'Godot Engine' /tmp/tpt-runtime.log
+      - name: Verify format, contents, checksums and closed-test disclaimer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 release/verify_exports.py dist/linux dist/windows
+          cp release/PLAYTEST_README.md dist/linux/README_PLAYTEST.md
+          cp release/PLAYTEST_README.md dist/windows/README_PLAYTEST.md
+          python3 release/create_manifest.py dist/linux dist/windows
+          (cd dist/linux && zip -9 -q -r ../ThePriceOfTomorrow-Linux-Stage17.zip .)
+          (cd dist/windows && zip -9 -q -r ../ThePriceOfTomorrow-Windows-Stage17.zip .)
+          sha256sum dist/ThePriceOfTomorrow-*-Stage17.zip | tee dist/SHA256SUMS.txt
+      - name: Upload real native playtest packages (NOT a production release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tpt-stage17-closed-desktop-playtests
+          path: |
+            dist/ThePriceOfTomorrow-Linux-Stage17.zip
+            dist/ThePriceOfTomorrow-Windows-Stage17.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
