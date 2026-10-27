@@ -127,6 +127,32 @@ func _verify() -> void:
 			int(delivered_books["market_cash_movement"]) != cash_flow-263:
 		_fail("Final supplier balance not reconciled to actual paid ledger entries.")
 		return
+	# Stages 32–33 employer wages become real source ledger entries,
+	# never an assumed business cash expense before they are actually paid.
+	var workforce_life := LifeState.new()
+	workforce_life.s = contract_life.s.duplicate(true)
+	workforce_life.s["street"]["stall_workforce"] = {"active":false,
+		"arrears":125,"name":"Esi Agyeman"}
+	var before_wages: String = JSON.stringify(workforce_life.s)
+	var unpaid_books: Dictionary = StallEconomy.market_books(workforce_life)
+	if int(unpaid_books["unpaid_worker_wages"]) != 125 or \
+			int(unpaid_books["totals"]["payroll"]) != 0 or \
+			JSON.stringify(workforce_life.s) != before_wages:
+		_fail("Worker wage debt incorrectly classified as actual cash payroll.")
+		return
+	for line in [
+		{"week":int(state.s["week"]),"text":"Stall worker payroll and arrears","amount":-65},
+		{"week":int(state.s["week"]),"text":"Unpaid stall worker wages settled","amount":-125},
+		{"week":int(state.s["week"]),"text":"Stall assistant separation payment","amount":-33}
+	]:
+		workforce_life.s["finance"]["ledger"].push_front(line)
+	workforce_life.s["street"]["stall_workforce"]["arrears"] = 0
+	var paid_books: Dictionary = StallEconomy.market_books(workforce_life)
+	if int(paid_books["totals"]["payroll"]) != -223 or \
+			int(paid_books["unpaid_worker_wages"]) != 0 or \
+			int(paid_books["market_cash_movement"]) != cash_flow-263-223:
+		_fail("Actual paid worker payroll, wage settlement or separation was excluded or duplicated.")
+		return
 	panel.free()
 	print("STAGE27 PASS: real sales/costs cash book, unpaid liabilities, held stock,")
 	print("bounded ledger disclaimer, canonical state & RNG untouched, live 3D UI.")
