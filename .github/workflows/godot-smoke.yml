@@ -137,3 +137,6 @@ jobs:
 
       - name: Stage 34 real paid-customer tickets, claims and source-led 3D notice
         run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage34_customer_receipts.gd
+
+      - name: Stage 35 physical cash refunds, sourced warranty replacements and buyer agency
+        run: timeout --signal=TERM 150s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage35_customer_remedies.gd
