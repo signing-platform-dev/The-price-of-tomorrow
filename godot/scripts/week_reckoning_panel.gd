@@ -131,6 +131,12 @@ func show_forecast(data: Dictionary) -> void:
 		_add_line("REAL WORKER PAYROLL: %s is owed approximately NC %d this coming week, plus NC %d previously unpaid salary. Payroll follows household and stall rent BEFORE an outstanding supplier balance. Two consecutively missed wage weeks can make this person leave; the debt survives." % [
 			str(data.get("worker_name","")),int(data.get("expected_payroll_before_supplier",0)),
 			int(data.get("wage_arrears_before",0))],true)
+		_add_line("ACTUAL ROTA %s: worker fatigue %d / %d; next real customer assistance %+d; stockcare spoilage rate factor %.2f. Paid rest yields NO sales boost or inventory protection." % [
+			str(data.get("worker_role","counter")).to_upper(),int(data.get("worker_strain",0)),
+			StallWorkforce.REST_REQUEST_STRAIN,int(data.get("worker_service_bonus",0)),
+			float(data.get("worker_stockcare_multiplier",1.0))])
+		if bool(data.get("worker_requests_rest",false)):
+			_add_line("THE WORKER HAS ASKED TO REST. They can refuse service and eventually leave rather than perform unsafe indefinite shifts. Owed wages cannot be erased.",true)
 	elif int(data.get("wage_arrears_before",0)) > 0:
 		_add_line("FORMER WORKER STILL OWED: NC %d unpaid wage debt. Leaving a job does not cancel an employee's claim." % int(data["wage_arrears_before"]),true)
 	if bool(data.get("supplier_historic_dispute",false)):
@@ -175,6 +181,11 @@ func show_receipt(data: Dictionary) -> void:
 		if int(data.get("actual_payroll_paid",0)) > 0 or int(data.get("actual_unpaid_wage_change",0)) != 0 or int(data.get("worker_departures",0)) > 0:
 			_add_line("REAL EMPLOYEE PAYROLL: NC %d paid; documented unpaid salary change %+d. Worker departures this week: %d. Payroll was accounted before supplier settlement." % [
 				int(data.get("actual_payroll_paid",0)),int(data.get("actual_unpaid_wage_change",0)),int(data.get("worker_departures",0))],true)
+		if not str(data.get("worker_role_after","")).is_empty() and (bool(data.get("worker_active_after",false)) or int(data.get("worker_departures",0)) > 0):
+			_add_line("Recorded worker rota %s; fatigue now %d. Contract: %s. This outcome cannot be undone by hiding the panel." % [
+				str(data.get("worker_role_after","")).to_upper(),
+				int(data.get("worker_strain_after",0)),
+				"ACTIVE" if bool(data.get("worker_active_after",false)) else "ENDED"],true)
 		if bool(data.get("stall_active",false)) or int(data.get("actual_stall_rent_paid",0)) > 0 or \
 				int(data.get("actual_stall_arrears_change",0)) != 0:
 			_add_line("Actual separate stall rent/arrears paid: NC %d. Change in unpaid arrears %+d. Lease now %s." % [
