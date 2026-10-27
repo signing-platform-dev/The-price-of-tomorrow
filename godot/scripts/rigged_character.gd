@@ -40,7 +40,7 @@ func construct() -> bool:
 		original_scene = null
 		return false
 	var stature: float = float(inspector["height_max"])-float(inspector["height_min"])
-	if not is_finite(stature) or stature <= 0.05:
+	if is_nan(stature) or is_inf(stature) or stature <= 0.05:
 		original_scene.queue_free()
 		original_scene = null
 		return false
