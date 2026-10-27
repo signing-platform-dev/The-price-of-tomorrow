@@ -17,7 +17,7 @@
 - `godot/scripts/week_reckoning_panel.gd`: a source-authored, dark adult UI with high-contrast controls, closed-loop modal focus, scrollable long-form consequence text and a click-blocking backdrop.
 - `godot/scripts/free_roam.gd`: actual physical 3D HUD route is now `week_button → _request_week_advance → _confirm_week_advance → _advance_week`. Existing internal `_advance_week()` remains callable for already established scripted native simulations; the live player button **cannot** bypass the review modal.
 - `tests/native_stage19_week_reckoning.gd`: boots real Old Market and tests the HUD button, read-only double-preview/no RNG mutation, safe cancel, active-event refusal, debt/household estimate, true single-week commit, factual modal receipt, double-click disarm, durable finances and year-boundary age warning.
-- Both `.github/workflows/godot-smoke.yml` and `.github/workflows/desktop-playtest.yml` now require Stage 19 acceptance, preserving all prior Stage 1–18 tests. The packaged desktop builds are still **closed volunteer builds**, not signed consumer releases.
+- Both `.github/workflows/godot-smoke.yml` and `.github/workflows/desktop-playtest.yml` now require Stage 19 acceptance, preserving all prior Stage 1–18 tests. The existing Mesa/Xvfb visual-capture pipeline also captures **actual 1280×800 Godot frames** of the upcoming-week panel and post-commit settlement view; these are rendered game UI, not generated promotional images. The packaged desktop builds are still **closed volunteer builds**, not signed consumer releases.
 
 ## What Stage 19 does *not* prove
 
