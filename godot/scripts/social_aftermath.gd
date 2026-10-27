@@ -55,7 +55,7 @@ func _event(kind: String, year_week: int, character_ids: Array,
 		if not ids.has(id):
 			ids.append(id)
 	ids.sort()
-	return {"key":"%d:%s:%s" % [year_week,kind,"_".join(ids)],
+	return {"key":"%d:%s:%s" % [year_week,kind,"_".join(PackedStringArray(ids))],
 		"week":year_week,"kind":kind,"npc_ids":ids,
 		"source":canonical_source,"fact":fact,
 		"caused_by_player":false}
