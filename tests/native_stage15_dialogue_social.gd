@@ -73,7 +73,7 @@ func _verify() -> void:
 	if int(world.life.s["stats"]["network"]) != before_network+1 or 			int(world.life.s["focus"]) != before_focus-1 or 			int(offer.get("due_week",0)) != int(world.life.s["week"])+3:
 		_fail("Existing introduction mechanics and the three-week limit no longer agree.")
 		return
-	if not world.last_actor_voice.contains("Nia Kebre") or 			not world.last_actor_voice.contains("introduce"):
+	if not world.last_actor_voice.contains("Nia Kebre") or 			not world.last_actor_voice.contains("I know someone"):
 		_fail("Successful canonical favor did not display the real speaker's authored reaction.")
 		return
 	if NPCReciprocity.availability(world.life.s,"nia") != "":
