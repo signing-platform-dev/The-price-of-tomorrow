@@ -133,6 +133,14 @@ func sync_state(life: LifeState) -> void:
 	report_label.position = Vector3(-8.2,3.47,-8.3)
 	update_count += 1
 
+func inspect_text() -> String:
+	var warning: String = "Up to %d everyday bundles may spoil at the next week settlement if still unsold." % risk_next_week \
+		if risk_next_week > 0 else "No next-week scheduled everyday-stock spoilage currently indicated."
+	return "PHYSICAL STOCK AUDIT · WEEK %d: %d basic / %d quality bundles owned. %d lifetime units sold for NC %d total receipts; market price index %.2f. %s Purchases and sales require the real trader and time; this inspection is free." % [
+		source_week,int(quantities["basic"]),int(quantities["quality"]),
+		source_sales,source_income,source_index,warning]
+
+
 func diagnostics() -> Dictionary:
 	return {"installed":not bay_items.is_empty(),
 		"week":source_week,"owned_basic":int(quantities["basic"]),
