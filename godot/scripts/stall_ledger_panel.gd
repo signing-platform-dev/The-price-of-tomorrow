@@ -151,11 +151,36 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 	_line("Owned stock: %d everyday, %d quality bundles." % [
 		int(life.s["street"]["inventory"]["basic"]),
 		int(life.s["street"]["inventory"]["quality"])])
+	var costs: Dictionary = MarketStockCost.snapshot(life)
+	_line("COSTED INVENTORY: NC %d of verified paid acquisition costs across %d owned bundles; %d older bundles have UNKNOWN cost." % [
+		int(costs.get("known_owned_cost",0)),int(costs.get("known_owned_units",0)),
+		int(costs.get("unknown_owned_units",0))],true)
+	_line("KNOWN COST OF GOODS ALREADY SOLD: NC %d. Costed stock is not spendable cash or guaranteed sale value." % int(costs.get("lifetime_known_cost_sold",0)))
+	_line("VERIFIED SPOILAGE WRITE-OFF: NC %d known paid stock cost; %d unpriced historic bundles lost." % [
+		int(costs.get("lifetime_known_cost_spoiled",0)),int(costs.get("lifetime_unknown_units_spoiled",0))])
+	if int(costs.get("unexplained_adjustment_units",0)) > 0:
+		_line("UNEXPLAINED STOCK DISCREPANCY: %d historical bundles, NC %d verified acquisition costs were adjusted out of physical count WITHOUT declaring cash receipts, a sale or proven spoilage." % [
+			int(costs.get("unexplained_adjustment_units",0)),
+			int(costs.get("unexplained_adjustment_cost",0))],true)
+	var last_sale: Dictionary = costs.get("last_sale",{})
+	if not last_sale.is_empty():
+		if bool(last_sale.get("cost_complete",false)):
+			_line("ACTUAL LAST SALE: NC %d cash receipts less NC %d verified merchandise cost = NC %+d GROSS CONTRIBUTION, not business profit." % [
+				int(last_sale.get("receipts",0)),int(last_sale.get("known_cost",0)),
+				int(last_sale.get("gross_margin",0))],true)
+		else:
+			_line("ACTUAL LAST SALE: NC %d receipts; %d items had unknown historic costs. Gross margin CANNOT be verified." % [
+				int(last_sale.get("receipts",0)),int(last_sale.get("unknown_units",0))],true)
+	if not bool(costs.get("physical_count_agrees_with_basis",true)):
+		_line("WARNING: %d stock quantities are unreconciled with the recorded lots. A physical stocktake identifies those goods WITHOUT making up costs." % int(costs.get("unreconciled_quantity",0)),true)
+	var last_audit: int = int(stall.get("last_stocktake_week",0))
+	_line("Formal counted inventory: %s; one audit per week, using one real time unit." % [
+		"Week %d" % last_audit if last_audit > 0 else "not yet recorded"])
 	if outcome != "":
 		_line("RECORDED OUTCOME: "+outcome,true)
 	_line("Recurring payments are not included in household bills. A second missed rent week can terminate occupancy. Owned goods remain yours.")
 	_line("A leased stall can attract at most one extra interested customer per selling attempt, not guarantee receipts.")
-	for operation in ["lease","sell_stall","display_quality","display_basic","price_value","price_standard","price_premium","close","settle"]:
+	for operation in ["lease","sell_stall","display_quality","display_basic","price_value","price_standard","price_premium","stocktake","close","settle"]:
 		var data: Dictionary = StallEconomy.quote(life,operation)
 		var title: String = ""
 		match operation:
@@ -173,6 +198,8 @@ func show_dashboard(life: LifeState, outcome: String = "") -> void:
 				title = "Post STANDARD pricing · normal receipts and demand · 1 time"
 			"price_premium":
 				title = "Post PREMIUM pricing · 122% receipts per unit, −2 interested buyers · 1 time"
+			"stocktake":
+				title = "Count actual owned stock and record known vs unknown costs · 1 time"
 			"close":
 				title = "End tenancy · prevent future rent · 1 time"
 			"settle":
@@ -221,6 +248,14 @@ func _choose(action: String) -> void:
 			int(next_terms.get("customer_demand_delta",0)),float(next_terms.get("sales_receipt_factor",1.0))*100.0],true)
 		_line("A premium could earn more per sold bundle but leave more inventory unsold; a discount can attract buyers yet reduce money received. This is NOT a promised margin, profit or sale.")
 		_line("Only one pricing change per week; a future eviction ends the posted-price benefit.")
+	elif action == "stocktake":
+		var basis: Dictionary = quote.get("stock_basis",{})
+		_line("FORMAL STOCKTAKE: spend ONE time unit counting actual owned parcels. No goods, cash or prices change.",true)
+		_line("Costed stock: %d units with NC %d verified PAID acquisition costs; %d units have unknown historic cost." % [
+			int(basis.get("known_owned_units",0)),int(basis.get("known_owned_cost",0)),
+			int(basis.get("unknown_owned_units",0))])
+		_line("Quantity differences are recorded as uncertain, not invented sales, purchases, profits or refunds. The snapshot is kept in your finite-life business records.")
+		_line("Only one formal count per week; this is not a guarantee that future stock will be available to sell.")
 	elif action == "close":
 		_line("Ending the tenancy costs one time unit; it prevents the next rent bill.")
 		_line("No registration or unused rent is refunded; outstanding arrears remain payable.")
@@ -248,6 +283,11 @@ func show_receipt(life: LifeState, before: Dictionary, outcome: String) -> void:
 		int(life.s["street"]["inventory"]["basic"]),
 		int(life.s["street"]["inventory"]["quality"])])
 	_line("Actual result: "+outcome)
+	if str(before.get("action","")) == "stocktake":
+		var audit: Dictionary = StallEconomy.record(life).get("last_stocktake",{})
+		_line("SAVED AUDIT WEEK %d: %d basic + %d quality parcels counted, NC %d in verified PAID costs, %d historically uncosted. Cash remains unchanged." % [
+			int(audit.get("week",0)),int(audit.get("basic",0)),int(audit.get("quality",0)),
+			int(audit.get("verified_cost",0)),int(audit.get("unknown_units",0))],true)
 	_line("Future market conditions, business income and recurring rent remain uncertain.")
 	_buttons()
 	close_button.grab_focus()

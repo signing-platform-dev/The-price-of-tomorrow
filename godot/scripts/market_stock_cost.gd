@@ -16,6 +16,7 @@ static func initial(inventory: Dictionary = {}) -> Dictionary:
 		"lifetime_waste_cost":0,"lifetime_unknown_units_wasted":0,
 		"lifetime_complete_sale_margin":0,
 		"complete_sale_count":0,"last_sale":{},"last_waste":{},
+		"unexplained_adjustment_units":0,"unexplained_adjustment_cost":0,
 		"disputed_prior":{},"history":[]}
 
 static func _valid_lot(lot: Variant) -> bool:
@@ -54,13 +55,25 @@ static func migrate(street: Dictionary) -> void:
 	var defaults: Dictionary = initial(inventory)
 	for key in defaults:
 		if not book.has(key):
-			book[key] = defaults[key]
+			# Some partially migrated saves already contain priced lots;
+			# do not count those as uncosted too.
+			if str(key).begins_with("unknown_"):
+				var kind: String = str(key).trim_prefix("unknown_")
+				var accounted := 0
+				for lot in book.get(kind,[]):
+					accounted += int(lot.get("qty",0))
+				book[key] = maxi(0,int(inventory.get(kind,0))-accounted)
+			else:
+				book[key] = defaults[key]
 	for key in ["unknown_basic","unknown_quality","next_lot",
 		"lifetime_known_cogs","lifetime_unknown_units_sold",
 		"lifetime_waste_cost","lifetime_unknown_units_wasted",
-		"lifetime_complete_sale_margin","complete_sale_count"]:
+		"lifetime_complete_sale_margin","complete_sale_count",
+		"unexplained_adjustment_units","unexplained_adjustment_cost"]:
 		if not (book[key] is int or book[key] is float):
 			book[key] = 0 if key != "next_lot" else 1
+		else:
+			book[key] = maxi(1,int(book[key])) if key == "next_lot" else maxi(0,int(book[key]))
 	if not book["history"] is Array:
 		book["history"] = []
 	for key in ["last_sale","last_waste","disputed_prior"]:
@@ -99,6 +112,7 @@ static func prepare(state: LifeState) -> void:
 			# An out-of-band stock reduction cannot be silently classified
 			# as a paid sale. Remove unknown units first, then costed lots.
 			var missing: int = -diff
+			var removed_paid_cost: int = 0
 			var lose_unknown: int = mini(missing,int(book["unknown_"+kind]))
 			book["unknown_"+kind] = int(book["unknown_"+kind])-lose_unknown
 			missing -= lose_unknown
@@ -110,10 +124,13 @@ static func prepare(state: LifeState) -> void:
 				var removed_cost: int = int(item["cost"]) if take == qty else int(floor(float(int(item["cost"]))*float(take)/float(qty)))
 				item["qty"] = qty-take
 				item["cost"] = int(item["cost"])-removed_cost
+				removed_paid_cost += removed_cost
 				missing -= take
 				if int(item["qty"]) <= 0:
 					lots.pop_front()
-			_note(book,int(state.s["week"]),"Stock-count mismatch: %d missing %s bundles were NOT declared a sale; historic costs remain uncertain." % [-diff,kind])
+			book["unexplained_adjustment_units"] = int(book["unexplained_adjustment_units"])-diff
+			book["unexplained_adjustment_cost"] = int(book["unexplained_adjustment_cost"])+removed_paid_cost
+			_note(book,int(state.s["week"]),"Stock-count mismatch: %d missing %s parcels carry NC %d previously verified acquisition cost; booked as UNEXPLAINED stock adjustment, NOT a sale, cash refund or proven spoilage." % [-diff,kind,removed_paid_cost])
 
 static func add_batch(state: LifeState, kind: String, units: int,
 		cost: int, origin: String) -> bool:
@@ -192,11 +209,27 @@ static func snapshot(state: LifeState) -> Dictionary:
 	var book: Dictionary = record(state)
 	var valued: int = 0
 	var qty_known: int = 0
+	var detail: Dictionary = {}
+	var physical_difference: int = 0
 	for kind in KINDS:
+		var type_cost: int = 0
+		var type_qty: int = 0
 		for lot in book[kind]:
-			qty_known += int(lot["qty"])
-			valued += int(lot["cost"])
+			type_qty += int(lot["qty"])
+			type_cost += int(lot["cost"])
+		qty_known += type_qty
+		valued += type_cost
+		var missing_basis: int = maxi(0,int(book.get("unknown_"+kind,0)))
+		var owned: int = maxi(0,int(state.s["street"]["inventory"].get(kind,0)))
+		var mismatch: int = owned-type_qty-missing_basis
+		physical_difference += absi(mismatch)
+		detail[kind] = {"owned":owned,"known_units":type_qty,
+			"unknown_units":missing_basis,"verified_paid_cost":type_cost,
+			"unreconciled_units":mismatch}
 	return {"week":int(state.s["week"]),
+		"types":detail,
+		"unreconciled_quantity":physical_difference,
+		"physical_count_agrees_with_basis":physical_difference == 0,
 		"known_owned_units":qty_known,
 		"unknown_owned_units":int(book["unknown_basic"])+int(book["unknown_quality"]),
 		"known_owned_cost":valued,
@@ -204,6 +237,8 @@ static func snapshot(state: LifeState) -> Dictionary:
 		"lifetime_known_cost_spoiled":int(book["lifetime_waste_cost"]),
 		"lifetime_unknown_units_sold":int(book["lifetime_unknown_units_sold"]),
 		"lifetime_unknown_units_spoiled":int(book["lifetime_unknown_units_wasted"]),
+		"unexplained_adjustment_units":int(book["unexplained_adjustment_units"]),
+		"unexplained_adjustment_cost":int(book["unexplained_adjustment_cost"]),
 		"verified_sale_contribution":int(book["lifetime_complete_sale_margin"]),
 		"verified_sale_count":int(book["complete_sale_count"]),
 		"last_sale":book["last_sale"].duplicate(true),

@@ -17,7 +17,8 @@ static func initial() -> Dictionary:
 		"paid_weeks":0,"missed_weeks":0,"arrears":0,"lifetime_rent":0,
 		"lifetime_registration":0,"closed_week":0,"evictions":0,
 		"history":[],"display_priority":"basic","last_display_week":0,"display_changes":0,
-		"pricing":"standard","last_pricing_week":0,"pricing_changes":0}
+		"pricing":"standard","last_pricing_week":0,"pricing_changes":0,
+		"stocktakes":0,"last_stocktake_week":0,"last_stocktake":{}}
 
 static func migrate(street: Dictionary) -> void:
 	if not street.has("market_stall") or not street["market_stall"] is Dictionary:
@@ -100,6 +101,11 @@ static func availability(state: LifeState, operation: String) -> String:
 		var desired: String = "quality" if operation == "display_quality" else "basic"
 		if str(stall["display_priority"]) == desired:
 			return "The stall already uses that display priority."
+	elif operation == "stocktake":
+		if not bool(stall["active"]):
+			return "Lease the actual stall before conducting a formal stock count."
+		if int(stall.get("last_stocktake_week",0)) == int(state.s["week"]):
+			return "A stocktake has already been recorded for this week."
 	elif PRICE_ACTIONS.has(operation):
 		if not bool(stall["active"]):
 			return "You must lease a real stall before choosing posted prices."
@@ -142,6 +148,9 @@ static func quote(state: LifeState, operation: String) -> Dictionary:
 		"requested_pricing_terms":pricing_terms(state,str(PRICE_ACTIONS.get(operation,"standard"))),
 		"last_pricing_week":int(stall.get("last_pricing_week",0)),
 		"pricing_changes":int(stall.get("pricing_changes",0)),
+		"stock_basis":MarketStockCost.snapshot(state) if operation == "stocktake" else {},
+		"last_stocktake_week":int(stall.get("last_stocktake_week",0)),
+		"stocktake_count":int(stall.get("stocktakes",0)),
 		"last_display_week":int(stall["last_display_week"]),
 		"price_index":index,
 		"signature":signature(state),
@@ -153,6 +162,7 @@ static func signature(state: LifeState) -> String:
 		"focus":s.get("focus"),"district":s.get("district"),
 		"alive":state.is_alive(),"event":s.get("active_event"),
 		"stock":s["street"].get("inventory"),"stall":record(state).duplicate(true),
+		"cost_basis":MarketStockCost.snapshot(state),
 		"index":s["economy"].get("price_index"),
 		"phase":s["economy"].get("phase"),
 		"credit":s["city"].get("market_society",{}).get("credit_terms")})
@@ -197,6 +207,23 @@ static func execute(state: LifeState, operation: String) -> String:
 		stall["last_display_week"] = week
 		stall["display_changes"] = int(stall["display_changes"])+1
 		message = "You spent one time unit rearranging your owned stock: %s first. Total demand is unchanged; this does not guarantee a sale or create goods." % ("quality" if priority == "quality" else "everyday")
+	elif operation == "stocktake":
+		# A genuine inventory count: cost lots reconcile to ACTUAL held
+		# stock, never to imaginary deliveries, sale receipts or prices.
+		# It uses time, not money, and records an auditable frozen snapshot.
+		MarketStockCost.prepare(state)
+		var counts: Dictionary = MarketStockCost.snapshot(state)
+		stall["last_stocktake_week"] = week
+		stall["stocktakes"] = int(stall.get("stocktakes",0))+1
+		stall["last_stocktake"] = {
+			"week":week,"basic":int(s["street"]["inventory"].get("basic",0)),
+			"quality":int(s["street"]["inventory"].get("quality",0)),
+			"verified_cost":int(counts.get("known_owned_cost",0)),
+			"unknown_units":int(counts.get("unknown_owned_units",0)),
+			"unreconciled_units":int(counts.get("unreconciled_quantity",0))}
+		message = "Physical stocktake completed: %d everyday and %d quality bundles OWNED; NC %d in verified paid acquisition costs, %d units with unknown historic costs. No stock, customer, money or profit was created." % [
+			int(stall["last_stocktake"]["basic"]),int(stall["last_stocktake"]["quality"]),
+			int(stall["last_stocktake"]["verified_cost"]),int(stall["last_stocktake"]["unknown_units"])]
 	elif PRICE_ACTIONS.has(operation):
 		var chosen_mode: String = str(PRICE_ACTIONS[operation])
 		stall["pricing"] = chosen_mode
