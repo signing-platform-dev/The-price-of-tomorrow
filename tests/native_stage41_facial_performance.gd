@@ -36,7 +36,8 @@ func _verify() -> void:
 	var saved_focus: int = int(world.life.s["focus"])
 	var original_parts: Array[Dictionary] = []
 	for part in model.head.get_children():
-		if part is MeshInstance3D and ["Eye","Brow","Mouth"].has(part.name):
+		if part is MeshInstance3D and (str(part.name).begins_with("Eye") or \
+				str(part.name).begins_with("Brow") or str(part.name) == "Mouth"):
 			original_parts.append({"part":part,"scale":part.scale,
 				"rotation":part.rotation,"position":part.position})
 	if original_parts.size() != 5:
@@ -45,9 +46,9 @@ func _verify() -> void:
 	var lids := 0
 	var ears := 0
 	for part in model.head.get_children():
-		if str(part.name) == "UpperEyelid":
+		if str(part.name).begins_with("UpperEyelid"):
 			lids += 1
-		if str(part.name) == "Ear":
+		if str(part.name).begins_with("Ear"):
 			ears += 1
 	if lids != 2 or ears != 2:
 		_fail("Original face geometry lacks true native adult eyelid/ear details")
