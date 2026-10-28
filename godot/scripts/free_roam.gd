@@ -90,6 +90,11 @@ var interact_button: Button
 var closest: Dictionary = {}
 var hotspots: Array[Dictionary] = []
 var waypoint_labels: Array[Dictionary] = []
+# World-space mini-labels were illegible in true 1280x800 Mesa captures.
+# A proximity-only screen-space route legend avoids crowded 3D text.
+var route_directory_panel: PanelContainer
+var route_directory_label: Label
+var route_directory_visible := false
 
 func _ready() -> void:
 	_register_controls()
@@ -417,10 +422,12 @@ func _create_transit_points() -> void:
 			Vector3(0.62,0.12,0.62),Color("#f3d194"))
 		_sphere("Interchange lantern",position_3d+Vector3(0,1.0,0),0.24,Color("#f3d194"))
 		var sign := Label3D.new()
-		sign.text = "RIDE → " + district_label(id)
+		sign.text = "%02d  %s" % [i+1,district_label(id)]
 		sign.position = position_3d + Vector3(0,1.8,0)
-		sign.font_size = 38
-		sign.pixel_size = 0.0065
+		sign.font_size = 68
+		sign.pixel_size = 0.0085
+		sign.outline_size = 12
+		sign.outline_modulate = Color("#15221f")
 		sign.no_depth_test = false
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(sign)
@@ -667,26 +674,26 @@ func _create_hud() -> void:
 	header_back.color = Color(0.055,0.12,0.115,0.92)
 	header_back.anchor_right = 1.0
 	header_back.offset_top = 0
-	header_back.offset_bottom = 123.0
+	header_back.offset_bottom = 108.0
 	header_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(header_back)
 	var title := Label.new()
-	title.position = Vector2(24, 19)
-	title.add_theme_font_size_override("font_size", 25)
+	title.position = Vector2(24, 12)
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color("#fff0d4"))
 	title.text = "THE PRICE OF TOMORROW  /  OLD MARKET"
 	space_title = title
 	canvas.add_child(title)
 	_refresh_space_title()
 	var detail := Label.new()
-	detail.position = Vector2(26, 58)
-	detail.add_theme_font_size_override("font_size", 15)
+	detail.position = Vector2(26, 43)
+	detail.add_theme_font_size_override("font_size", 14)
 	detail.add_theme_color_override("font_color", Color.WHITE)
-	detail.text = "WASD / stick: move   •   Left-click floor: walk / person: approach   •   Q/R: orbit   •   E / A: interact"
+	detail.text = "WASD / stick: move  •  Click ground: walk  •  Q/R: orbit  •  E / A: interact"
 	canvas.add_child(detail)
 	resource_line = Label.new()
-	resource_line.position = Vector2(26, 87)
-	resource_line.add_theme_font_size_override("font_size", 16)
+	resource_line.position = Vector2(26, 73)
+	resource_line.add_theme_font_size_override("font_size", 15)
 	resource_line.add_theme_color_override("font_color", Color("#fff0d4"))
 	canvas.add_child(resource_line)
 	_refresh_resource_line()
@@ -695,8 +702,8 @@ func _create_hud() -> void:
 	thread_button.text = "Life threads  [F2]"
 	thread_button.offset_left = 18.0
 	thread_button.offset_right = 286.0
-	thread_button.offset_top = 129.0
-	thread_button.offset_bottom = 170.0
+	thread_button.offset_top = 115.0
+	thread_button.offset_bottom = 155.0
 	thread_button.pressed.connect(_toggle_life_threads)
 	canvas.add_child(thread_button)
 	thread_panel = LifeThreadsPanel.new()
@@ -710,8 +717,8 @@ func _create_hud() -> void:
 	city_echo_button.text = "City echoes  [F4]"
 	city_echo_button.offset_left = 299.0
 	city_echo_button.offset_right = 525.0
-	city_echo_button.offset_top = 129.0
-	city_echo_button.offset_bottom = 170.0
+	city_echo_button.offset_top = 115.0
+	city_echo_button.offset_bottom = 155.0
 	city_echo_button.pressed.connect(_toggle_city_echoes)
 	canvas.add_child(city_echo_button)
 	city_echo_panel = CityEchoPanel.new()
@@ -725,8 +732,8 @@ func _create_hud() -> void:
 	exit_button.anchor_right = 1.0
 	exit_button.offset_left = -312
 	exit_button.offset_right = -21
-	exit_button.offset_top = 22
-	exit_button.offset_bottom = 69
+	exit_button.offset_top = 10
+	exit_button.offset_bottom = 54
 	exit_button.pressed.connect(_leave_world)
 	canvas.add_child(exit_button)
 	week_button = Button.new()
@@ -736,8 +743,8 @@ func _create_hud() -> void:
 	week_button.anchor_right = 1.0
 	week_button.offset_left = -380
 	week_button.offset_right = -21
-	week_button.offset_top = 78
-	week_button.offset_bottom = 119
+	week_button.offset_top = 63
+	week_button.offset_bottom = 103
 	week_button.pressed.connect(_request_week_advance)
 	canvas.add_child(week_button)
 	shift_button = Button.new()
@@ -745,8 +752,8 @@ func _create_hud() -> void:
 	shift_button.anchor_right = 1.0
 	shift_button.offset_left = -280
 	shift_button.offset_right = -21
-	shift_button.offset_top = 128
-	shift_button.offset_bottom = 170
+	shift_button.offset_top = 114
+	shift_button.offset_bottom = 154
 	shift_button.pressed.connect(_change_market_shift)
 	canvas.add_child(shift_button)
 	_update_shift_caption()
@@ -755,8 +762,8 @@ func _create_hud() -> void:
 	settings_toggle.anchor_right = 1.0
 	settings_toggle.offset_left = -280
 	settings_toggle.offset_right = -21
-	settings_toggle.offset_top = 179
-	settings_toggle.offset_bottom = 218
+	settings_toggle.offset_top = 161
+	settings_toggle.offset_bottom = 201
 	settings_toggle.pressed.connect(_toggle_options_panel)
 	canvas.add_child(settings_toggle)
 	sound_button = Button.new()
@@ -764,8 +771,8 @@ func _create_hud() -> void:
 	sound_button.anchor_right = 1.0
 	sound_button.offset_left = -270
 	sound_button.offset_right = -21
-	sound_button.offset_top = 225
-	sound_button.offset_bottom = 263
+	sound_button.offset_top = 208
+	sound_button.offset_bottom = 246
 	sound_button.pressed.connect(_toggle_original_sound)
 	canvas.add_child(sound_button)
 	_update_sound_caption()
@@ -774,8 +781,8 @@ func _create_hud() -> void:
 	graphics_button.anchor_right = 1.0
 	graphics_button.offset_left = -280
 	graphics_button.offset_right = -21
-	graphics_button.offset_top = 270
-	graphics_button.offset_bottom = 308
+	graphics_button.offset_top = 253
+	graphics_button.offset_bottom = 291
 	graphics_button.pressed.connect(_cycle_graphics_profile)
 	canvas.add_child(graphics_button)
 	_update_graphics_caption()
@@ -784,8 +791,8 @@ func _create_hud() -> void:
 	metrics_button.anchor_right = 1.0
 	metrics_button.offset_left = -280
 	metrics_button.offset_right = -21
-	metrics_button.offset_top = 315
-	metrics_button.offset_bottom = 353
+	metrics_button.offset_top = 298
+	metrics_button.offset_bottom = 336
 	metrics_button.pressed.connect(_toggle_device_capture)
 	canvas.add_child(metrics_button)
 	_update_metrics_caption()
@@ -794,8 +801,8 @@ func _create_hud() -> void:
 	motion_button.anchor_right = 1.0
 	motion_button.offset_left = -280
 	motion_button.offset_right = -21
-	motion_button.offset_top = 360
-	motion_button.offset_bottom = 398
+	motion_button.offset_top = 343
+	motion_button.offset_bottom = 381
 	motion_button.pressed.connect(_toggle_reduced_motion)
 	canvas.add_child(motion_button)
 	_update_motion_caption()
@@ -804,8 +811,8 @@ func _create_hud() -> void:
 	wardrobe_button.anchor_right = 1.0
 	wardrobe_button.offset_left = -280
 	wardrobe_button.offset_right = -21
-	wardrobe_button.offset_top = 405
-	wardrobe_button.offset_bottom = 443
+	wardrobe_button.offset_top = 388
+	wardrobe_button.offset_bottom = 426
 	wardrobe_button.pressed.connect(_cycle_avatar_style)
 	canvas.add_child(wardrobe_button)
 	_update_wardrobe_caption()
@@ -815,8 +822,8 @@ func _create_hud() -> void:
 	playtest_button.anchor_right = 1.0
 	playtest_button.offset_left = -280
 	playtest_button.offset_right = -21
-	playtest_button.offset_top = 450
-	playtest_button.offset_bottom = 488
+	playtest_button.offset_top = 433
+	playtest_button.offset_bottom = 471
 	playtest_button.pressed.connect(_toggle_playtest_recording)
 	canvas.add_child(playtest_button)
 	_update_playtest_caption()
@@ -826,13 +833,14 @@ func _create_hud() -> void:
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 492
-	metrics_line.offset_bottom = 528
+	metrics_line.offset_top = 474
+	metrics_line.offset_bottom = 510
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
 	canvas.add_child(metrics_line)
 	_update_options_visibility()
+	_create_route_directory(canvas)
 	var panel := PanelContainer.new()
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
@@ -1130,6 +1138,7 @@ func _update_proximity() -> void:
 		if not chosen.is_empty():
 			closest = chosen
 	_update_wayfinding_labels()
+	_update_route_directory()
 	if prompt != null and interact_button != null:
 		interact_button.disabled = closest.is_empty()
 		if closest.is_empty():
@@ -2602,19 +2611,95 @@ func _update_options_caption() -> void:
 		return
 	settings_toggle.text = ("Hide options" if settings_open else "Settings") + 			("  • REC" if metrics != null and metrics.active else "")
 
+func _create_route_directory(canvas: Control) -> void:
+	route_directory_panel = PanelContainer.new()
+	route_directory_panel.name = "PhysicalTransitDirectory"
+	route_directory_panel.visible = false
+	route_directory_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	route_directory_panel.offset_left = 18.0
+	route_directory_panel.offset_top = 182.0
+	route_directory_panel.offset_right = 322.0
+	route_directory_panel.offset_bottom = 409.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06,0.14,0.13,0.96)
+	style.border_color = Color("#cbb17c")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(9)
+	style.set_content_margin_all(14)
+	route_directory_panel.add_theme_stylebox_override("panel",style)
+	canvas.add_child(route_directory_panel)
+	route_directory_label = Label.new()
+	route_directory_label.name = "ReadableTransitRoutes"
+	route_directory_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	route_directory_label.add_theme_font_size_override("font_size",16)
+	route_directory_label.add_theme_color_override("font_color",Color("#fff0d4"))
+	route_directory_label.text = ""
+	route_directory_panel.add_child(route_directory_label)
+
+
+func _update_route_directory() -> void:
+	if route_directory_panel == null or explorer == null or life == null:
+		return
+	# A route legend is helpful near the ACTUAL physical interchange,
+	# but never allows a remote ride or creates a new shortcut.
+	var position := Vector2(explorer.position.x,explorer.position.z)
+	var near_stop: bool = current_space == "outdoor" and life.is_alive() and \
+		position.distance_to(Vector2(0,11.8)) <= 9.0
+	var modal: bool = (dialogue != null and dialogue.visible) or \
+		(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+		(trade_panel != null and trade_panel.visible) or \
+		(stall_panel != null and stall_panel.visible) or \
+		(supplier_panel != null and supplier_panel.visible)
+	route_directory_visible = near_stop and not modal
+	route_directory_panel.visible = route_directory_visible
+	if not route_directory_visible:
+		return
+	var lines: Array[String] = [
+		"SHARED RIDES  /  LOCAL ROUTES",
+		"Walk to a route marker; press E/A.",
+		"Actual fare and time apply."]
+	var route_index := 0
+	for marker in hotspots:
+		if str(marker.get("kind","")) != "district_travel":
+			continue
+		route_index += 1
+		lines.append("%02d   %s" % [
+			route_index,district_label(str(marker.get("destination","")))])
+	route_directory_label.text = "\n".join(lines)
+
+
+func stage41_readability_diagnostics() -> Dictionary:
+	return {"district":hub_id,
+		"physical_routes":hotspots.filter(
+			func(marker: Dictionary) -> bool:
+				return str(marker.get("kind","")) == "district_travel").size(),
+		"visible_transit_directory":route_directory_visible,
+		"route_directory_control":route_directory_panel != null,
+		"route_directory_text":route_directory_label.text if route_directory_label != null else "",
+		"real_week":int(life.s.get("week",0)) if life != null else 0,
+		"read_only":true}
+
+
 func _update_wayfinding_labels() -> void:
 	if explorer == null:
 		return
+	# Only the closest true route gets a nearby world-space caption.
+	# Five tiny simultaneous world labels obscured buildings in Mesa.
+	var winner: Label3D
+	var nearest := 999999.0
 	for entry in waypoint_labels:
 		var sign: Label3D = entry.get("node")
 		if not is_instance_valid(sign):
 			continue
+		sign.visible = false
 		var point: Vector3 = entry.get("position",Vector3.ZERO)
 		var distance: float = Vector2(explorer.position.x,explorer.position.z).distance_to(
 			Vector2(point.x,point.z))
-		# Screenshot QA: oversized 3D waypoint labels covered the player's
-		# face. Close-range interactions have clear HUD prompts instead.
-		sign.visible = current_space == "outdoor" and distance >= 3.4 and distance <= 13.0
+		if distance < nearest:
+			nearest = distance
+			winner = sign
+	if winner != null:
+		winner.visible = current_space == "outdoor" and nearest >= 1.3 and nearest <= 5.5
 
 func stage9_diagnostics() -> Dictionary:
 	return {"hub":hub_id,
