@@ -1613,6 +1613,8 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	_render_actor_dialogue()
 
 func _close_actor_dialogue() -> void:
+	housing_dialogue_open = false
+	housing_last_outcome = ""
 	# Walking away from an unfinished conversation is permitted; it may
 	# not leave a hidden active_event blocking later weeks.
 	if story_board_open and story_event_id != "" and life != null and \
@@ -1629,6 +1631,110 @@ func _close_actor_dialogue() -> void:
 	selected_actor = {}
 	if dialogue != null:
 		dialogue.visible = false
+
+func _at_housing_desk() -> bool:
+	if life == null or not life.is_alive() or explorer == null or \
+			hub_id != "home" or current_space != "household" or \
+			str(life.s.get("district","")) != "home":
+		return false
+	for point in hotspots:
+		if str(point.get("kind","")) != "housing_desk" or \
+				str(point.get("space","")) != current_space:
+			continue
+		var pos: Vector3 = point.get("position",Vector3.ZERO)
+		return Vector2(explorer.position.x,explorer.position.z).distance_to(
+			Vector2(pos.x,pos.z)) <= 2.6
+	return false
+
+
+func _open_housing_desk() -> void:
+	if not _at_housing_desk() or dialogue == null or dialogue.visible or \
+			str(life.s.get("active_event","")) != "" or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(stall_panel != null and stall_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(supplier_panel != null and supplier_panel.visible):
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("housing_desk")
+	if player_walk != null:
+		player_walk.stop("housing_desk")
+	selected_actor = {}
+	housing_dialogue_open = true
+	housing_last_outcome = ""
+	dialogue.visible = true
+	_render_housing_desk()
+
+
+func _render_housing_desk() -> void:
+	if not housing_dialogue_open or dialogue == null or not dialogue.visible:
+		return
+	for node in dialogue_body.get_children():
+		dialogue_body.remove_child(node)
+		node.queue_free()
+	_dialogue_label("A HOME WITH OBLIGATIONS",true)
+	var record: Dictionary = HouseholdHousing.record(life)
+	var mode: String = str(record.get("mode","shared"))
+	_dialogue_label("Your home: %s · unpaid rent NC %d · forced moves %d. Cash NC %d · time %d." % [
+		mode.to_upper(),int(record.get("arrears",0)),
+		int(record.get("evictions",0)),int(life.s["stats"]["money"]),
+		int(life.s["focus"])])
+	_dialogue_label("Living expenses already include ordinary shelter. Private rent is extra; family sharing lowers those costs but relatives may withdraw after repeated unmet care. Moving cannot erase debt.")
+	if mode == "family":
+		var contributed: bool = int(record.get("care_last_week",0)) > \
+			int(record.get("care_due_last_week",0))
+		_dialogue_label("Care this cycle: %s · missed care cycles: %d. An unchosen care action never takes your time." % [
+			"GIVEN" if contributed else "NOT YET GIVEN",
+			int(record.get("missed_care_cycles",0))])
+	if housing_last_outcome != "":
+		_dialogue_label("ACTUAL RECORDED RESULT\n"+housing_last_outcome)
+	for option in [
+		{"id":"move_private","caption":"Lease an independent room"},
+		{"id":"share_family","caption":"Ask relatives to share their household"},
+		{"id":"provide_care","caption":"Choose one genuine time of family care"},
+		{"id":"return_shared","caption":"Return to ordinary shared accommodation"},
+		{"id":"settle_arrears","caption":"Settle recorded overdue rent"}]:
+		var quote: Dictionary = life.housing_quote(str(option["id"]))
+		var caption: String = str(option["caption"])
+		if int(quote.get("cash_due_now",0)) > 0:
+			caption += " · NC %d today" % int(quote["cash_due_now"])
+		caption += " · 1 time"
+		if not bool(quote.get("allowed",false)):
+			caption += " — "+str(quote.get("reason","Unavailable"))
+		_story_button(caption,_commit_housing_decision.bind(str(option["id"])),
+			not bool(quote.get("allowed",false)))
+	_story_button("Close records / return to your household",_close_actor_dialogue)
+
+
+func _commit_housing_decision(action: String) -> void:
+	# Both the physical desk AND canonical housing eligibility are checked
+	# again. A stale UI cannot pay rent remotely or skip other obligations.
+	if not housing_dialogue_open or dialogue == null or not dialogue.visible or \
+			not _at_housing_desk():
+		return
+	var updated: Dictionary = life.housing_quote(action)
+	if not bool(updated.get("allowed",false)):
+		housing_last_outcome = str(updated.get("reason","Conditions changed."))
+		_render_housing_desk()
+		return
+	housing_last_outcome = life.housing_action(action)
+	if outcome_line != null:
+		outcome_line.text = housing_last_outcome
+	if soundtrack != null:
+		soundtrack.cue("confirm")
+	_refresh_resource_line()
+	_update_life_thread_hud()
+	_render_housing_desk()
+
+
+func stage40_home_diagnostics() -> Dictionary:
+	return {"hub":hub_id,"interiors":interior_count(),
+		"has_housing_desk":hotspots.any(func(point: Dictionary) -> bool:
+			return str(point.get("kind","")) == "housing_desk"),
+		"near_real_desk":_at_housing_desk(),
+		"opened":housing_dialogue_open,"read_only":true,
+		"mode":str(HouseholdHousing.record(life).get("mode","shared")) if life != null else ""}
+
 
 func _world_story_board_point() -> Vector3:
 	for point in hotspots:
