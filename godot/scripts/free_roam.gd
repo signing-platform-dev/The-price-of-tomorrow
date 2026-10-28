@@ -61,6 +61,7 @@ var proximity_elapsed := 0.0
 var soundtrack: WorldAudio
 var sound_button: Button
 var stride_clock := 0.0
+var actual_foot_motion := false
 var footstep_cooldown := 0.0
 var shift_button: Button
 var week_button: Button
@@ -1134,11 +1135,18 @@ func _physics_process(delta: float) -> void:
 		explorer.velocity.y -= GRAVITY * delta
 	var before_physical_move: Vector3 = explorer.position
 	explorer.move_and_slide()
+	# Animate true actual ground displacement, not keys held against a
+	# solid wall. The real CC0 rig already owns its authored walk/run clips.
+	var horizontal_step: float = Vector2(explorer.position.x,
+		explorer.position.z).distance_to(Vector2(
+		before_physical_move.x,before_physical_move.z))
+	actual_foot_motion = horizontal_step > maxf(0.001,0.12*delta) and \
+		explorer.is_on_floor()
 	if player_walk != null and player_walk.active:
 		player_walk.report_movement(before_physical_move,explorer.position,delta)
 	if citizen_approach != null:
 		citizen_approach.update_approach(delta)
-	var walking: bool = travel_direction.length_squared() > 0.02 and explorer.is_on_floor()
+	var walking: bool = actual_foot_motion
 	footstep_cooldown = maxf(0.0,footstep_cooldown - delta)
 	if walking and footstep_cooldown <= 0.0:
 		if soundtrack != null:
@@ -1175,9 +1183,7 @@ func _process(delta: float) -> void:
 					fps_value,graphics_profile," · RECORDING" if metrics.active else ""]
 	if explorer != null:
 		stride_clock += delta
-		var moving: bool = (Input.get_vector("tpt_left","tpt_right",
-			"tpt_forward","tpt_back").length_squared() > 0.02 or \
-			(player_walk != null and player_walk.active)) and \
+		var moving: bool = actual_foot_motion and \
 			(dialogue == null or not dialogue.visible) and \
 			(week_reckoning_panel == null or not week_reckoning_panel.visible) and \
 			(trade_panel == null or not trade_panel.visible) and \
