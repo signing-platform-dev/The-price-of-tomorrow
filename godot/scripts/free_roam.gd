@@ -455,7 +455,9 @@ func _create_transit_points() -> void:
 			Vector3(0.62,0.12,0.62),Color("#f3d194"))
 		_sphere("Interchange lantern",position_3d+Vector3(0,1.0,0),0.24,Color("#f3d194"))
 		var sign := Label3D.new()
-		sign.text = "%02d  %s" % [i+1,district_label(id)]
+		# Keep world-space text to a route NUMBER. The readable destination
+		# name is already in the proximity HUD and physical route directory.
+		sign.text = "%02d" % (i+1)
 		sign.position = position_3d + Vector3(0,1.8,0)
 		sign.font_size = 68
 		sign.pixel_size = 0.0085
