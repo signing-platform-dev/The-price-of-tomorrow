@@ -71,6 +71,9 @@ var outcome_line: Label
 var selected_actor: Dictionary = {}
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
+var archive_dialogue_open := false
+var press_dialogue_open := false
+var press_desk_result := ""
 var housing_dialogue_open := false
 var housing_last_outcome := ""
 var story_board_open := false
@@ -265,7 +268,9 @@ func _create_environment() -> void:
 		"market":Color("#789893"),
 		"civic":Color("#859fa0"),
 		"campus":Color("#8a9b88"),
-		"home":Color("#918e7d")
+		"home":Color("#918e7d"),
+		"harbor":Color("#78949a"),
+		"press":Color("#8c918b")
 	}
 	environment.background_color = palette.get(hub_id,Color("#a2b9b0"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -298,6 +303,9 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
 
 func _create_market() -> void:
+	if ["harbor","press"].has(hub_id):
+		_create_harbor_press_hub()
+		return
 	if hub_id == "home":
 		_create_home_hub()
 		return
@@ -358,6 +366,21 @@ func _create_home_hub() -> void:
 	_create_transit_points()
 
 
+func _create_harbor_press_hub() -> void:
+	var local_kit := HarborPressKit.new()
+	local_kit.hub_id = hub_id
+	kit = local_kit
+	kit.name = "IndustryPressDistrictKit"
+	add_child(kit)
+	kit.construct()
+	for portal in kit.entrances:
+		hotspots.append(portal)
+	_make_story_board_marker(Vector3(-3.0,0.0,2.0),
+		"Harbor testimony · actual evidence" if hub_id == "harbor" else
+		"Independent reporting · later life evidence")
+	_create_transit_points()
+
+
 func _create_district_hub() -> void:
 	var district_kit := DistrictKit.new()
 	district_kit.hub_id = hub_id
@@ -379,7 +402,7 @@ func _create_district_hub() -> void:
 func _create_transit_points() -> void:
 	# Passengers must stand at the physical shared-transport interchange.
 	# Fare, focus, and route connectivity are evaluated by LifeState.
-	var reachable := ["market","civic","campus","home"]
+	var reachable := ["market","civic","campus","home","harbor","press"]
 	var destinations: Array[String] = []
 	for id in reachable:
 		if id != hub_id:
@@ -405,7 +428,8 @@ func _create_transit_points() -> void:
 
 func district_label(id: String) -> String:
 	return {"market":"Old Market","civic":"Civic Square",
-		"campus":"Learning Centre","home":"Your Neighborhood"}.get(id,"Unknown place")
+		"campus":"Learning Centre","home":"Your Neighborhood",
+		"harbor":"Harbor Works","press":"Independent Newsroom"}.get(id,"Unknown place")
 
 func _scene_for_district(id: String) -> String:
 	if id == "market":
@@ -416,6 +440,10 @@ func _scene_for_district(id: String) -> String:
 		return "res://godot/scenes/campus_roam.tscn"
 	if id == "home":
 		return "res://godot/scenes/home_roam.tscn"
+	if id == "harbor":
+		return "res://godot/scenes/harbor_roam.tscn"
+	if id == "press":
+		return "res://godot/scenes/press_roam.tscn"
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
@@ -1130,6 +1158,10 @@ func _activate_closest() -> void:
 		_open_world_story_board()
 	elif kind == "housing_desk":
 		_open_housing_desk()
+	elif kind == "harbor_archive":
+		_open_harbor_archive()
+	elif kind == "press_desk":
+		_open_press_desk()
 	elif kind == "stock_inspect" and market_stock_display != null:
 		market_stock_display.sync_state(life)
 		if outcome_line != null:
@@ -1613,6 +1645,9 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	_render_actor_dialogue()
 
 func _close_actor_dialogue() -> void:
+	archive_dialogue_open = false
+	press_dialogue_open = false
+	press_desk_result = ""
 	housing_dialogue_open = false
 	housing_last_outcome = ""
 	# Walking away from an unfinished conversation is permitted; it may
@@ -1751,7 +1786,7 @@ func _at_world_story_board() -> bool:
 	if life == null or not life.is_alive() or explorer == null or \
 			current_space != "outdoor" or str(life.s.get("district","")) != hub_id:
 		return false
-	if not ["market","civic","home"].has(hub_id):
+	if not ["market","civic","home","harbor","press"].has(hub_id):
 		return false
 	for point in hotspots:
 		if str(point.get("kind","")) != "story_board":
