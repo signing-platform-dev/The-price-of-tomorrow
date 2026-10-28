@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   real-face:
-    if: ${{ github.head_ref == 'verify-stage41-face-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage41-face-geometry-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
