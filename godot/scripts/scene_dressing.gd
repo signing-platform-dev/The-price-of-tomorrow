@@ -19,11 +19,18 @@ var details := 0
 var hub := "market"
 var material_cache: Dictionary = {}
 var box_cache: Dictionary = {}
+var roofline: DistrictRoofline
 
 func dress(district: String) -> void:
 	hub = district
 	_build_pedestrian_edge()
 	_build_entry_landmarks()
+	# Separate cosmetic children obey the existing Low/Balanced/High
+	# graphics-quality visibility switch for the whole SceneDressing.
+	roofline = DistrictRoofline.new()
+	roofline.name = "DistrictSpecificRoofSilhouettes"
+	add_child(roofline)
+	roofline.build(district)
 	if district == "market":
 		_market_character()
 	elif district == "civic":
