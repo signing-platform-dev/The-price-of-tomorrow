@@ -1728,9 +1728,13 @@ func _commit_housing_decision(action: String) -> void:
 
 
 func stage40_home_diagnostics() -> Dictionary:
+	var installed := false
+	for point in hotspots:
+		if str(point.get("kind","")) == "housing_desk":
+			installed = true
+			break
 	return {"hub":hub_id,"interiors":interior_count(),
-		"has_housing_desk":hotspots.any(func(point: Dictionary) -> bool:
-			return str(point.get("kind","")) == "housing_desk"),
+		"has_housing_desk":installed,
 		"near_real_desk":_at_housing_desk(),
 		"opened":housing_dialogue_open,"read_only":true,
 		"mode":str(HouseholdHousing.record(life).get("mode","shared")) if life != null else ""}
