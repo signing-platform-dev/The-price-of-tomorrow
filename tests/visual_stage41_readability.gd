@@ -63,6 +63,12 @@ func _verify() -> void:
 		if visible == null:
 			_fail("The actual "+hub+" legible route scene is blank.")
 			return
+		# Freeze _process/_physics_process during framebuffer A/B. Otherwise
+		# the actual game restores this context-sensitive panel every 85ms,
+		# producing two screenshots with the SAME visible UI and zero
+		# changed pixels: a test-harness flaw, not a missing UI.
+		world.set_process(false)
+		world.set_physics_process(false)
 		world.route_directory_panel.visible = false
 		await _settle()
 		var hidden: Image = await _frame(hub+"_identical_scene_without_route_overlay")
