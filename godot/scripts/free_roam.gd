@@ -71,6 +71,8 @@ var outcome_line: Label
 var selected_actor: Dictionary = {}
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
+var housing_dialogue_open := false
+var housing_last_outcome := ""
 var story_board_open := false
 var story_event_id := ""
 var story_outcome := ""
@@ -262,7 +264,8 @@ func _create_environment() -> void:
 	var palette := {
 		"market":Color("#789893"),
 		"civic":Color("#859fa0"),
-		"campus":Color("#8a9b88")
+		"campus":Color("#8a9b88"),
+		"home":Color("#918e7d")
 	}
 	environment.background_color = palette.get(hub_id,Color("#a2b9b0"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -295,6 +298,9 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
 
 func _create_market() -> void:
+	if hub_id == "home":
+		_create_home_hub()
+		return
 	if hub_id != "market":
 		_create_district_hub()
 		return
@@ -338,6 +344,20 @@ func _create_market() -> void:
 	_hotspot("The city crossroads", Vector3(0, 0, -2.0), "city", Color("#c5cabb"))
 	_create_transit_points()
 
+func _create_home_hub() -> void:
+	kit = HomeKit.new()
+	kit.name = "WalkableHomeNeighborhood"
+	add_child(kit)
+	kit.construct()
+	for portal in kit.entrances:
+		hotspots.append(portal)
+	# This is also a physical library of local testimony, not a
+	# teleport to distant witnesses or instant family care.
+	_make_story_board_marker(Vector3(-3.0,0.0,2.0),
+		"Family testimonies · witnessed decisions")
+	_create_transit_points()
+
+
 func _create_district_hub() -> void:
 	var district_kit := DistrictKit.new()
 	district_kit.hub_id = hub_id
@@ -359,14 +379,14 @@ func _create_district_hub() -> void:
 func _create_transit_points() -> void:
 	# Passengers must stand at the physical shared-transport interchange.
 	# Fare, focus, and route connectivity are evaluated by LifeState.
-	var reachable := ["market","civic","campus"]
+	var reachable := ["market","civic","campus","home"]
 	var destinations: Array[String] = []
 	for id in reachable:
 		if id != hub_id:
 			destinations.append(id)
 	for i in range(destinations.size()):
 		var id: String = destinations[i]
-		var position_3d := Vector3(-1.8 if i == 0 else 1.8,0,11.8)
+		var position_3d := Vector3((float(i)-float(destinations.size()-1)*0.5)*3.5,0,11.8)
 		hotspots.append({"label":"Shared transport → " + district_label(id),
 			"kind":"district_travel","space":"outdoor","position":position_3d,
 			"destination":id})
@@ -385,7 +405,7 @@ func _create_transit_points() -> void:
 
 func district_label(id: String) -> String:
 	return {"market":"Old Market","civic":"Civic Square",
-		"campus":"Learning Centre"}.get(id,"Unknown place")
+		"campus":"Learning Centre","home":"Your Neighborhood"}.get(id,"Unknown place")
 
 func _scene_for_district(id: String) -> String:
 	if id == "market":
@@ -394,6 +414,8 @@ func _scene_for_district(id: String) -> String:
 		return "res://godot/scenes/civic_roam.tscn"
 	if id == "campus":
 		return "res://godot/scenes/campus_roam.tscn"
+	if id == "home":
+		return "res://godot/scenes/home_roam.tscn"
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
@@ -1106,6 +1128,8 @@ func _activate_closest() -> void:
 		_open_stall_desk()
 	elif kind == "story_board":
 		_open_world_story_board()
+	elif kind == "housing_desk":
+		_open_housing_desk()
 	elif kind == "stock_inspect" and market_stock_display != null:
 		market_stock_display.sync_state(life)
 		if outcome_line != null:
@@ -1617,7 +1641,7 @@ func _at_world_story_board() -> bool:
 	if life == null or not life.is_alive() or explorer == null or \
 			current_space != "outdoor" or str(life.s.get("district","")) != hub_id:
 		return false
-	if not ["market","civic"].has(hub_id):
+	if not ["market","civic","home"].has(hub_id):
 		return false
 	for point in hotspots:
 		if str(point.get("kind","")) != "story_board":
