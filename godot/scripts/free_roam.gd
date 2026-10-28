@@ -69,6 +69,11 @@ var dialogue_body: VBoxContainer
 var resource_line: Label
 var outcome_line: Label
 var selected_actor: Dictionary = {}
+# A physical noticeboard is an encounter, not a fast-travel menu. Its
+# live narrative remains in the canonical finite-life event engine.
+var story_board_open := false
+var story_event_id := ""
+var story_outcome := ""
 var current_space := "outdoor"
 var outside_position := Vector3(0, 0.2, 4.7)
 var space_title: Label
@@ -329,6 +334,7 @@ func _create_market() -> void:
 	_hotspot("Council hearing", Vector3(7.3, 0, -4.0), "harbor", Color("#b9d9c3"))
 	_hotspot("Talk to residents", Vector3(7.7, 0, 7.5), "people", Color("#9fd0b8"))
 	_hotspot("Community noticeboard", Vector3(-5.0, 0, 8.2), "power", Color("#e2bda6"))
+	_make_story_board_marker(Vector3(-3.3,0.0,6.5),"Witness records · real choices")
 	_hotspot("The city crossroads", Vector3(0, 0, -2.0), "city", Color("#c5cabb"))
 	_create_transit_points()
 
@@ -343,6 +349,7 @@ func _create_district_hub() -> void:
 		hotspots.append(portal)
 	if hub_id == "civic":
 		_hotspot("Public consultation board", Vector3(-5.3,0,4.2), "power",Color("#d8cbaa"))
+		_make_story_board_marker(Vector3(-3.0,0.0,2.0),"Council testimony · real choices")
 		_hotspot("The corridor dispute", Vector3(5.25,0,6.4), "harbor",Color("#a4bdc0"))
 	else:
 		_hotspot("Career and study options", Vector3(-5.4,0,5.3), "economy",Color("#d3c18e"))
@@ -483,6 +490,17 @@ func _hotspot(label_text: String, location: Vector3, tab: String, tint: Color) -
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(sign)
 	waypoint_labels.append({"node":sign,"position":location,"space":"outdoor"})
+
+func _make_story_board_marker(point: Vector3, description: String) -> void:
+	# World-space signage and a near-ground interaction point: no fake
+	# teleport, no scene switching, no invisible instant dialogue.
+	_hotspot(description,point,"chronicle",Color("#d0aa75"))
+	hotspots[hotspots.size()-1]["kind"] = "story_board"
+	hotspots[hotspots.size()-1]["space"] = "outdoor"
+	_block("Physical case-file noticeboard",point+Vector3(0,1.05,0),
+		Vector3(1.45,1.28,0.14),Color("#6b5745"),true)
+	_block("Paper records on public board",point+Vector3(0,1.02,0.085),
+		Vector3(1.20,0.96,0.027),Color("#e6d2af"))
 
 func _create_explorer() -> void:
 	explorer = CharacterBody3D.new()
@@ -1086,6 +1104,8 @@ func _activate_closest() -> void:
 		_open_actor_dialogue(closest)
 	elif kind == "stall_desk" and hub_id == "market":
 		_open_stall_desk()
+	elif kind == "story_board":
+		_open_world_story_board()
 	elif kind == "stock_inspect" and market_stock_display != null:
 		market_stock_display.sync_state(life)
 		if outcome_line != null:
@@ -1569,6 +1589,14 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	_render_actor_dialogue()
 
 func _close_actor_dialogue() -> void:
+	# Walking away from an unfinished conversation is permitted; it may
+	# not leave a hidden active_event blocking later weeks.
+	if story_board_open and story_event_id != "" and life != null and \
+			str(life.s.get("active_event","")) == story_event_id:
+		life.leave_event()
+	story_event_id = ""
+	story_board_open = false
+	story_outcome = ""
 	if trade_panel != null and trade_panel.visible:
 		trade_panel.dismiss()
 	if supplier_panel != null and supplier_panel.visible:
@@ -1577,6 +1605,180 @@ func _close_actor_dialogue() -> void:
 	selected_actor = {}
 	if dialogue != null:
 		dialogue.visible = false
+
+func _world_story_board_point() -> Vector3:
+	for point in hotspots:
+		if str(point.get("kind","")) == "story_board":
+			return point.get("position",Vector3.ZERO)
+	return Vector3.ZERO
+
+
+func _at_world_story_board() -> bool:
+	if life == null or not life.is_alive() or explorer == null or \
+			current_space != "outdoor" or str(life.s.get("district","")) != hub_id:
+		return false
+	if not ["market","civic"].has(hub_id):
+		return false
+	for point in hotspots:
+		if str(point.get("kind","")) != "story_board":
+			continue
+		var pos: Vector3 = point.get("position",Vector3.ZERO)
+		return Vector2(explorer.position.x,explorer.position.z).distance_to(
+			Vector2(pos.x,pos.z)) <= 2.6
+	return false
+
+
+func _available_world_stories() -> Array:
+	var found: Array = []
+	if life == null or not life.is_alive():
+		return found
+	for scene in life.available_events():
+		# Stage 39's own 16 scenes are offered only when their ACTUAL
+		# canonical age, origin, harbor, prerequisite and place gates pass.
+		if str(scene.get("arc","")) == "life" and \
+				str(scene.get("id","")).begins_with("later_"):
+			found.append(scene)
+	return found
+
+
+func _open_world_story_board() -> void:
+	if not _at_world_story_board() or dialogue == null or dialogue.visible or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(stall_panel != null and stall_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(supplier_panel != null and supplier_panel.visible):
+		return
+	if str(life.s.get("active_event","")) != "":
+		if outcome_line != null:
+			outcome_line.text = "Finish or leave the current unresolved story first."
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("story_board")
+	if player_walk != null:
+		player_walk.stop("story_board")
+	if thread_panel != null:
+		thread_panel.visible = false
+	if city_echo_panel != null:
+		city_echo_panel.visible = false
+	selected_actor = {}
+	story_event_id = ""
+	story_outcome = ""
+	story_board_open = true
+	dialogue.visible = true
+	_render_world_story_board()
+
+
+func _story_button(label: String, action: Callable, disabled: bool = false) -> void:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = Vector2(0,48)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.disabled = disabled
+	button.pressed.connect(action)
+	dialogue_body.add_child(button)
+
+
+func _render_world_story_board() -> void:
+	if not story_board_open or dialogue == null or not dialogue.visible:
+		return
+	for node in dialogue_body.get_children():
+		dialogue_body.remove_child(node)
+		node.queue_free()
+	_dialogue_label("RECORDS THAT OUTLIVE THE ROAD",true)
+	_dialogue_label("These are situated testimonies, not a quest checklist. Nothing here guarantees money, jobs or a preferred verdict. You have to be present; decisions consume the real lifetime save.")
+	if story_outcome != "":
+		_dialogue_label("LAST RECORDED CONSEQUENCE\n"+story_outcome)
+	if story_event_id == "":
+		var offered: Array = _available_world_stories()
+		if offered.is_empty():
+			_dialogue_label("No new witnessed stories are available here at your present age, history and city outcome. Earlier choices may have closed some paths.")
+		for scene in offered:
+			_dialogue_label(str(scene.get("title","Untitled"))+" · "+str(scene.get("act",""))+" · age "+str(scene.get("age_min",0))+"–"+str(scene.get("age_max",100)),true)
+			_dialogue_label(str(scene.get("body","")).substr(0,230)+"…")
+			_story_button("Read and consider this testimony",
+				_select_world_story.bind(str(scene["id"])))
+	else:
+		var event: Dictionary = life.active_event()
+		if str(event.get("id","")) != story_event_id:
+			_dialogue_label("This file is no longer available. Close the record and inspect the live board again.")
+		else:
+			_dialogue_label(str(event.get("title","Untitled")),true)
+			_dialogue_label(str(event.get("body","")))
+			_dialogue_label("One finite lifetime: cash NC %d · time %d." % [
+				int(life.s["stats"]["money"]),int(life.s["focus"])])
+			for choice in event.get("choices",[]):
+				var cost: int = int(choice.get("cost",0))
+				var requirements: Dictionary = choice.get("requirements",{})
+				var can_choose: bool = life.can_afford(requirements) and \
+					int(life.s["focus"]) >= cost
+				var caption: String = str(choice.get("text","Consider")) + \
+					" — %d time" % cost
+				if int(requirements.get("money",0)) > 0:
+					caption += " / NC %d required" % int(requirements["money"])
+				if not can_choose:
+					caption += " (not currently affordable)"
+				_story_button(caption,
+					_commit_world_story.bind(story_event_id,str(choice["id"])),
+					not can_choose)
+				if str(choice.get("hint","")) != "":
+					_dialogue_label(str(choice["hint"]))
+			_story_button("Leave this story unresolved; no choice is made",
+				_leave_world_story)
+	_story_button("Close records / return to walking",_close_actor_dialogue)
+
+
+func _select_world_story(id: String) -> void:
+	if not story_board_open or not _at_world_story_board() or \
+			story_event_id != "" or not _available_world_stories().any(
+			func(event: Dictionary) -> bool: return str(event.get("id","")) == id):
+		return
+	if not life.open_event(id):
+		story_outcome = "The chosen testimony is no longer available."
+		_render_world_story_board()
+		return
+	story_event_id = id
+	story_outcome = ""
+	_render_world_story_board()
+
+
+func _commit_world_story(event_id: String, choice_id: String) -> void:
+	if not story_board_open or not _at_world_story_board() or \
+			story_event_id != event_id or str(life.s.get("active_event","")) != event_id:
+		return
+	# Recheck actual canonical event choice requirements and time in
+	# LifeState.event_choice. The board never writes cash or flags itself.
+	var result: String = life.event_choice(choice_id)
+	if life.s["seen_events"].has(event_id):
+		story_event_id = ""
+		story_outcome = result
+		if soundtrack != null:
+			soundtrack.cue("confirm")
+		_refresh_resource_line()
+		_update_life_thread_hud()
+		if outcome_line != null:
+			outcome_line.text = "Your choice is now part of this life; it cannot be replayed."
+	else:
+		story_outcome = result
+	_render_world_story_board()
+
+
+func _leave_world_story() -> void:
+	if story_board_open and story_event_id != "" and \
+			str(life.s.get("active_event","")) == story_event_id:
+		life.leave_event()
+	story_event_id = ""
+	story_outcome = "No decision was committed. The story can be reconsidered while its conditions remain true."
+	_render_world_story_board()
+
+
+func stage40_story_diagnostics() -> Dictionary:
+	return {"real_hub":hub_id,"near_physical_board":_at_world_story_board(),
+		"board_visible":story_board_open,"active_id":story_event_id,
+		"eligible_story_count":_available_world_stories().size() if life != null else 0,
+		"real_week":int(life.s.get("week",0)) if life != null else 0,
+		"real_cash":int(life.s.get("stats",{}).get("money",0)) if life != null else 0,
+		"read_only":true}
+
 
 func _render_actor_dialogue() -> void:
 	if dialogue == null or not dialogue.visible:
