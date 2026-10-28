@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   actual-home-verification:
-    if: ${{ github.head_ref == 'verify-stage40-home-visual-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage40-home-visual-import-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -51,6 +51,15 @@ jobs:
             mkdir -p /tmp/godot
             unzip -q /tmp/godot.zip -d /tmp/godot
             chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Register native Godot project classes before Mesa screenshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --editor --import --quit 2>&1 | tee /tmp/class_import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script' /tmp/class_import.log; then
+            echo "::error::Native class import failed"; exit 1
           fi
       - name: Install virtual screen and software Mesa (actual RGB image)
         shell: bash
