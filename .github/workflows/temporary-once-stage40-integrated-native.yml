@@ -1,0 +1,87 @@
+name: TEMP one-shot Stage 38–40 integrated native gate (REMOVE AFTER)
+on:
+  pull_request:
+    types: [opened]
+    branches: [stage40-physical-story-caseboards]
+    paths:
+      - docs/VERIFY_ONCE_STAGE40_INTEGRATION.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-stage40-once-20261028
+  cancel-in-progress: false
+
+jobs:
+  native-story-acceptance:
+    if: ${{ github.head_ref == 'verify-once-stage40-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual narrative data with no extra CI job
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/check_lifetime_continuation.py
+          npm test
+          bash -n tools/validate_stage28_local.sh tools/bootstrap_godot_472_local.sh
+      - name: Restore SHA-verified Godot 4.7.2 editor cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Install and verify pinned Godot 4.7.2 engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/godot.zip ]; then
+            curl --fail --location --retry 2 --silent --show-error \
+              https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+              -o /tmp/godot.zip
+          fi
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Strict Godot parser and native 3D source import
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          timeout 105s "$bin" --headless --path . --editor --import --quit 2>&1 | tee /tmp/tpt-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/tpt-import.log; then
+            echo "::error::Godot script import failed despite possible zero exit"
+            exit 1
+          fi
+      - name: Execute actual inherited Stage38 and new Stage39–40 native acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          count=0
+          failed=0
+          for scene in native_stage38_housing native_stage39_lifetime_continuation native_stage40_world_story_board; do
+            count=$((count+1))
+            echo "::group::Native $scene"
+            if ! timeout 70s "$bin" --headless --path . --script "res://tests/$scene.gd" > /tmp/stage.log 2>&1; then
+              cat /tmp/stage.log
+              echo "::error::FAILED $scene"
+              failed=$((failed+1))
+            elif grep -E 'SCRIPT ERROR|Parse Error|Compile Error|STAGE[0-9]+ FAIL' /tmp/stage.log; then
+              cat /tmp/stage.log
+              echo "::error::GDScript error $scene"
+              failed=$((failed+1))
+            else
+              tail -n 4 /tmp/stage.log
+            fi
+            echo "::endgroup::"
+          done
+          echo "Native scripts completed: $count; failures: $failed"
+          test "$count" -eq 3
+          test "$failed" -eq 0
