@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   actual-home-verification:
-    if: ${{ github.head_ref == 'verify-stage40-home-visual-import-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage40-home-pixel-diff-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
