@@ -1,3 +1,14 @@
+## Genuine Godot 4.7.2 engine and software-Mesa verification — 28 October 2026
+
+**Two focused tests, both succeeded** (not the complete historical native/desktop suite):
+
+1. [Official Godot run #40715483978](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40715483978): strict editor import, inherited authentic conversation native PASS, new `STAGE41 PERFORMANCE PASS` for real adult head/arm gestures, reduced motion, declined actions and shift closure, and genuine 1280×800 native Mesa rendered Market/Civic frames. Real projected contact height increased from **78.2 to 244.5 pixels** (Market) and **100.2 to 244.4 pixels** (Civic Registry). The photos revealed that the NPC's world-space navigation nameplate became enormous over the now-close character.
+2. The photographic problem was corrected in `SpatialConversationCamera`: **only the active approached person's actual Label3D nameplates** are hidden in the live conversation, then restored to their previous visibility on exit (including sudden shift ending). Nothing about the NPC's identity, simulation, statements or body geometry changes. The short [follow-up run #40716105904](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40716105904) **also passed strict import, actual native label hide/restore and reduced-motion/body-language tests, and six real Mesa screenshots** (before/during/actual gesture, each in Market and Civic). Real person projected heights remained ~78→244 pixels and ~100→244 pixels respectively, with **8,280** and **6,549** changed sampled scene pixels, not merely dark UI coverage.
+
+The verified second-run images have been inspected. **Actual human visibility is substantially improved**: the close NPC is roughly 2.4–3.1× as tall as in the old wide perspective, the name no longer covers their head and real procedural gestures work. The graphics remain intentionally low-poly with stylized, not photorealistic faces; player models and dialog panels still need substantial art direction. The existing dark right-side choices remain too text-heavy for final commercial standards and the camera still has occasional foreground obstructions in some corridors. Actual hands-on consumer-PC and accessibility QA remain outstanding.
+
+**Action budget:** two narrowly scoped GitHub Actions jobs used during this increment. Exact billed minutes were not retrieved. Both one-shot marker PRs must stay CLOSED UNMERGED. The temporary automatic workflow must be deleted, and the five normal workflows remain manually triggered. Neither render testing nor camera posing should add gameplay opportunities, income, debt, social standing, years or random events.
+
 # Stage 41 — Real human-scale NPC conversation and bounded gesture performance
 
 ## Implemented source, not concept art
@@ -22,4 +33,4 @@ The work is visual/interaction only. **No changes** to finite-life cash, debts, 
 
 Even after native tests pass, meaningful artistic signoff will require careful evaluation of the saved screenshots and hands-on playtesting. This is stylized physical body language, not reliable real-human facial action, actual talk animation, complex voiced screenplay, full state-dependent polyphonic acting, a motion-captured performance or production-ready African-inspired character identity. Real close-camera blocking near tight interiors and 720p/control accessibility still require user-device evaluation.
 
-**Status at implementation:** source committed to an unmerged development branch. Do not claim official engine or software Mesa success until the exact checkout completes those checks. Keep a separate test-only, bounded temporary CI run if local official Godot cannot be executed, then delete the temporary auto-trigger and leave all five regular workflows manual-only.
+**Status:** targeted official Godot 4.7.2 native tests and six real revised software Mesa images passed; complete commercial-quality animation/art, long-form campaign and human-device QA remain open. The test trigger is removed after acceptance.
