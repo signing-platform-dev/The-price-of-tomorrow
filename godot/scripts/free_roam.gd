@@ -1667,6 +1667,147 @@ func _close_actor_dialogue() -> void:
 	if dialogue != null:
 		dialogue.visible = false
 
+func _at_industry_desk(kind: String, expected_hub: String,
+		expected_room: String) -> bool:
+	if life == null or not life.is_alive() or explorer == null or \
+			hub_id != expected_hub or current_space != expected_room or \
+			str(life.s.get("district","")) != hub_id:
+		return false
+	for point in hotspots:
+		if str(point.get("kind","")) != kind or \
+				str(point.get("space","")) != current_space:
+			continue
+		var position: Vector3 = point.get("position",Vector3.ZERO)
+		if Vector2(explorer.position.x,explorer.position.z).distance_to(
+				Vector2(position.x,position.z)) <= 2.6:
+			return true
+	return false
+
+
+func _can_open_industry_desk() -> bool:
+	return dialogue != null and not dialogue.visible and \
+		(week_reckoning_panel == null or not week_reckoning_panel.visible) and \
+		(stall_panel == null or not stall_panel.visible) and \
+		(trade_panel == null or not trade_panel.visible) and \
+		(supplier_panel == null or not supplier_panel.visible)
+
+
+func _open_harbor_archive() -> void:
+	if not _at_industry_desk("harbor_archive","harbor","union_archive") or \
+			not _can_open_industry_desk():
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("harbor_archive")
+	if player_walk != null:
+		player_walk.stop("harbor_archive")
+	selected_actor = {}
+	archive_dialogue_open = true
+	dialogue.visible = true
+	_render_harbor_archive()
+
+
+func _render_harbor_archive() -> void:
+	if not archive_dialogue_open or dialogue == null or not dialogue.visible:
+		return
+	for node in dialogue_body.get_children():
+		dialogue_body.remove_child(node)
+		node.queue_free()
+	_dialogue_label("HARBOR WORKS / WHAT THE DOCUMENTS SHOW",true)
+	_dialogue_label("Reading the actual files costs no time or money. Access is limited by when the record was published and which evidence this life actually uncovered; no missing record is fabricated.")
+	var chapter: Dictionary = life.current_harbor_chapter()
+	if not chapter.is_empty():
+		_dialogue_label("The current public crisis: "+str(chapter.get("title","")),true)
+		_dialogue_label(str(chapter.get("description","")))
+	var outcome_id: String = str(life.s["story"].get("outcome",""))
+	if outcome_id != "":
+		var result: Dictionary = life.harbor.get("outcomes",{}).get(outcome_id,{})
+		_dialogue_label("The city's existing resolution: "+str(result.get("title","Disputed")),true)
+		_dialogue_label(str(result.get("aftermath","")))
+	var records: Array = life.harbor_documents()
+	_dialogue_label("Documents this life can actually read: %d" % records.size(),true)
+	for doc in records:
+		_dialogue_label(str(doc.get("title","Untitled"))+
+			" · "+str(doc.get("source","Source withheld")),true)
+		_dialogue_label(str(doc.get("body","")))
+	_story_button("Close these records; return to the room",_close_actor_dialogue)
+
+
+func _open_press_desk() -> void:
+	if not _at_industry_desk("press_desk","press","newsroom") or \
+			not _can_open_industry_desk():
+		return
+	if str(life.s.get("active_event","")) != "":
+		if outcome_line != null:
+			outcome_line.text = "Finish or leave your current story before working."
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("press_desk")
+	if player_walk != null:
+		player_walk.stop("press_desk")
+	selected_actor = {}
+	press_dialogue_open = true
+	press_desk_result = ""
+	dialogue.visible = true
+	_render_press_desk()
+
+
+func _render_press_desk() -> void:
+	if not press_dialogue_open or dialogue == null or not dialogue.visible:
+		return
+	for node in dialogue_body.get_children():
+		dialogue_body.remove_child(node)
+		node.queue_free()
+	_dialogue_label("THE NEWSROOM / THE COST OF PUBLICATION",true)
+	var record: Dictionary = life.s["street"]["press"]
+	_dialogue_label("Leads %d · verified %d · published %d · corrections owed %d" % [
+		int(record.get("raw",0)),int(record.get("verified",0)),
+		int(record.get("publications",0)),int(record.get("corrections_due",0))])
+	_dialogue_label("Cash NC %d · remaining time %d. Gathering an account does NOT establish truth; premature publication can create debts to real witnesses." % [
+		int(life.s["stats"]["money"]),int(life.s["focus"])])
+	if press_desk_result != "":
+		_dialogue_label("ACTUAL LEDGER / EDITORIAL CONSEQUENCE\n"+press_desk_result)
+	for option in [
+		{"id":"source","label":"Gather one unverified account"},
+		{"id":"verify","label":"Check one account against a second source"},
+		{"id":"publish_verified","label":"Publish one verified account"},
+		{"id":"publish_early","label":"Publish an unverified account, accepting risks"},
+		{"id":"correct","label":"Issue and pay for a correction"}]:
+		var operation: String = str(option["id"])
+		var reason: String = life.street_availability(operation)
+		var caption: String = str(option["label"])+" · 1 time"
+		if reason != "":
+			caption += " — "+reason
+		_story_button(caption,_commit_press_work.bind(operation),reason != "")
+	_story_button("Close the newsroom ledger; return to walking",_close_actor_dialogue)
+
+
+func _commit_press_work(operation: String) -> void:
+	# Revalidation is canonical, and requires the player to remain in the
+	# real newsroom. Neither this UI nor its read-only preview edits state.
+	if not press_dialogue_open or dialogue == null or not dialogue.visible or \
+			not _at_industry_desk("press_desk","press","newsroom") or \
+			not ["source","verify","publish_verified","publish_early","correct"].has(operation):
+		return
+	var restriction: String = life.street_availability(operation)
+	if restriction != "":
+		press_desk_result = restriction
+	else:
+		press_desk_result = life.street_action(operation)
+	_refresh_resource_line()
+	_update_life_thread_hud()
+	_render_press_desk()
+
+
+func stage40_industry_diagnostics() -> Dictionary:
+	return {"hub":hub_id,"interiors":interior_count(),
+		"harbor_desk":_at_industry_desk("harbor_archive","harbor","union_archive"),
+		"press_desk":_at_industry_desk("press_desk","press","newsroom"),
+		"archive_open":archive_dialogue_open,
+		"editor_open":press_dialogue_open,
+		"documents":life.harbor_documents().size() if life != null else 0,
+		"press_record":life.s.get("street",{}).get("press",{}).duplicate(true) if life != null else {}}
+
+
 func _at_housing_desk() -> bool:
 	if life == null or not life.is_alive() or explorer == null or \
 			hub_id != "home" or current_space != "household" or \
