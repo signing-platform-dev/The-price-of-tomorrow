@@ -1,0 +1,93 @@
+name: TEMP one-shot Stage41 genuine perspective acceptance (REMOVE)
+on:
+  pull_request:
+    types: [opened]
+    branches: [stage41-cinematic-perspective-camera]
+    paths:
+      - docs/VERIFY_STAGE41_CAMERA_ONCE.md
+
+permissions:
+  contents: read
+concurrency:
+  group: tpt-stage41-camera-once
+  cancel-in-progress: false
+
+jobs:
+  real-native-and-render:
+    if: ${{ github.head_ref == 'verify-stage41-camera-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm all permanent workflows remain manual-only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in test.yml godot-smoke.yml desktop-playtest.yml visual-review.yml stage18-feedback.yml; do
+            grep -q 'workflow_dispatch:' ".github/workflows/$name"
+            if grep -Eq '^[[:space:]]*(push|pull_request|schedule):' ".github/workflows/$name"; then
+              echo "::error::Unexpected automatic test: $name"; exit 1
+            fi
+          done
+          bash -n tools/validate_stage28_local.sh tools/bootstrap_godot_472_local.sh
+      - name: Reuse SHA-verified official Godot 4.7.2
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Verify official editor SHA digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/godot.zip ]; then
+            curl -fL --retry 2 -sS -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          fi
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Strict real editor import and script parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --editor --import --quit 2>&1 | tee /tmp/camera_import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/camera_import.log; then exit 1; fi
+      - name: Actual native perspective, rooms, saved old zoom and cash
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          timeout 75s "$bin" --headless --path . --script res://tests/native_stage41_camera_modes.gd 2>&1 | tee /tmp/camera_native.log
+          grep -q 'STAGE41 CAMERA PASS:' /tmp/camera_native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|STAGE41 CAMERA FAIL' /tmp/camera_native.log; then exit 1; fi
+      - name: Prepare real Mesa software renderer
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+      - name: Verify four real camera frames with same-avatar world pixels
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '3.3'
+          GODOT_DISABLE_CRASH_HANDLER: '1'
+        run: |
+          set -euo pipefail
+          timeout 135s xvfb-run -a -s "-screen 0 1280x800x24" \
+            /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --rendering-method gl_compatibility --path . \
+            --script res://tests/visual_stage41_camera_modes.gd 2>&1 | tee /tmp/camera_mesa.log
+          grep -q 'STAGE41 CAMERA VISUAL PASS:' /tmp/camera_mesa.log
+      - name: Save real Godot frames for art inspection, short retention
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage41-camera-real-godot-images
+          path: artifacts/stage41_camera/
+          retention-days: 3
+          if-no-files-found: ignore
