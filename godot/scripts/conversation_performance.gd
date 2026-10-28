@@ -9,6 +9,7 @@ const CUES := ["listening","considering","guarded","acknowledging","neutral"]
 var subject: Node3D
 var art: CharacterArt
 var rig: RiggedCharacter
+var face := CharacterFaceActing.new()
 var saved_rotations: Dictionary = {}
 var active := false
 var elapsed := 0.0
@@ -34,6 +35,7 @@ func begin(actor: Dictionary) -> bool:
 	# The procedural adult rig is normally hidden for the two already
 	# CC0-skinned citizens. Only animate what is genuinely visible.
 	if art != null and art.visible:
+		face.begin(art)
 		for pair in [
 			["head",art.head],["left_arm",art.left_arm],
 			["right_arm",art.right_arm],["chest",art.chest]]:
@@ -77,11 +79,13 @@ func advance(delta: float, reduced_motion: bool = false) -> void:
 	if reaction_remaining <= 0.0:
 		cue = "listening"
 	if reduced_motion:
+		face.advance(delta,cue,0.0,true)
 		_reset_visual_pose()
 		return
 	var response: float = clampf(reaction_remaining/0.24,0.0,1.0)
 	response = minf(response,clampf(
 		(GESTURE_SECONDS-reaction_remaining)/0.18,0.0,1.0))
+	face.advance(delta,cue,response)
 	var sway: float = sin(elapsed*1.9)
 	var nod: float = 0.018*sin(elapsed*2.4)
 	var left: float = 0.0
@@ -127,6 +131,7 @@ func _reset_visual_pose() -> void:
 		rig.rotation = saved_rotations["rig"]
 
 func end() -> void:
+	face.end()
 	_reset_visual_pose()
 	subject = null
 	art = null
@@ -143,4 +148,5 @@ func diagnostics() -> Dictionary:
 		"physical_subject":active and is_instance_valid(subject),
 		"has_visible_procedural_art":art != null and art.visible,
 		"has_visible_cc0_rig":rig != null and rig.visible,
+		"face":face.diagnostics(),
 		"purely_visual":true}
