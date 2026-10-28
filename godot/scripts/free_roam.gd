@@ -290,14 +290,20 @@ func _create_environment() -> void:
 	sun.light_color = Color("#ffebce")
 	sun.shadow_enabled = true
 	add_child(sun)
-	_block("Ground", Vector3(0, -0.23, 0), Vector3(52, 0.45, 52), Color("#85987a"), true)
-	_block("NorthSouthRoad", Vector3(0, 0.02, 0), Vector3(6.4, 0.025, 45), Color("#5d6664"))
-	_block("EastWestRoad", Vector3(0, 0.035, 0), Vector3(45, 0.026, 6.4), Color("#5d6664"))
+	var earth: Color = Color("#78827e") if hub_id == "harbor" else (
+		Color("#b1a48e") if hub_id == "press" else Color("#85987a"))
+	var street: Color = Color("#47575b") if hub_id == "harbor" else (
+		Color("#69675d") if hub_id == "press" else Color("#5d6664"))
+	var walking: Color = Color("#aab6ad") if hub_id == "harbor" else (
+		Color("#d2bea5") if hub_id == "press" else Color("#c4b9a0"))
+	_block("Ground", Vector3(0, -0.23, 0), Vector3(52, 0.45, 52), earth, true)
+	_block("NorthSouthRoad", Vector3(0, 0.02, 0), Vector3(6.4, 0.025, 45), street)
+	_block("EastWestRoad", Vector3(0, 0.035, 0), Vector3(45, 0.026, 6.4), street)
 	# Separating the intersections from pavements makes this a true movement space.
 	for x in [-4.0, 4.0]:
-		_block("LongPavement", Vector3(x, 0.045, 0), Vector3(1.3, 0.07, 43), Color("#c4b9a0"))
+		_block("LongPavement", Vector3(x, 0.045, 0), Vector3(1.3, 0.07, 43), walking)
 	for z in [-4.0, 4.0]:
-		_block("CrossPavement", Vector3(0, 0.046, z), Vector3(43, 0.065, 1.3), Color("#c4b9a0"))
+		_block("CrossPavement", Vector3(0, 0.046, z), Vector3(43, 0.065, 1.3), walking)
 	for n in range(-17, 18, 5):
 		_block("RoadMark", Vector3(0, 0.06, float(n)), Vector3(0.14, 0.02, 2.0), Color("#dcd5b1"))
 		_block("RoadMark", Vector3(float(n), 0.066, 0), Vector3(2.0, 0.02, 0.14), Color("#dcd5b1"))
@@ -306,6 +312,33 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(x, 0.55, 0), Vector3(0.3, 1.1, 48), Color("#607362"), true)
 	for z in [-24.0, 24.0]:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
+	_add_distinct_district_surfaces()
+
+
+func _add_distinct_district_surfaces() -> void:
+	# These are intentionally light non-colliding, original render meshes:
+	# they change silhouette and ground material while preserving the
+	# long-verified pedestrian map and collision/interchange positions.
+	if hub_id == "harbor":
+		# Only the far western edge is water. No avatar swimming implied.
+		_block("Port tidal basin",Vector3(-22.9,-0.01,0.0),
+			Vector3(2.1,0.035,44.0),Color("#315966"))
+		_block("Quay edge",Vector3(-21.3,0.075,0.0),
+			Vector3(0.48,0.10,42.0),Color("#ae9d78"))
+		for z in [-17.0,-10.0,10.0,17.0]:
+			_block("Industrial berth warning",Vector3(-20.6,0.078,z),
+				Vector3(1.25,0.02,0.22),Color("#dbb66e"))
+	elif hub_id == "press":
+		# A muted cobblestone newsroom ward; paints never create
+		# false routes, jobs or collectible items.
+		for x in [-17.0,-11.0,11.0,17.0]:
+			for z in [-6.5,6.5]:
+				_block("Newspaper ward paving",Vector3(x,0.081,z),
+					Vector3(3.9,0.03,0.24),Color("#d4c5ae"))
+		for n in range(4):
+			_block("Pedestrian crossing stripe",Vector3(-2.1+float(n)*1.4,
+				0.082,-6.9),Vector3(0.68,0.02,1.20),Color("#ebddc7"))
+
 
 func _create_market() -> void:
 	if ["harbor","press"].has(hub_id):
