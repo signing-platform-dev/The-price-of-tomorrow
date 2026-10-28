@@ -1,3 +1,13 @@
+## Official native and Mesa verification — 28 October 2026
+
+**Implemented and verified.** The first official Godot 4.7.2 capped run [#40620684143](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40620684143) passed strict editor import and `STAGE41 CAMERA PASS` for native perspective, original isometric default, two independent bounded zoom values, indoor/outdoor framing, actual scene reload and identical saved finance, time, seed and physical X/Z. It captured two genuine Harbor screenshots but failed its first *visual acceptance* because its test classified the avatar naturally settling vertically onto a collision-enabled floor during real-time physics as a teleport. The camera did **not** move the avatar horizontally or change cash/seed/time.
+
+The visual test was fixed to assert actual **horizontal** position separately from gravity. One small visual-only recheck [#40620926563](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40620926563) succeeded: two real native cities × two projections, four actual 1280×800 Godot/Mesa screenshots. Harbor changed **5,560** genuine sampled scene pixels and Newsroom **4,542**; this check excludes the button/status areas, so it is not satisfied by merely editing a UI caption. Files are attached to the successful run. The screenshot comparison is not proof of commercial artistic quality.
+
+**Important visual assessment:** the resulting perspective camera is still elevated and stylized. It genuinely reveals more facade depth and improves street hierarchy, but it is **not yet a close behind-the-shoulder third-person camera**, a cinematic NPC close-up, or a AAA gameplay camera. The top-right HUD and visible labels still crowd parts of the image. The 3D character animation rig and economy were unaffected; controls/camera occlusion still require human consumer-PC testing.
+
+**Credit discipline:** two short, deliberate GitHub Actions jobs were used (one actual native+render, one visual-only after a test-harness correction). Exact organization minutes remaining were not queried. Both temporary marker PRs #74/#75 are closed unmerged, and the one-off automatic workflow was deleted after verification. All five permanent workflows remain **manual-only**.
+
 # Stage 41 — Opt-in real perspective camera, without breaking the economic life
 
 ## What changed in the actual game
@@ -24,4 +34,4 @@ Native source acceptance is registered in the normal **manual-only** Godot smoke
 bash tools/bootstrap_godot_472_local.sh --stage41
 ```
 
-**Checkpoint status:** new code written, not yet verified by official Godot/Mesa on this branch. Do not merge until the focused native/runtime gate passes. The next human playtest must check that the perspective view actually improves the sense of scale, keeps the player visible near tall walls, and behaves correctly with controller/clicking. Camera collision avoidance, character acting, mature architecture/textures, consumer PC frame rates and full Stage 41 graphics remain unfinished.
+**Checkpoint status:** actual native Godot 4.7.2 and real software-Mesa images now passed. This is a tested functional/camera increment; human visual approval, player-device QA and complete Stage 41 remain outstanding. The next human playtest must check that the perspective view actually improves the sense of scale, keeps the player visible near tall walls, and behaves correctly with controller/clicking. Camera collision avoidance, character acting, mature architecture/textures, consumer PC frame rates and full Stage 41 graphics remain unfinished.
