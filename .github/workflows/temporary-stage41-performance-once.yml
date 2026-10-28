@@ -1,0 +1,98 @@
+name: TEMP Stage41 real NPC performance native + Mesa (DELETE AFTER)
+on:
+  pull_request:
+    types: [opened]
+    branches: [stage41-real-npc-gesture-performance]
+    paths:
+      - docs/VERIFY_STAGE41_PERFORMANCE_ONCE.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-stage41-performance-once
+  cancel-in-progress: false
+
+jobs:
+  real-npc-acting:
+    if: ${{ github.head_ref == 'verify-stage41-performance-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check all 5 permanent workflows are manually dispatched only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in test.yml godot-smoke.yml desktop-playtest.yml visual-review.yml stage18-feedback.yml; do
+            grep -q 'workflow_dispatch:' ".github/workflows/$n"
+            if grep -Eq '^[[:space:]]*(push|pull_request|schedule):' ".github/workflows/$n"; then
+              echo "::error::Unwanted automatic CI $n"; exit 1
+            fi
+          done
+          bash -n tools/validate_stage28_local.sh
+      - name: Cache official 4.7.2 editor
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Verify pinned official Godot 4.7.2 archive SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/godot.zip ]; then
+            curl -fL --retry 2 -sS -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          fi
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Strict real editor GDScript import
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --editor --import --quit 2>&1 | tee /tmp/performance-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/performance-import.log; then exit 1; fi
+      - name: Native old NPC camera and new authentic gestures
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          for test in native_stage41_spatial_conversations native_stage41_conversation_performance; do
+            echo "::group::$test"
+            timeout 72s "$bin" --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "/tmp/$test.log"
+            grep -Eq 'STAGE41 (CONVERSATION FRAME|PERFORMANCE) PASS:' "/tmp/$test.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|STAGE41.*FAIL' "/tmp/$test.log"; then exit 1; fi
+            echo "::endgroup::"
+          done
+      - name: Install software Mesa virtual framebuffer
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+      - name: Actual 3D Market/Civic live gestures and close person scale
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '3.3'
+          GODOT_DISABLE_CRASH_HANDLER: '1'
+        run: |
+          set -euo pipefail
+          timeout 155s xvfb-run -a -s "-screen 0 1280x800x24" \
+            /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --rendering-method gl_compatibility --path . \
+            --script res://tests/visual_stage41_conversation_performance.gd 2>&1 | tee /tmp/performance-mesa.log
+          grep -q 'STAGE41 PERFORMANCE VISUAL PASS:' /tmp/performance-mesa.log
+      - name: Keep genuine 3D screenshots for visual judgement (short retention)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage41-real-npc-animation-and-closeup
+          path: artifacts/stage41_performance/
+          retention-days: 3
+          if-no-files-found: ignore
