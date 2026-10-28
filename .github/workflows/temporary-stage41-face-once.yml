@@ -1,0 +1,96 @@
+name: TEMP one-shot Stage41 real adult facial meshes and Mesa (DELETE AFTER)
+on:
+  pull_request:
+    types: [opened]
+    branches: [stage41-subtle-live-facial-performance]
+    paths:
+      - docs/VERIFY_STAGE41_FACE_ONCE.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tpt-stage41-facial-once
+  cancel-in-progress: false
+
+jobs:
+  real-face:
+    if: ${{ github.head_ref == 'verify-stage41-face-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preserve five manual-only permanent workflows and local runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in test.yml godot-smoke.yml desktop-playtest.yml visual-review.yml stage18-feedback.yml; do
+            grep -q 'workflow_dispatch:' ".github/workflows/$n"
+            if grep -Eq '^[[:space:]]*(push|pull_request|schedule):' ".github/workflows/$n"; then
+              echo "::error::Permanent test unintentionally automatic $n"; exit 1
+            fi
+          done
+          bash -n tools/validate_stage28_local.sh
+      - name: Restore SHA-pinned official Godot 4.7.2
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Verify official native editor checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/godot.zip ]; then
+            curl -fL --retry 2 -sS -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          fi
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum --check
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            mkdir -p /tmp/godot
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Strict real Godot editor import and new GDScript parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 110s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --editor --import --quit 2>&1 | tee /tmp/face-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/face-import.log; then exit 1; fi
+      - name: Native previous gesture and new actual facial mesh animation
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          for suite in native_stage41_conversation_performance native_stage41_facial_performance; do
+            timeout 70s "$bin" --headless --path . --script "res://tests/$suite.gd" 2>&1 | tee "/tmp/$suite.log"
+            grep -Eq 'STAGE41 (PERFORMANCE|FACE) PASS:' "/tmp/$suite.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|STAGE41.*FAIL' "/tmp/$suite.log"; then exit 1; fi
+          done
+      - name: Prepare actual software OpenGL 3D framebuffer
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+      - name: Capture real Market and Civic facial geometry before/after
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '3.3'
+          GODOT_DISABLE_CRASH_HANDLER: '1'
+        run: |
+          set -euo pipefail
+          timeout 135s xvfb-run -a -s "-screen 0 1280x800x24" \
+            /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --rendering-method gl_compatibility --path . \
+            --script res://tests/visual_stage41_facial_performance.gd 2>&1 | tee /tmp/face-mesa.log
+          grep -q 'STAGE41 FACE VISUAL PASS:' /tmp/face-mesa.log
+      - name: Save only real Godot screenshots, three-day retention
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage41-real-facial-performance-mesa
+          path: artifacts/stage41_faces/
+          retention-days: 3
+          if-no-files-found: ignore
