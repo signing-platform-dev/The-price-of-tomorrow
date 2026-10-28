@@ -15,9 +15,9 @@ func _find(items: Array, id: String) -> bool:
 			return true
 	return false
 
-func _make_board(state: LifeState, hub: String) -> Node3D:
+func _make_board(state: LifeState, hub: String) -> Variant:
 	var script: Script = load("res://godot/scripts/free_roam.gd")
-	var world: Node3D = script.new()
+	var world: Variant = script.new()
 	world.hub_id = hub
 	world.life = state
 	world.current_space = "outdoor"
@@ -40,7 +40,7 @@ func _verify() -> void:
 	trade.s["player"]["age"] = 24
 	trade.s["week"] = 105
 	trade.s["district"] = "market"
-	var world: Node3D = _make_board(trade,"market")
+	var world: Variant = _make_board(trade,"market")
 	var origin_snapshot: String = JSON.stringify(trade.s)
 	if not world._at_world_story_board() or \
 			not _find(world._available_world_stories(),"later_trader_crate") or \
@@ -109,7 +109,7 @@ func _verify() -> void:
 	civic.s["player"]["age"] = 24
 	civic.s["week"] = 105
 	civic.s["district"] = "civic"
-	var chamber: Node3D = _make_board(civic,"civic")
+	var chamber: Variant = _make_board(civic,"civic")
 	if not _find(chamber._available_world_stories(),"later_civil_page") or \
 			_find(chamber._available_world_stories(),"later_trader_crate"):
 		_fail("Civic board offered private trader testimony instead of real local public records.")
