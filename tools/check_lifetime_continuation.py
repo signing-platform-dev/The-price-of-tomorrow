@@ -43,6 +43,8 @@ def verify() -> list[str]:
             problems.append(f"Unreachable age window: {eid}")
         if int(event.get("min_week", 999999)) > int(event.get("max_week", 0)):
             problems.append(f"Unreachable week window: {eid}")
+        if not isinstance(event.get("title"),str) or len(event["title"].strip()) < 8:
+            problems.append(f"Missing canonical title required by LifeState.event_choice: {eid}")
         if not event.get("body") or len(event["body"]) < 90:
             problems.append(f"Insufficient actual authored scene: {eid}")
         backgrounds = set(event.get("backgrounds", []))
