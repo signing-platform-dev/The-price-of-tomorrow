@@ -2515,11 +2515,17 @@ func _choose_actor_action(action: String) -> void:
 	var before: Dictionary = life_threads._snapshot() if life_threads != null else {}
 	var actor_id: String = str(selected_actor.get("npc_id",""))
 	var social_before: Dictionary = conversations.memory_before(actor_id) if conversations != null and actor_id != "" else {}
+	var focus_before: int = int(life.s.get("focus",0))
+	var money_before: int = int(life.s.get("stats",{}).get("money",0))
 	var message: String = perform_world_action(action)
 	if dialogue_framing_active:
-		# Visual reaction follows the ACTUAL attempted action result.
-		# It cannot grant a job, change feelings or decide another NPC's mind.
-		conversation_performance.react(action,not _action_failed(message))
+		# Play a response ONLY after an actual canonical time or money
+		# transaction. A failed/misleading action string cannot animate
+		# approval, create consent or synthesize an NPC event.
+		var truly_executed: bool = (
+			int(life.s.get("focus",0)) != focus_before or
+			int(life.s.get("stats",{}).get("money",0)) != money_before)
+		conversation_performance.react(action,truly_executed and not _action_failed(message))
 	if playtest != null and playtest.active and life_threads != null:
 		playtest.record_action(action,before,life_threads._snapshot())
 		_update_playtest_caption()
