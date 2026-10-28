@@ -28,13 +28,14 @@ stage37_test=res://tests/native_stage37_market_cashbook.gd
 stage38_test=res://tests/native_stage38_housing.gd
 stage39_test=res://tests/native_stage39_lifetime_continuation.gd
 stage40_test=res://tests/native_stage40_world_story_board.gd
-if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" ]]; then
+stage40_home_test=res://tests/native_stage40_walkable_home.gd
+if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" ]]; then
   printf 'Missing one or more Stage 28–40 native acceptance sources.\n' >&2
   exit 2
 fi
 
 if [[ "$mode" == --list ]]; then
-  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test"
+  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test"
   printf 'FULL native smoke test list from the repository workflow:\n'
   grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
   exit 0
@@ -130,6 +131,7 @@ else
   fi
   if [[ "$mode" == --stage40 || "$mode" == --through40 ]]; then
     run native-stage40 "$engine" --headless --path . --script "$stage40_test"
+    run native-stage40-home "$engine" --headless --path . --script "$stage40_home_test"
   fi
 fi
 
