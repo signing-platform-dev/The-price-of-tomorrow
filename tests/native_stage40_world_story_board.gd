@@ -22,6 +22,7 @@ func _make_board(state: LifeState, hub: String) -> Variant:
 	world.life = state
 	world.current_space = "outdoor"
 	world.explorer = CharacterBody3D.new()
+	world.add_child(world.explorer)
 	world.explorer.position = Vector3(-3.3,0.0,6.5)
 	world.hotspots.append({
 		"kind":"story_board","space":"outdoor",
@@ -30,6 +31,7 @@ func _make_board(state: LifeState, hub: String) -> Variant:
 	frame.visible = false
 	var list := VBoxContainer.new()
 	frame.add_child(list)
+	world.add_child(frame)
 	world.dialogue = frame
 	world.dialogue_body = list
 	return world
@@ -122,6 +124,8 @@ func _verify() -> void:
 			int(civic.s["focus"]) != civic_focus or not chamber._at_world_story_board():
 		_fail("Leaving an unresolved civic story secretly spent time or marked it completed.")
 		return
+	world.free()
+	chamber.free()
 	print("STAGE40 PASS: physical board proximity, actual district/age/origin stories,")
 	print("canonical committed cash/time, no replay, no teleport and safe unresolved exit.")
 	quit(0)
