@@ -13,7 +13,8 @@ static func valid_mode(value: String) -> bool:
 	return value == ORTHOGRAPHIC or value == PERSPECTIVE
 
 static func apply(camera: Camera3D, mode: String, indoors: bool,
-		orthographic_zoom: float, perspective_distance: float) -> void:
+		orthographic_zoom: float, perspective_distance: float,
+		close_follow: bool = false) -> void:
 	if camera == null:
 		return
 	if mode == PERSPECTIVE:
@@ -22,12 +23,17 @@ static func apply(camera: Camera3D, mode: String, indoors: bool,
 		camera.near = 0.12
 		camera.far = 180.0
 		var distance: float = clampf(perspective_distance,MIN_DISTANCE,MAX_DISTANCE)
-		if indoors:
-			distance = minf(distance,11.0)
-		# Oblique camera looks at the existing player pivot, not the horizon.
-		# Retains the click-to-walk world ray, real collision and yaw.
-		camera.position = Vector3(0.0,distance*0.60,distance)
-		camera.rotation_degrees = Vector3(-31.0,0.0,0.0)
+		if close_follow:
+			# A character-scale, offset-shoulder look instead of the former
+			# high and distant isometric-like perspective.
+			camera.fov = 61.0
+			camera.position = follow_offset(distance,indoors)
+			camera.rotation_degrees = Vector3(-26.0,-7.0,0.0)
+		else:
+			if indoors:
+				distance = minf(distance,11.0)
+			camera.position = Vector3(0.0,distance*0.60,distance)
+			camera.rotation_degrees = Vector3(-31.0,0.0,0.0)
 	else:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = clampf(orthographic_zoom,MIN_ORTHO,MAX_ORTHO)
@@ -35,6 +41,13 @@ static func apply(camera: Camera3D, mode: String, indoors: bool,
 		camera.far = 180.0
 		camera.position = Vector3(0.0,15.0,25.0)
 		camera.rotation_degrees = Vector3(-31.0,0.0,0.0)
+
+static func follow_offset(distance: float, indoors: bool) -> Vector3:
+	var near: float = clampf(distance*0.51,5.3,8.0)
+	if indoors:
+		near = minf(near,5.45)
+	return Vector3(0.82,near*0.48,near)
+
 
 static func adjusted_zoom(mode: String, current: float, steps: float) -> float:
 	# Same mouse wheel but different native control: world-units distance

@@ -211,3 +211,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_rooflines.gd
       - name: Stage 41 true perspective/isometric projection and saved camera controls
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_camera_modes.gd
+      - name: Stage 41 optional close-follow and actual solid-wall camera clearance
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_close_follow.gd

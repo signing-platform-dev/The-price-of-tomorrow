@@ -33,13 +33,14 @@ stage40_industry_test=res://tests/native_stage40_harbor_press.gd
 stage41_test=res://tests/native_stage41_readable_transit.gd
 stage41_roof_test=res://tests/native_stage41_rooflines.gd
 stage41_camera_test=res://tests/native_stage41_camera_modes.gd
-if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" ]]; then
+stage41_follow_test=res://tests/native_stage41_close_follow.gd
+if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" || ! -f "${stage41_follow_test#res://}" ]]; then
   printf 'Missing one or more Stage 28–41 native acceptance sources.\n' >&2
   exit 2
 fi
 
 if [[ "$mode" == --list ]]; then
-  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test"
+  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test" "$stage41_follow_test"
   printf 'FULL native smoke test list from the repository workflow:\n'
   grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
   exit 0
@@ -142,6 +143,7 @@ else
     run native-stage41 "$engine" --headless --path . --script "$stage41_test"
     run native-stage41-roofline "$engine" --headless --path . --script "$stage41_roof_test"
     run native-stage41-camera "$engine" --headless --path . --script "$stage41_camera_test"
+    run native-stage41-follow "$engine" --headless --path . --script "$stage41_follow_test"
   fi
 fi
 
