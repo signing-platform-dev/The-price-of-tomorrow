@@ -124,6 +124,22 @@ static func _note(housing: Dictionary, week: int, result: String) -> void:
 	if housing["history"].size() > 20:
 		housing["history"].resize(20)
 
+static func _mira_memory(state: LifeState, reason: String, relation_delta: int) -> void:
+	# A family contract is not only a household statistic. One named
+	# character remembers what the player actually did; this is a
+	# relationship, NOT a generic morality meter or free social currency.
+	if not state.s.get("npcs",{}).has("mira"):
+		return
+	var mira: Dictionary = state.s["npcs"]["mira"]
+	if not mira.get("memories",[]) is Array:
+		mira["memories"] = []
+	mira["memories"].push_front({"week":int(state.s["week"]),"approach":"shared_housing",
+		"text":reason})
+	if mira["memories"].size() > 24:
+		mira["memories"].resize(24)
+	var relations: Dictionary = state.s.get("relations",{})
+	relations["mira"] = clampi(int(relations.get("mira",0))+relation_delta,-20,20)
+
 static func execute(state: LifeState, action: String) -> String:
 	var forbidden: String = availability(state,action)
 	if forbidden != "":
@@ -141,6 +157,7 @@ static func execute(state: LifeState, action: String) -> String:
 		result = "You paid NC %d to arrange an independent room. Each future week adds inflation-indexed NC %d rent beyond ordinary living expenses. Unpaid rent can cost you the room." % [
 			fee,_inflated(state,PRIVATE_RENT_PREMIUM_BASE)]
 	elif action == "share_family":
+		_mira_memory(state,"The player moved in under a shared household agreement; nobody promised unconditional help.",0)
 		housing["mode"] = "family"
 		housing["missed_weeks"] = 0
 		housing["missed_care_cycles"] = 0
@@ -148,6 +165,7 @@ static func execute(state: LifeState, action: String) -> String:
 		housing["care_due_last_week"] = week - (week % 4)
 		result = "You accepted relatives' shared roof. Their contributions lower ordinary living costs, but you must CHOOSE whether to give one of your finite time units to family care before the next fourth-week reckoning. Refusing twice may end their offer. Old private rent debt remains owed."
 	elif action == "provide_care":
+		_mira_memory(state,"They voluntarily gave up a work or study opportunity to help at home.",1)
 		housing["care_last_week"] = week
 		housing["family_attention_weeks"] = int(housing["family_attention_weeks"])+1
 		result = "You chose to give one of this week's limited opportunities to the relatives sharing their roof. They noticed the practical help; you cannot also spend that hour working or studying. The next reckoning will recognise it."
@@ -193,11 +211,13 @@ static func charge_week(state: LifeState) -> String:
 		# arrangement rather than guaranteeing lifelong free housing.
 		housing["missed_care_cycles"] = int(housing["missed_care_cycles"])+1
 		state._effects({"family":-1,"stress":1})
+		_mira_memory(state,"A pledged four-week household responsibility went unmet; the family had to cover the work.",-1)
 		var neglected := "You gave no time to the relatives carrying the shared household work. They are dissatisfied; no time was automatically taken from your next week."
 		if int(housing["missed_care_cycles"]) >= 2:
 			housing["mode"] = "shared"
 			housing["family_invitation_withdrawn"] = int(housing["family_invitation_withdrawn"])+1
 			housing["family_blocked_until_week"] = week+12
+			_mira_memory(state,"After two consecutive missed obligations, the family withdrew shelter without erasing earlier debts.",-2)
 			neglected += " After repeated neglect, the relatives withdrew their offer of shared accommodation. Your previous private-room debts remain owed."
 		_note(housing,week,neglected)
 		state._remember(neglected,"family")
