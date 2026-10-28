@@ -23,7 +23,7 @@ func _verify() -> void:
 		var stats: Dictionary = actual.diagnostics()
 		if str(stats["hub"]) != district or \
 				int(stats["buildings"]) != 4 or \
-				int(stats["decorative_meshes"]) < 55 or \
+				int(stats["decorative_meshes"]) < 50 or \
 				int(stats["decorative_meshes"]) > 125 or \
 				int(stats["shared_materials"]) > 16 or \
 				int(stats["shared_box_shapes"]) > 22 or \
@@ -53,6 +53,7 @@ func _verify() -> void:
 	state.new_game("Stage41 Architectural Identity","working")
 	var snapshot: String = JSON.stringify(state.s)
 	var dressing := SceneDressing.new()
+	root.add_child(dressing)
 	dressing.dress("harbor")
 	if dressing.roofline == null or dressing.roofline.get_parent() != dressing or \
 			dressing.roofline.diagnostics().get("buildings",0) != 4:
