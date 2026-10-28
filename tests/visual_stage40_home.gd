@@ -30,7 +30,12 @@ func _shot(tag: String) -> bool:
 			var bucket := "%d-%d-%d" % [
 				roundi(sample.r*8.0),roundi(sample.g*8.0),roundi(sample.b*8.0)]
 			colors[bucket] = true
-	if colors.size() < 5:
+	# Dark glass overlays intentionally hide colorful world scenery;
+	# a home contract screenshot may show fewer color buckets than streets.
+	var min_buckets: int = 3 if tag == "home_physical_housing_obligations" else 5
+	if colors.size() < min_buckets:
+		push_error("Stage40 screenshot %s had just %d distinct RGB buckets." % [
+			tag,colors.size()])
 		return false
 	var target := ProjectSettings.globalize_path(DEST+"/"+tag+".png")
 	if pixels.save_png(target) != OK:
@@ -77,6 +82,7 @@ func _verify() -> void:
 	world._update_proximity()
 	world._activate_closest()
 	if not world.housing_dialogue_open or not world.dialogue.visible or \
+			world.dialogue_body.get_child_count() < 8 or \
 			JSON.stringify(world.life.s) != saved:
 		_fail("Actual 3D in-household contract desk cannot be opened read-only.")
 		return
