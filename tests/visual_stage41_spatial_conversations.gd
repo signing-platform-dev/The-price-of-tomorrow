@@ -53,8 +53,11 @@ func _verify() -> void:
 			return
 		var world: Variant = scene.instantiate()
 		root.add_child(world)
+		if hub == "civic" and not world.enter_room("registry"):
+			_fail("Actual Civic registry cannot be entered for the live clerk")
+			return
 		var real_actor: Dictionary = {}
-		for actor in world.market_people.visible_contacts("outdoor"):
+		for actor in world.market_people.visible_contacts(world.current_space):
 			if str(actor.get("kind","")) == "actor" and actor.get("node") is Node3D:
 				real_actor = actor
 				break
