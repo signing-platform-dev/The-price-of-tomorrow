@@ -53,6 +53,10 @@ var camera_ortho_zoom := 22.0
 var camera_perspective_distance := 14.0
 var camera_mode := WorldCameraModes.ORTHOGRAPHIC
 var camera_mode_button: Button
+var close_follow_enabled := false
+var close_follow_button: Button
+var camera_clearance := CameraClearance.new()
+var clearance_elapsed := 0.0
 var proximity_elapsed := 0.0
 var soundtrack: WorldAudio
 var sound_button: Button
@@ -613,6 +617,7 @@ func _create_explorer() -> void:
 		WorldCameraModes.MIN_ORTHO,WorldCameraModes.MAX_ORTHO)
 	camera_perspective_distance = clampf(float(previous.get("perspective_distance",14.0)),
 		WorldCameraModes.MIN_DISTANCE,WorldCameraModes.MAX_DISTANCE)
+	close_follow_enabled = bool(previous.get("close_follow",false))
 	var old_outside: Array = previous.get("outside_position", [0.0, 0.2, 4.7])
 	if old_outside.size() == 3:
 		outside_position = Vector3(clampf(float(old_outside[0]), -19.5, 19.5),0.2,
@@ -698,13 +703,62 @@ func _create_camera() -> void:
 	if current_space != "outdoor" and not _saved_hub_state().has("zoom"):
 		camera_ortho_zoom = 13.5
 	WorldCameraModes.apply(camera,camera_mode,current_space != "outdoor",
-		camera_ortho_zoom,camera_perspective_distance)
+		camera_ortho_zoom,camera_perspective_distance,close_follow_enabled)
 	camera.current = true
 	camera_pivot.add_child(camera)
 
 func _apply_camera_mode() -> void:
 	WorldCameraModes.apply(camera,camera_mode,current_space != "outdoor",
-		camera_ortho_zoom,camera_perspective_distance)
+		camera_ortho_zoom,camera_perspective_distance,close_follow_enabled)
+
+
+func _refresh_camera_clearance() -> void:
+	if camera == null or explorer == null or camera_pivot == null:
+		return
+	if camera_mode != WorldCameraModes.PERSPECTIVE or not close_follow_enabled:
+		return
+	var target: Vector3 = WorldCameraModes.follow_offset(
+		camera_perspective_distance,current_space != "outdoor")
+	camera_clearance.update(camera_pivot,camera,explorer,target)
+
+
+func _toggle_close_follow() -> void:
+	# F9 is separate from F8: the old saved projection switch retains
+	# its exact two-state behavior and older tests.
+	if camera == null or life == null or not life.is_alive() or \
+			camera_mode != WorldCameraModes.PERSPECTIVE:
+		return
+	if (dialogue != null and dialogue.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(stall_panel != null and stall_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(supplier_panel != null and supplier_panel.visible):
+		return
+	close_follow_enabled = not close_follow_enabled
+	_apply_camera_mode()
+	_update_close_follow_caption()
+	_save_exploration()
+	if outcome_line != null:
+		outcome_line.text = ("Close character camera ON — walls block the camera, not the player."
+			if close_follow_enabled else "Original wide perspective restored.")
+
+
+func _update_close_follow_caption() -> void:
+	if close_follow_button == null:
+		return
+	close_follow_button.text = "Close follow: %s [F9]" % (
+		"ON" if close_follow_enabled else "OFF")
+	close_follow_button.disabled = camera_mode != WorldCameraModes.PERSPECTIVE
+
+
+func stage41_follow_diagnostics() -> Dictionary:
+	return {"mode":camera_mode,"close_follow":close_follow_enabled,
+		"actual_projection":camera.projection if camera != null else -1,
+		"eye_local":camera.position if camera != null else Vector3.ZERO,
+		"occlusion":camera_clearance.diagnostics(),
+		"saved_close_follow":bool(life.s.get("exploration_hubs",{}).get(
+			hub_id,{}).get("close_follow",false)) if life != null else false,
+		"no_economic_effect":true}
 
 
 func _adjust_camera_zoom(step: float) -> void:
@@ -734,6 +788,7 @@ func _toggle_camera_mode() -> void:
 		camera_mode == WorldCameraModes.PERSPECTIVE else WorldCameraModes.PERSPECTIVE
 	_apply_camera_mode()
 	_update_camera_caption()
+	_update_close_follow_caption()
 	_save_exploration()
 	if outcome_line != null:
 		outcome_line.text = "Camera: %s. Original movement, paid travel, collision and time are unchanged." % (
@@ -937,14 +992,25 @@ func _create_hud() -> void:
 	camera_mode_button.pressed.connect(_toggle_camera_mode)
 	canvas.add_child(camera_mode_button)
 	_update_camera_caption()
+	close_follow_button = Button.new()
+	close_follow_button.name = "CloseCharacterCameraToggle"
+	close_follow_button.anchor_left = 1.0
+	close_follow_button.anchor_right = 1.0
+	close_follow_button.offset_left = -280
+	close_follow_button.offset_right = -21
+	close_follow_button.offset_top = 519
+	close_follow_button.offset_bottom = 557
+	close_follow_button.pressed.connect(_toggle_close_follow)
+	canvas.add_child(close_follow_button)
+	_update_close_follow_caption()
 	metrics_line = Label.new()
 	metrics_line.name = "DiagnosticStatus"
 	metrics_line.anchor_left = 1.0
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 520
-	metrics_line.offset_bottom = 556
+	metrics_line.offset_top = 562
+	metrics_line.offset_bottom = 598
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
@@ -1130,6 +1196,11 @@ func _process(delta: float) -> void:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
 		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
 			desired,minf(1.0,delta*7.0))
+		if camera_mode == WorldCameraModes.PERSPECTIVE and close_follow_enabled:
+			clearance_elapsed += delta
+			if clearance_elapsed >= 0.055:
+				clearance_elapsed = 0.0
+				_refresh_camera_clearance()
 		visibility_elapsed += delta
 		if visibility_elapsed >= 0.12:
 			visibility_elapsed = 0.0
@@ -1375,6 +1446,7 @@ func _save_exploration(requested_tab: String = "") -> void:
 		"exterior_zoom": outdoor_camera_zoom,
 		"camera_mode": camera_mode,
 		"perspective_distance": camera_perspective_distance,
+		"close_follow": close_follow_enabled,
 		"shift": market_people.shift_index if market_people != null else 0
 	}
 	if requested_tab != "":
@@ -2702,6 +2774,8 @@ func _unhandled_key_accessibility(event: InputEvent) -> void:
 			_toggle_playtest_recording()
 		elif event.keycode == KEY_F8:
 			_toggle_camera_mode()
+		elif event.keycode == KEY_F9:
+			_toggle_close_follow()
 
 func stage8_metrics() -> Dictionary:
 	var rig: CharacterArt = explorer.get_node_or_null("ArtRig") if explorer != null else null
@@ -2718,7 +2792,8 @@ func _toggle_options_panel() -> void:
 
 func _update_options_visibility() -> void:
 	for ui in [sound_button,graphics_button,metrics_button,motion_button,
-			wardrobe_button,playtest_button,camera_mode_button,metrics_line]:
+			wardrobe_button,playtest_button,camera_mode_button,
+			close_follow_button,metrics_line]:
 		if ui != null:
 			ui.visible = settings_open
 	_update_options_caption()
