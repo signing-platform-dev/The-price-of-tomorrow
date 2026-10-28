@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   native-story-acceptance:
-    if: ${{ github.head_ref == 'verify-once-stage40-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-once-stage40-20261028-fixed' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
