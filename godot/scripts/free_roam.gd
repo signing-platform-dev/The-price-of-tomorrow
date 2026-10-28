@@ -1672,7 +1672,6 @@ func _story_button(label: String, action: Callable, disabled: bool = false) -> v
 	var button := Button.new()
 	button.text = label
 	button.custom_minimum_size = Vector2(0,48)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.disabled = disabled
 	button.pressed.connect(action)
 	dialogue_body.add_child(button)
@@ -1728,9 +1727,14 @@ func _render_world_story_board() -> void:
 
 
 func _select_world_story(id: String) -> void:
-	if not story_board_open or not _at_world_story_board() or \
-			story_event_id != "" or not _available_world_stories().any(
-			func(event: Dictionary) -> bool: return str(event.get("id","")) == id):
+	if not story_board_open or not _at_world_story_board() or story_event_id != "":
+		return
+	var offered: bool = false
+	for event in _available_world_stories():
+		if str(event.get("id","")) == id:
+			offered = true
+			break
+	if not offered:
 		return
 	if not life.open_event(id):
 		story_outcome = "The chosen testimony is no longer available."
