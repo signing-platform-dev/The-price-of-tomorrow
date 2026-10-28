@@ -49,6 +49,10 @@ var playtest: PlaytestSession
 var playtest_button: Button
 var metrics_elapsed := 0.0
 var outdoor_camera_zoom := 22.0
+var camera_ortho_zoom := 22.0
+var camera_perspective_distance := 14.0
+var camera_mode := WorldCameraModes.ORTHOGRAPHIC
+var camera_mode_button: Button
 var proximity_elapsed := 0.0
 var soundtrack: WorldAudio
 var sound_button: Button
@@ -602,6 +606,13 @@ func _create_explorer() -> void:
 	var saved_space: String = str(previous.get("space", "outdoor"))
 	outdoor_camera_zoom = clampf(float(previous.get("exterior_zoom",
 		previous.get("zoom",22.0))),11.0,34.0)
+	camera_mode = str(previous.get("camera_mode",WorldCameraModes.ORTHOGRAPHIC))
+	if not WorldCameraModes.valid_mode(camera_mode):
+		camera_mode = WorldCameraModes.ORTHOGRAPHIC
+	camera_ortho_zoom = clampf(float(previous.get("zoom",outdoor_camera_zoom)),
+		WorldCameraModes.MIN_ORTHO,WorldCameraModes.MAX_ORTHO)
+	camera_perspective_distance = clampf(float(previous.get("perspective_distance",14.0)),
+		WorldCameraModes.MIN_DISTANCE,WorldCameraModes.MAX_DISTANCE)
 	var old_outside: Array = previous.get("outside_position", [0.0, 0.2, 4.7])
 	if old_outside.size() == 3:
 		outside_position = Vector3(clampf(float(old_outside[0]), -19.5, 19.5),0.2,
@@ -684,14 +695,67 @@ func _create_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "IsometricCamera"
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = clampf(float(_saved_hub_state().get("zoom",22.0)), 11.0, 34.0)
 	if current_space != "outdoor" and not _saved_hub_state().has("zoom"):
-		camera.size = 13.5
-	camera.position = Vector3(0, 15, 25)
-	camera.rotation_degrees = Vector3(-31, 0, 0)
+		camera_ortho_zoom = 13.5
+	WorldCameraModes.apply(camera,camera_mode,current_space != "outdoor",
+		camera_ortho_zoom,camera_perspective_distance)
 	camera.current = true
 	camera_pivot.add_child(camera)
+
+func _apply_camera_mode() -> void:
+	WorldCameraModes.apply(camera,camera_mode,current_space != "outdoor",
+		camera_ortho_zoom,camera_perspective_distance)
+
+
+func _adjust_camera_zoom(step: float) -> void:
+	if camera == null:
+		return
+	if camera_mode == WorldCameraModes.PERSPECTIVE:
+		camera_perspective_distance = WorldCameraModes.adjusted_zoom(
+			camera_mode,camera_perspective_distance,step)
+	else:
+		camera_ortho_zoom = WorldCameraModes.adjusted_zoom(
+			camera_mode,camera_ortho_zoom,step)
+		if current_space == "outdoor":
+			outdoor_camera_zoom = camera_ortho_zoom
+	_apply_camera_mode()
+
+
+func _toggle_camera_mode() -> void:
+	if camera == null or life == null or not life.is_alive():
+		return
+	if (dialogue != null and dialogue.visible) or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(stall_panel != null and stall_panel.visible) or \
+			(supplier_panel != null and supplier_panel.visible):
+		return
+	camera_mode = WorldCameraModes.ORTHOGRAPHIC if \
+		camera_mode == WorldCameraModes.PERSPECTIVE else WorldCameraModes.PERSPECTIVE
+	_apply_camera_mode()
+	_update_camera_caption()
+	_save_exploration()
+	if outcome_line != null:
+		outcome_line.text = "Camera: %s. Original movement, paid travel, collision and time are unchanged." % (
+			"Perspective" if camera_mode == WorldCameraModes.PERSPECTIVE else "Isometric")
+
+
+func _update_camera_caption() -> void:
+	if camera_mode_button != null:
+		camera_mode_button.text = "Camera: %s [F8]" % (
+			"Perspective" if camera_mode == WorldCameraModes.PERSPECTIVE else "Isometric")
+
+
+func stage41_camera_diagnostics() -> Dictionary:
+	var result: Dictionary = WorldCameraModes.diagnostics(camera,camera_mode,
+		camera_ortho_zoom,camera_perspective_distance)
+	result["district"] = hub_id
+	result["space"] = current_space
+	result["saved_mode"] = str(life.s.get("exploration_hubs",{}).get(
+		hub_id,{}).get("camera_mode","")) if life != null else ""
+	result["read_only_diagnostics"] = true
+	return result
+
 
 func _create_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -862,14 +926,25 @@ func _create_hud() -> void:
 	playtest_button.pressed.connect(_toggle_playtest_recording)
 	canvas.add_child(playtest_button)
 	_update_playtest_caption()
+	camera_mode_button = Button.new()
+	camera_mode_button.name = "NativeProjectionToggle"
+	camera_mode_button.anchor_left = 1.0
+	camera_mode_button.anchor_right = 1.0
+	camera_mode_button.offset_left = -280
+	camera_mode_button.offset_right = -21
+	camera_mode_button.offset_top = 478
+	camera_mode_button.offset_bottom = 516
+	camera_mode_button.pressed.connect(_toggle_camera_mode)
+	canvas.add_child(camera_mode_button)
+	_update_camera_caption()
 	metrics_line = Label.new()
 	metrics_line.name = "DiagnosticStatus"
 	metrics_line.anchor_left = 1.0
 	metrics_line.anchor_right = 1.0
 	metrics_line.offset_left = -305
 	metrics_line.offset_right = -21
-	metrics_line.offset_top = 474
-	metrics_line.offset_bottom = 510
+	metrics_line.offset_top = 520
+	metrics_line.offset_bottom = 556
 	metrics_line.add_theme_color_override("font_color",Color("#fff1d6"))
 	metrics_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	metrics_line.add_theme_font_size_override("font_size",13)
@@ -1079,9 +1154,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Physics space is queried on the next physics tick, never from input.
 			pending_walk_screen = event.position
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.size = maxf(11.0, camera.size - 1.5)
+			_adjust_camera_zoom(-1.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera.size = minf(34.0, camera.size + 1.5)
+			_adjust_camera_zoom(1.0)
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_pivot.rotation.y -= event.relative.x * 0.008
 
@@ -1233,14 +1308,16 @@ func enter_room(room_id: String) -> bool:
 	if player_walk != null:
 		player_walk.stop("enter_room")
 	outside_position = explorer.position
-	if camera != null:
-		outdoor_camera_zoom = camera.size if current_space == "outdoor" else outdoor_camera_zoom
+	if camera != null and current_space == "outdoor" and \
+			camera_mode == WorldCameraModes.ORTHOGRAPHIC:
+		outdoor_camera_zoom = camera_ortho_zoom
 	current_space = room_id
 	if visibility_controller != null:
 		visibility_controller.clear()
 	explorer.position = kit.room_spawn(room_id)
 	if camera != null:
-		camera.size = 13.5
+		camera_ortho_zoom = 13.5
+		_apply_camera_mode()
 	explorer.velocity = Vector3.ZERO
 	_sync_camera()
 	_save_exploration()
@@ -1263,7 +1340,8 @@ func leave_room() -> bool:
 		visibility_controller.clear()
 	explorer.position = outside_position
 	if camera != null:
-		camera.size = outdoor_camera_zoom
+		camera_ortho_zoom = outdoor_camera_zoom
+		_apply_camera_mode()
 	explorer.velocity = Vector3.ZERO
 	_sync_camera()
 	_save_exploration()
@@ -1293,8 +1371,10 @@ func _save_exploration(requested_tab: String = "") -> void:
 		"position": [location.x, location.y, location.z],
 		"outside_position": [outside_position.x, outside_position.y, outside_position.z],
 		"yaw": camera_pivot.rotation.y,
-		"zoom": camera.size,
+		"zoom": camera_ortho_zoom,
 		"exterior_zoom": outdoor_camera_zoom,
+		"camera_mode": camera_mode,
+		"perspective_distance": camera_perspective_distance,
 		"shift": market_people.shift_index if market_people != null else 0
 	}
 	if requested_tab != "":
@@ -2620,6 +2700,8 @@ func _unhandled_key_accessibility(event: InputEvent) -> void:
 			_toggle_reduced_motion()
 		elif event.keycode == KEY_F7:
 			_toggle_playtest_recording()
+		elif event.keycode == KEY_F8:
+			_toggle_camera_mode()
 
 func stage8_metrics() -> Dictionary:
 	var rig: CharacterArt = explorer.get_node_or_null("ArtRig") if explorer != null else null
@@ -2636,7 +2718,7 @@ func _toggle_options_panel() -> void:
 
 func _update_options_visibility() -> void:
 	for ui in [sound_button,graphics_button,metrics_button,motion_button,
-			wardrobe_button,playtest_button,metrics_line]:
+			wardrobe_button,playtest_button,camera_mode_button,metrics_line]:
 		if ui != null:
 			ui.visible = settings_open
 	_update_options_caption()
