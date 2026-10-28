@@ -55,7 +55,7 @@ func _verify() -> void:
 				world.dressing == null or world.dressing.roofline == null:
 			_fail("The actual source scene lacks its art-direction roofline.")
 			return
-		world.explorer.position = Vector3(-10.0,0.2,-10.0)
+		world.explorer.position = Vector3(-8.0,0.2,-8.0)
 		world.camera.size = 23.0
 		world._sync_camera()
 		world._update_proximity()
