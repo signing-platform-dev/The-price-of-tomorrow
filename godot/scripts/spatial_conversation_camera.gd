@@ -14,6 +14,7 @@ var opened_count := 0
 var last_distance := 0.0
 var original_actor_yaw := 0.0
 var active := false
+var hidden_nameplates: Array[Dictionary] = []
 
 func begin(actor: Dictionary, avatar: CharacterBody3D,
 		district: String, space: String) -> bool:
@@ -38,6 +39,15 @@ func begin(actor: Dictionary, avatar: CharacterBody3D,
 	subject_id = str(actor.get("id",""))
 	original_actor_yaw = subject.rotation.y
 	subject.rotation.y = atan2(-difference.x,-difference.z)
+	# A world-space nameplate may correctly help navigation at a distance,
+	# but becomes a gigantic overlaid word across a real close-up face.
+	# Temporarily hide ONLY this person's real labels, then restore
+	# their original visibility on closing. No other citizen is altered.
+	for child in subject.get_children():
+		if child is Label3D:
+			hidden_nameplates.append({
+				"node":child,"was_visible":child.visible})
+			child.visible = false
 	active = true
 	opened_count += 1
 	return true
@@ -55,6 +65,11 @@ func framed_local_target(avatar: CharacterBody3D, pivot: Node3D) -> Vector3:
 	return (pivot.get_parent() as Node3D).to_local(middle+lateral)
 
 func end() -> void:
+	for entry in hidden_nameplates:
+		var label: Variant = entry.get("node")
+		if label is Label3D and is_instance_valid(label):
+			label.visible = bool(entry.get("was_visible",true))
+	hidden_nameplates.clear()
 	if active and is_instance_valid(subject):
 		subject.rotation.y = original_actor_yaw
 	subject = null

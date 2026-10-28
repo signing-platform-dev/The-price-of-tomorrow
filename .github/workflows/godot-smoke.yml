@@ -215,3 +215,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_close_follow.gd
       - name: Stage 41 physically witnessed spatial NPC conversations and restored camera
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_spatial_conversations.gd
+      - name: Stage 41 authentic closer dialogue, human gestures and stale NPC safety
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_conversation_performance.gd
