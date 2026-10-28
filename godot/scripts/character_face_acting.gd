@@ -36,11 +36,13 @@ func begin(actor_art: CharacterArt) -> bool:
 	if eyes.size() != 2 or brows.size() != 2 or mouth == null:
 		end()
 		return false
-	for component in eyes + brows + [mouth]:
-		originals.append({"node":component,
-			"scale":component.scale,
-			"rotation":component.rotation,
-			"position":component.position})
+	for component in art.head.get_children():
+		if component is MeshInstance3D and \
+				["Eye","Brow","Mouth"].has(str(component.name)):
+			originals.append({"node":component,
+				"scale":component.scale,
+				"rotation":component.rotation,
+				"position":component.position})
 	# A stable, per-character blink offset makes neighboring citizens less
 	# synchronized, with no global RNG or modification to the life seed.
 	var stable: int = posmod(art.identity.hash(),1000)
