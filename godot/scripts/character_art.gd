@@ -120,10 +120,23 @@ func _make_person() -> void:
 	_mesh(head,"Nose",_sphere(0.068),Vector3(0,-0.005,-0.203),
 		skin.lightened(0.035),Vector3(0.65,0.77,0.79))
 	for eye_x in [-0.083,0.083]:
-		_mesh(head,"Eye",_sphere(0.023),Vector3(eye_x,0.075,-0.208),
+		var side: String = "Left" if eye_x < 0.0 else "Right"
+		# Explicitly unique stable node identifiers. Godot otherwise
+		# renames duplicate "Eye"/"Brow" nodes into generated names.
+		_mesh(head,"Eye"+side,_sphere(0.023),
+			Vector3(eye_x,0.075,-0.208),
 			Color("#1f2526"),Vector3(0.80,0.69,0.64))
-		_mesh(head,"Brow",_box(Vector3(0.078,0.018,0.030)),
+		_mesh(head,"Brow"+side,_box(Vector3(0.078,0.018,0.030)),
 			Vector3(eye_x,0.13,-0.201),hair)
+		_mesh(head,"UpperEyelid"+side,_box(Vector3(0.088,0.011,0.012)),
+			Vector3(eye_x,0.100,-0.213),skin.darkened(0.13))
+	for ear_x in [-0.232,0.232]:
+		var ear_side: String = "Left" if ear_x < 0.0 else "Right"
+		_mesh(head,"Ear"+ear_side,_sphere(0.060),
+			Vector3(ear_x,0.035,-0.015),
+			skin,Vector3(0.66,0.99,0.70))
+	_mesh(head,"LowerLip",_box(Vector3(0.114,0.014,0.018)),
+		Vector3(0,-0.112,-0.211),skin.darkened(0.15))
 	_mesh(head,"Mouth",_box(Vector3(0.105,0.012,0.016)),
 		Vector3(0,-0.095,-0.212),Color("#593e3e"))
 	_mesh(head,"HairCrown",_sphere(0.240),Vector3(0,0.194,0.015),

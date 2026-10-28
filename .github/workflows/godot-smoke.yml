@@ -217,3 +217,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_spatial_conversations.gd
       - name: Stage 41 authentic closer dialogue, human gestures and stale NPC safety
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_conversation_performance.gd
+      - name: Stage 41 actual adult blink, brow and mouth meshes and exact neutral reset
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_facial_performance.gd
