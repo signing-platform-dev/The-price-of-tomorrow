@@ -71,7 +71,8 @@
             "mira": -1
           }
         }
-      ]
+      ],
+      "title": "The Wage and the Clinic"
     },
     {
       "id": "later_trader_crate",
@@ -143,7 +144,8 @@
             "nia": -1
           }
         }
-      ]
+      ],
+      "title": "The Crate Nobody Would Sign For"
     },
     {
       "id": "later_civil_page",
@@ -216,7 +218,8 @@
             "elias": 0
           }
         }
-      ]
+      ],
+      "title": "The Page Removed From the Minutes"
     },
     {
       "id": "later_after_audit",
@@ -289,7 +292,8 @@
             "daniel": -1
           }
         }
-      ]
+      ],
+      "title": "After the Committee Was Appointed"
     },
     {
       "id": "later_after_pause",
@@ -363,7 +367,8 @@
             "tarek": -1
           }
         }
-      ]
+      ],
+      "title": "Who Pays for the Pause?"
     },
     {
       "id": "later_after_road",
@@ -433,7 +438,8 @@
             "ama": -1
           }
         }
-      ]
+      ],
+      "title": "The Road Under the Celebration"
     },
     {
       "id": "later_after_split",
@@ -508,7 +514,8 @@
             "samuel": -1
           }
         }
-      ]
+      ],
+      "title": "A Street With Two Budgets"
     },
     {
       "id": "later_worker_hours",
@@ -583,7 +590,8 @@
             "mira": -1
           }
         }
-      ]
+      ],
+      "title": "The Signature on an Old Payroll"
     },
     {
       "id": "later_trader_claim",
@@ -658,7 +666,8 @@
             "nia": 1
           }
         }
-      ]
+      ],
+      "title": "A Warehouse Full of Owed Goods"
     },
     {
       "id": "later_civil_witness",
@@ -730,7 +739,8 @@
             "daniel": 1
           }
         }
-      ]
+      ],
+      "title": "The Appeal No Minister Can Sign"
     },
     {
       "id": "later_worker_account",
@@ -803,7 +813,8 @@
             "mira": 1
           }
         }
-      ]
+      ],
+      "title": "The Family That Recounted the Hours"
     },
     {
       "id": "later_trader_invoice",
@@ -874,7 +885,8 @@
             }
           }
         }
-      ]
+      ],
+      "title": "Who Owns the Last Invoice?"
     },
     {
       "id": "later_civil_office",
@@ -949,7 +961,8 @@
             "daniel": 1
           }
         }
-      ]
+      ],
+      "title": "An Office with No Portrait"
     },
     {
       "id": "later_shared_roof",
@@ -1026,7 +1039,8 @@
             "mira": -1
           }
         }
-      ]
+      ],
+      "title": "A Temporary Roof Becomes a Contract"
     },
     {
       "id": "later_three_archives",
@@ -1101,7 +1115,8 @@
             "ama": -1
           }
         }
-      ]
+      ],
+      "title": "Three Versions of One Road"
     },
     {
       "id": "later_final_letter",
@@ -1159,7 +1174,8 @@
             }
           }
         }
-      ]
+      ],
+      "title": "The Letter Without a Verdict"
     }
   ]
 }
