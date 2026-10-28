@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   real-npc-acting:
-    if: ${{ github.head_ref == 'verify-stage41-performance-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage41-nameplates-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Check all 5 permanent workflows are manually dispatched only
@@ -58,18 +58,14 @@ jobs:
           timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
             --headless --path . --editor --import --quit 2>&1 | tee /tmp/performance-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/performance-import.log; then exit 1; fi
-      - name: Native old NPC camera and new authentic gestures
+      - name: Native actual NPC gestures and nameplate restore
         shell: bash
         run: |
           set -euo pipefail
-          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          for test in native_stage41_spatial_conversations native_stage41_conversation_performance; do
-            echo "::group::$test"
-            timeout 72s "$bin" --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "/tmp/$test.log"
-            grep -Eq 'STAGE41 (CONVERSATION FRAME|PERFORMANCE) PASS:' "/tmp/$test.log"
-            if grep -E 'SCRIPT ERROR|Parse Error|STAGE41.*FAIL' "/tmp/$test.log"; then exit 1; fi
-            echo "::endgroup::"
-          done
+          timeout 70s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --script res://tests/native_stage41_conversation_performance.gd 2>&1 | tee /tmp/performance-native.log
+          grep -q 'STAGE41 PERFORMANCE PASS:' /tmp/performance-native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|STAGE41.*FAIL' /tmp/performance-native.log; then exit 1; fi
       - name: Install software Mesa virtual framebuffer
         shell: bash
         run: |
