@@ -27,9 +27,9 @@ func begin(actor_art: CharacterArt) -> bool:
 		if not (child is MeshInstance3D):
 			continue
 		var mesh: MeshInstance3D = child
-		if mesh.name == "Eye":
+		if str(mesh.name).begins_with("Eye"):
 			eyes.append(mesh)
-		elif mesh.name == "Brow":
+		elif str(mesh.name).begins_with("Brow"):
 			brows.append(mesh)
 		elif mesh.name == "Mouth":
 			mouth = mesh
@@ -38,7 +38,9 @@ func begin(actor_art: CharacterArt) -> bool:
 		return false
 	for component in art.head.get_children():
 		if component is MeshInstance3D and \
-				["Eye","Brow","Mouth"].has(str(component.name)):
+				(str(component.name).begins_with("Eye") or \
+				str(component.name).begins_with("Brow") or \
+				str(component.name) == "Mouth"):
 			originals.append({"node":component,
 				"scale":component.scale,
 				"rotation":component.rotation,
