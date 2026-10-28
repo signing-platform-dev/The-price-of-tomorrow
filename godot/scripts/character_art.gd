@@ -124,6 +124,15 @@ func _make_person() -> void:
 			Color("#1f2526"),Vector3(0.80,0.69,0.64))
 		_mesh(head,"Brow",_box(Vector3(0.078,0.018,0.030)),
 			Vector3(eye_x,0.13,-0.201),hair)
+		# Real subtle eyelid surface, not a billboard/screen overlay. The
+		# existing eye meshes themselves close under CharacterFaceActing.
+		_mesh(head,"UpperEyelid",_box(Vector3(0.088,0.011,0.012)),
+			Vector3(eye_x,0.100,-0.213),skin.darkened(0.13))
+	for ear_x in [-0.232,0.232]:
+		_mesh(head,"Ear",_sphere(0.060),Vector3(ear_x,0.035,-0.015),
+			skin,Vector3(0.66,0.99,0.70))
+	_mesh(head,"LowerLip",_box(Vector3(0.114,0.014,0.018)),
+		Vector3(0,-0.112,-0.211),skin.darkened(0.15))
 	_mesh(head,"Mouth",_box(Vector3(0.105,0.012,0.016)),
 		Vector3(0,-0.095,-0.212),Color("#593e3e"))
 	_mesh(head,"HairCrown",_sphere(0.240),Vector3(0,0.194,0.015),
