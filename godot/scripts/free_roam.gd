@@ -78,6 +78,8 @@ var dialogue_body: VBoxContainer
 var resource_line: Label
 var outcome_line: Label
 var selected_actor: Dictionary = {}
+var conversation_camera := SpatialConversationCamera.new()
+var dialogue_framing_active := false
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
 var archive_dialogue_open := false
@@ -1200,6 +1202,9 @@ func _process(delta: float) -> void:
 			market_footfall.advance(delta)
 	if explorer != null and camera_pivot != null:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
+		if dialogue_framing_active and dialogue != null and dialogue.visible and \
+				camera_mode == WorldCameraModes.PERSPECTIVE:
+			desired = conversation_camera.framed_local_target(explorer,camera_pivot)
 		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
 			desired,minf(1.0,delta*7.0))
 		if camera_mode == WorldCameraModes.PERSPECTIVE and close_follow_enabled:
@@ -1844,9 +1849,54 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	if city_echo_panel != null:
 		city_echo_panel.visible = false
 	dialogue.visible = true
+	# Never fabricate a character view from a dialog name. The 3D focus
+	# can only use a nearby, visible, on-duty SceneTree citizen.
+	_begin_spatial_dialogue_frame(actor)
 	_render_actor_dialogue()
 
+
+func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
+	_end_spatial_dialogue_frame()
+	if camera_mode != WorldCameraModes.PERSPECTIVE or explorer == null or \
+			dialogue == null:
+		return
+	if not conversation_camera.begin(actor,explorer,hub_id,current_space):
+		return
+	dialogue_framing_active = true
+	# Preserve the real conversation choices while moving the panel to
+	# one side so the physically present people remain visible.
+	dialogue.anchor_left = 0.52
+	dialogue.anchor_right = 0.98
+	dialogue.anchor_top = 0.15
+	dialogue.anchor_bottom = 0.85
+	dialogue_body.custom_minimum_size = Vector2.ZERO
+
+
+func _end_spatial_dialogue_frame() -> void:
+	conversation_camera.end()
+	dialogue_framing_active = false
+	if dialogue != null:
+		dialogue.anchor_left = 0.22
+		dialogue.anchor_right = 0.78
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.78
+	if dialogue_body != null:
+		dialogue_body.custom_minimum_size = Vector2(470,0)
+
+
+func stage41_conversation_frame_diagnostics() -> Dictionary:
+	var result: Dictionary = conversation_camera.diagnostics()
+	result["focused"] = dialogue_framing_active
+	result["real_hub"] = hub_id
+	result["real_space"] = current_space
+	result["panel_right_aligned"] = dialogue != null and dialogue.anchor_left > 0.5
+	result["cash"] = int(life.s.get("stats",{}).get("money",0)) if life != null else 0
+	result["focus"] = int(life.s.get("focus",0)) if life != null else 0
+	return result
+
+
 func _close_actor_dialogue() -> void:
+	_end_spatial_dialogue_frame()
 	archive_dialogue_open = false
 	press_dialogue_open = false
 	press_desk_result = ""
