@@ -30,6 +30,10 @@ func dress(district: String) -> void:
 		_civic_character()
 	elif district == "home":
 		_home_character()
+	elif district == "harbor":
+		_harbor_character()
+	elif district == "press":
+		_press_character()
 	else:
 		_academic_character()
 
@@ -206,3 +210,36 @@ func _home_character() -> void:
 		Vector3(-14.0,2.55,-9.1),PALETTE["stone"],29)
 	_sign("NEIGHBORHOOD HOUSING RECORDS",
 		Vector3(14.0,2.55,-9.1),PALETTE["stone"],29)
+
+
+func _harbor_character() -> void:
+	# Crane silhouettes belong to the physical kit. These are original
+	# non-colliding environmental details, not a copyrighted port model.
+	_sign("HARBOR WORKS  |  LABOR • LAND • EVIDENCE",
+		Vector3(0,2.85,-6.3),PALETTE["gold"],34)
+	for i in range(5):
+		var x: float = -18.3+float(i)*1.7
+		_cube("Documented survey stripe",Vector3(x,0.081,-7.6),
+			Vector3(0.48,0.025,1.65),
+			PALETTE["stone"] if i%2==0 else PALETTE["gold"])
+	for side in [-1.0,1.0]:
+		_cube("Harbor weather vane",Vector3(side*14.0,8.0,-14.0),
+			Vector3(0.12,4.0,0.12),PALETTE["iron"],true)
+		_cube("Harbor wind pennant",Vector3(side*14.0+1.0,9.6,-14.0),
+			Vector3(2.0,0.12,0.08),PALETTE["clay"])
+	_sign("COMPENSATION IS NOT AUTOMATIC",
+		Vector3(-14.0,2.60,-9.1),PALETTE["stone"],29)
+
+
+func _press_character() -> void:
+	_sign("INDEPENDENT PRESS  |  EVIDENCE • CORRECTION",
+		Vector3(0,2.85,-6.3),PALETTE["gold"],31)
+	for side in [-1.0,1.0]:
+		for i in range(4):
+			_cube("Paper courier bundle",Vector3(side*14.0-2.6+float(i)*0.55,
+				5.35,14.0),Vector3(0.42,0.25,0.62),
+				PALETTE["stone"] if i%2==0 else PALETTE["clay"])
+	_sign("EVERY SOURCE CAN BE WRONG",
+		Vector3(-14.0,2.55,-9.1),PALETTE["stone"],29)
+	_sign("A CORRECTION IS NOT FORGETTING",
+		Vector3(14.0,2.55,-9.1),PALETTE["stone"],26)
