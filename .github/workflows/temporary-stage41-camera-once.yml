@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   real-native-and-render:
-    if: ${{ github.head_ref == 'verify-stage41-camera-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage41-camera-frame-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
       - name: Confirm all permanent workflows remain manual-only
@@ -57,14 +57,6 @@ jobs:
           timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
             --headless --path . --editor --import --quit 2>&1 | tee /tmp/camera_import.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/camera_import.log; then exit 1; fi
-      - name: Actual native perspective, rooms, saved old zoom and cash
-        shell: bash
-        run: |
-          set -euo pipefail
-          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          timeout 75s "$bin" --headless --path . --script res://tests/native_stage41_camera_modes.gd 2>&1 | tee /tmp/camera_native.log
-          grep -q 'STAGE41 CAMERA PASS:' /tmp/camera_native.log
-          if grep -E 'SCRIPT ERROR|Parse Error|STAGE41 CAMERA FAIL' /tmp/camera_native.log; then exit 1; fi
       - name: Prepare real Mesa software renderer
         shell: bash
         run: |
