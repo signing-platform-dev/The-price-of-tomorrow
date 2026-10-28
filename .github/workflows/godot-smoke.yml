@@ -197,3 +197,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage37_market_cashbook.gd
       - name: Stage 38 real household sharing, rent obligations, care time and legacy migration
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage38_housing.gd
+      - name: Stage 39 branching aftermath, late-life origin histories and irreversible legacy
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage39_lifetime_continuation.gd

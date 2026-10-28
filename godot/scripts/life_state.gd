@@ -19,6 +19,11 @@ var s: Dictionary = {}
 func _init() -> void:
 	world = _read("res://data/world.json")
 	events = _read("res://data/events.json")
+	# Authored lifetime continuation is separate from the original 81 events.
+	# One canonical event list preserves normal open/leave/choice/save behavior.
+	var continuation: Dictionary = _read("res://data/lifetime_continuation.json")
+	for story in continuation.get("events",[]):
+		events["events"].append(story)
 	actions = _read("res://data/actions.json")
 	config = _read("res://data/simulation.json")
 	harbor = _read("res://data/harbor.json")
@@ -531,6 +536,14 @@ func available_events() -> Array:
 		if int(s["player"]["age"]) < int(evt.get("age_min",0)) or int(s["player"]["age"]) > int(evt.get("age_max",120)):
 			continue
 		if s["seen_events"].has(evt.get("id", "")):
+			continue
+		# No branch is preselected as a career. These restrictions apply
+		# only to the family history or real harbor decision that was made.
+		var backgrounds: Array = evt.get("backgrounds",[])
+		if not backgrounds.is_empty() and not backgrounds.has(str(s["player"].get("background_id",""))):
+			continue
+		var harbor_outcomes: Array = evt.get("harbor_outcomes",[])
+		if not harbor_outcomes.is_empty() and not harbor_outcomes.has(str(s["story"].get("outcome",""))):
 			continue
 		if evt.get("arc", "") == "harbor" and str(s["story"].get("outcome", "")) != "" and int(evt.get("chapter", 0)) != 5:
 			continue
@@ -1446,6 +1459,31 @@ func _complete_life(cause: String) -> void:
 	if not customer_case.is_empty():
 		voices.append({"speaker":"An Old Market buyer","text":
 			"A sale was paid for, then a question about one parcel remained unanswered. The market records a concern, not a judicial finding of fault."})
+	# These recollections exist only if the protagonist actually pursued
+	# a later personal thread. A missed chapter produces no fake witness.
+	var seen_later: Array = s.get("seen_events",[])
+	if seen_later.has("later_worker_hours"):
+		voices.append({"speaker":"A family wage-book reader",
+			"text":"An old shift register survived. It still does not agree with every account of who sustained the household."})
+	if seen_later.has("later_trader_claim"):
+		voices.append({"speaker":"A market buyer who kept a receipt",
+			"text":"The warehouse claim outlived its first traders. People remember the boxes differently from the official invoices."})
+	if seen_later.has("later_civil_witness"):
+		voices.append({"speaker":"A clerk's private archive",
+			"text":"Three versions of the council minute survive. The people who signed them did not all have equal power to refuse."})
+	if seen_later.has("later_three_archives"):
+		voices.append({"speaker":"An independent newspaper archivist",
+			"text":"The published record retained competing dates and witnesses. It was never proof that one life had been right."})
+	var legacy_flags: Dictionary = s.get("flags",{})
+	if bool(legacy_flags.get("cont_later_final_letter_account",false)):
+		voices.append({"speaker":"A younger family member",
+			"text":"They left a letter describing a choice they could not completely defend. We argued about it after reading."})
+	elif bool(legacy_flags.get("cont_later_final_letter_release",false)):
+		voices.append({"speaker":"The people who inherited the box",
+			"text":"They gave us the documents and did not decide what we would keep. We disagreed."})
+	elif bool(legacy_flags.get("cont_later_final_letter_private",false)):
+		voices.append({"speaker":"A closed family archive",
+			"text":"The papers were not explained. Silence left decisions to those who remained."})
 	voices.append({"speaker":"The record closes", "text":"There is no universal score for the worth of a human life."})
 	s["life"]["legacy"] = {"name":s["player"]["name"], "age":s["player"]["age"], "week":s["week"], "cause":cause, "voices":voices,
 		"net_cash":int(s["stats"]["money"])-int(s["stats"]["debt"]), "dependents":bond["dependents"],
