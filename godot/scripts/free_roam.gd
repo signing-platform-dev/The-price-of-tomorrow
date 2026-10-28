@@ -79,7 +79,9 @@ var resource_line: Label
 var outcome_line: Label
 var selected_actor: Dictionary = {}
 var conversation_camera := SpatialConversationCamera.new()
+var conversation_performance := ConversationPerformance.new()
 var dialogue_framing_active := false
+var conversation_frame_elapsed := 0.0
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
 var archive_dialogue_open := false
@@ -1200,6 +1202,11 @@ func _process(delta: float) -> void:
 		market_people.advance(delta)
 		if market_footfall != null:
 			market_footfall.advance(delta)
+	if dialogue_framing_active:
+		if not _conversation_subject_still_here():
+			_close_actor_dialogue()
+		else:
+			conversation_performance.advance(delta,reduced_motion)
 	if explorer != null and camera_pivot != null:
 		var desired: Vector3 = explorer.position + Vector3(0,0.45,0)
 		if dialogue_framing_active and dialogue != null and dialogue.visible and \
@@ -1207,11 +1214,15 @@ func _process(delta: float) -> void:
 			desired = conversation_camera.framed_local_target(explorer,camera_pivot)
 		camera_pivot.position = desired if reduced_motion else camera_pivot.position.lerp(
 			desired,minf(1.0,delta*7.0))
-		if camera_mode == WorldCameraModes.PERSPECTIVE and close_follow_enabled:
+		if camera_mode == WorldCameraModes.PERSPECTIVE and \
+				(close_follow_enabled or dialogue_framing_active):
 			clearance_elapsed += delta
 			if clearance_elapsed >= 0.055:
 				clearance_elapsed = 0.0
-				_refresh_camera_clearance()
+				if dialogue_framing_active:
+					_refresh_conversation_eye()
+				else:
+					_refresh_camera_clearance()
 		visibility_elapsed += delta
 		if visibility_elapsed >= 0.12:
 			visibility_elapsed = 0.0
@@ -1855,6 +1866,42 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	_render_actor_dialogue()
 
 
+func _conversation_subject_still_here() -> bool:
+	if not dialogue_framing_active or not conversation_camera.active or \
+			life == null or not life.is_alive() or market_people == null or \
+			explorer == null or dialogue == null or not dialogue.visible:
+		return false
+	var person: Node3D = conversation_camera.subject
+	if not is_instance_valid(person) or not person.is_inside_tree() or \
+			not person.visible or str(selected_actor.get("space","outdoor")) != current_space:
+		return false
+	if Vector2(person.global_position.x,person.global_position.z).distance_to(
+			Vector2(explorer.global_position.x,explorer.global_position.z)) > 3.1:
+		return false
+	# A living NPC who moved to another canonical district or a clerk
+	# whose shift ended cannot leave a stale, chargeable dialog behind.
+	var alive_in_shift := false
+	for candidate in market_people.visible_contacts(current_space):
+		if str(candidate.get("id","")) == str(selected_actor.get("id","")) and \
+				candidate.get("node") == person:
+			alive_in_shift = true
+			break
+	if not alive_in_shift:
+		return false
+	var real_npc_id: String = str(selected_actor.get("npc_id",""))
+	if real_npc_id != "" and str(life.s.get("npcs",{}).get(
+			real_npc_id,{}).get("district","")) != hub_id:
+		return false
+	return true
+
+
+func _refresh_conversation_eye() -> void:
+	if not dialogue_framing_active or camera == null or explorer == null:
+		return
+	var target_eye := Vector3(0.54,2.45,4.70)
+	camera_clearance.update(camera_pivot,camera,explorer,target_eye)
+
+
 func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 	_end_spatial_dialogue_frame()
 	if camera_mode != WorldCameraModes.PERSPECTIVE or explorer == null or \
@@ -1863,6 +1910,10 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 	if not conversation_camera.begin(actor,explorer,hub_id,current_space):
 		return
 	dialogue_framing_active = true
+	conversation_performance.begin(actor)
+	camera.fov = 57.0
+	camera.rotation_degrees = Vector3(-19.0,-5.0,0)
+	_refresh_conversation_eye()
 	# Preserve the real conversation choices while moving the panel to
 	# one side so the physically present people remain visible.
 	dialogue.anchor_left = 0.52
@@ -1873,8 +1924,12 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 
 
 func _end_spatial_dialogue_frame() -> void:
+	var had_frame: bool = dialogue_framing_active
+	conversation_performance.end()
 	conversation_camera.end()
 	dialogue_framing_active = false
+	if had_frame and camera != null:
+		_apply_camera_mode()
 	if dialogue != null:
 		dialogue.anchor_left = 0.22
 		dialogue.anchor_right = 0.78
@@ -1887,6 +1942,9 @@ func _end_spatial_dialogue_frame() -> void:
 func stage41_conversation_frame_diagnostics() -> Dictionary:
 	var result: Dictionary = conversation_camera.diagnostics()
 	result["focused"] = dialogue_framing_active
+	result["gesture"] = conversation_performance.diagnostics()
+	result["closer_eye"] = camera.position if camera != null else Vector3.ZERO
+	result["real_subject_in_range"] = _conversation_subject_still_here() if dialogue_framing_active else false
 	result["real_hub"] = hub_id
 	result["real_space"] = current_space
 	result["panel_right_aligned"] = dialogue != null and dialogue.anchor_left > 0.5
@@ -2458,6 +2516,10 @@ func _choose_actor_action(action: String) -> void:
 	var actor_id: String = str(selected_actor.get("npc_id",""))
 	var social_before: Dictionary = conversations.memory_before(actor_id) if conversations != null and actor_id != "" else {}
 	var message: String = perform_world_action(action)
+	if dialogue_framing_active:
+		# Visual reaction follows the ACTUAL attempted action result.
+		# It cannot grant a job, change feelings or decide another NPC's mind.
+		conversation_performance.react(action,not _action_failed(message))
 	if playtest != null and playtest.active and life_threads != null:
 		playtest.record_action(action,before,life_threads._snapshot())
 		_update_playtest_caption()
