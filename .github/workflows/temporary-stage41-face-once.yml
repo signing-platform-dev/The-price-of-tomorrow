@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   real-face:
-    if: ${{ github.head_ref == 'verify-stage41-face-geometry-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage41-unique-face-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Preserve five manual-only permanent workflows and local runner
@@ -58,16 +58,14 @@ jobs:
           timeout 110s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
             --headless --path . --editor --import --quit 2>&1 | tee /tmp/face-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/face-import.log; then exit 1; fi
-      - name: Native previous gesture and new actual facial mesh animation
+      - name: Native actual two distinct eyes and real facial expression
         shell: bash
         run: |
           set -euo pipefail
-          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          for suite in native_stage41_conversation_performance native_stage41_facial_performance; do
-            timeout 70s "$bin" --headless --path . --script "res://tests/$suite.gd" 2>&1 | tee "/tmp/$suite.log"
-            grep -Eq 'STAGE41 (PERFORMANCE|FACE) PASS:' "/tmp/$suite.log"
-            if grep -E 'SCRIPT ERROR|Parse Error|STAGE41.*FAIL' "/tmp/$suite.log"; then exit 1; fi
-          done
+          timeout 75s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --script res://tests/native_stage41_facial_performance.gd 2>&1 | tee /tmp/native-face.log
+          grep -q 'STAGE41 FACE PASS:' /tmp/native-face.log
+          if grep -E 'SCRIPT ERROR|Parse Error|STAGE41 FACE FAIL' /tmp/native-face.log; then exit 1; fi
       - name: Prepare actual software OpenGL 3D framebuffer
         shell: bash
         run: |
