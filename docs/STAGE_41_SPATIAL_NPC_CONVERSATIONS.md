@@ -1,3 +1,13 @@
+## Real native/Mesa acceptance — 28 October 2026
+
+The first official bounded Godot run [#40623158612](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40623158612) **successfully compiled/imported** the changed scripts and passed inherited real camera-wall native checks, but failed the new test setup: new lives begin in **Home**, while the test instantiated the Market scene without recording the necessary travel first, so the existing _ready safeguard correctly rejected the scene. No game's economic logic or physical actor camera was changed to conceal that mistake.
+
+The QA scripts now explicitly set the life in the genuine destination before loading any 3D district. The second focused bounded run [#40623338046](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40623338046) **PASSED** strict editor import, `STAGE41 CONVERSATION FRAME PASS` and **four genuine software Mesa 1280×800 screenshots**. On identical source actor scenes before/after opening their real dialogue, the tests observed **6,446** changed sampled left-world pixels in Old Market and **5,798** in Civic Registry, independently of the right-hand UI. Money, focus, week and seed remained unchanged.
+
+The actual screenshots were inspected: both scenes show a physically present stylized adult on the left and the existing dark legal/economic choices on the right. However, the avatar and NPC remain **small at this elevated camera distance**, the city and furniture remain low-poly, and some labels and the text-heavy dialogue are visually crowded. This is an authentic, tested framing and usability improvement, **not an approved cinematic close-up, facial animation or AAA-level human performance**. The source-recorded choices remain the same and are not decorative cutscenes.
+
+Two bounded GitHub Actions jobs were used; the first failed due to the test setup, the second passed. Exact billed organization minutes were not retrieved. Remove the temporary one-off workflow and close its test marker PRs without merging them; retain normal five workflows as manual-only.
+
 # Stage 41 — Physically witnessed NPC conversation framing
 
 ## The design problem
@@ -20,4 +30,4 @@ This is actual native 3D **composition**, not lip-sync, voice acting, an authore
 - `tests/visual_stage41_spatial_conversations.gd`: software Mesa native 1280×800 scenes in Market and Civic Square, capturing the exact physical street and real citizen before/after a conversation, then comparing actual left-world scenery pixels (not only altered panel labels); tests read-only finance/time.
 - All source QA uses local `bash tools/bootstrap_godot_472_local.sh --stage41` or the permanent **manual-only** Godot smoke workflow. A focused single-use tester may be used and removed after native plus genuine rendered evidence.
 
-**Checkpoint:** Source committed; native and real rendering checks must pass before merge. Remaining release work includes authentic character expressions and voice choices, dialogue pacing, ability to reframe when a target moves away mid-conversation, device/hardware legibility, accessibility for non-visual players, realistic environmental art, and the full game campaign.
+**Checkpoint:** Real native and Mesa rendering checks have now passed; wider human visual assessment and final commercial QA remain open. Remaining release work includes authentic character expressions and voice choices, dialogue pacing, ability to reframe when a target moves away mid-conversation, device/hardware legibility, accessibility for non-visual players, realistic environmental art, and the full game campaign.
