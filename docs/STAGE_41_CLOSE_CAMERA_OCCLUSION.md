@@ -1,3 +1,15 @@
+## Verified on the real official Godot renderer — 28 October 2026
+
+A **single** bounded official Godot 4.7.2 Linux run [#40622086301](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40622086301) succeeded. It passed:
+- Strict GDScript editor import for the changed world scripts.
+- Inherited `STAGE41 CAMERA PASS`: original F8 orthographic/perspective controls, room use, finite-life save and cost conservation.
+- New `STAGE41 FOLLOW PASS`: F9 close framing, physically inserted and detected real solid wall (camera moves in front), restoration after the obstacle is removed, indoor eye distance, restored F8 wide perspective, per-district stored mode and identical actual seed/NC/time/week.
+- **Four real 1280×800 Mesa software-rendered frames**, at unchanged avatar location in Harbor Works and Home neighborhood, wide and new close native perspective. Real scenery pixel difference: **5,480 sampled Harbor pixels** and **5,380 sampled Home pixels**; no financial mutation, no horizontal teleports.
+
+**Observed result from inspecting the screenshots:** the avatar is larger and foreground street-level details are closer, but the viewpoint remains **elevated** and the image still shows low-poly geometry and crowded navigation/HUD overlays. It is not yet a finished over-the-shoulder cinematic third-person camera. The screenshot evidence demonstrates real geometry/projection differences, not commercial aesthetic approval or hands-on control feel.
+
+One capped Actions job was used; exact billed minutes were not independently retrieved. The temporary branch-triggered verification workflow and marker PR must be deleted/closed unmerged before merging the permanent game code. Persistent workflows remain manual-only.
+
 # Stage 41 — character-focused perspective and *physical* wall clearance
 
 ## Actual player-facing change
@@ -22,4 +34,4 @@ The animation selector now bases walking/running on **actual horizontal physical
 
 This implementation is a **closer gameplay camera**, not photorealistic art, a complete cinematic dialogue camera, third-person aiming/shooting, or fully polished over-the-shoulder control. At close distances, wall-to-wall camera jumps and shoulder visibility still need *hands-on* device testing. Actual consumer desktop FPS and controller camera feel have not been signed off. Animation polish, reliable NPC expression/voice, environment art, realistic textures and complete 8–12-hour V1 still remain.
 
-**Verification status:** source implemented. Do not claim native or genuine 3D screenshots passed until the new exact checkout is run successfully. Keep normal workflows manually triggered to avoid ongoing GitHub Actions consumption.
+**Verification status:** focused real native physics and real Mesa screenshots PASSED. The permanent manual-only regression entry and zero-Actions local runner are available; consumer hardware, artistic quality and complete Stage 41 still need review.
