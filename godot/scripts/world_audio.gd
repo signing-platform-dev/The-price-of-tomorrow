@@ -27,6 +27,8 @@ func setup(district: String, allow_sound: bool = false) -> void:
 	sounds["civic"] = _generate_clip("civic",2.0,true)
 	sounds["campus"] = _generate_clip("campus",2.0,true)
 	sounds["home"] = _generate_clip("home",2.0,true)
+	sounds["harbor"] = _generate_clip("harbor",2.0,true)
+	sounds["press"] = _generate_clip("press",2.0,true)
 	sounds["footstep"] = _generate_clip("footstep",0.15,false)
 	sounds["confirm"] = _generate_clip("confirm",0.24,false)
 	sounds["decline"] = _generate_clip("decline",0.26,false)
@@ -60,6 +62,14 @@ func _generate_clip(kind: String, duration: float, looped: bool) -> AudioStreamW
 			sound = 0.15 * sin(phase * 69.0) + 0.13 * sin(phase * 103.0)
 			sound += noise * 0.08
 			sound *= 0.27 + 0.08 * sin(phase * 0.5)
+		elif kind == "harbor":
+			# Original low harbor wind and distant working machinery only;
+			# sound does not claim anybody is actually paid a wage.
+			sound = 0.18*sin(phase*47.0)+0.07*sin(phase*91.0)+noise*0.10
+			sound *= 0.26+0.09*sin(phase*0.5)
+		elif kind == "press":
+			sound = 0.16*sin(phase*84.0)+0.09*sin(phase*124.0)+noise*0.08
+			sound *= 0.30+0.07*sin(phase*0.5)
 		elif kind == "footstep":
 			sound = noise * 0.64 + sin(phase * 89.0) * 0.22
 			sound *= pow(maxf(0.0, 1.0 - t / duration),2.3)
@@ -111,7 +121,7 @@ func cue(kind: String) -> void:
 	played_effects += 1
 
 func change_hub(next_hub: String) -> void:
-	hub = next_hub if ["market","civic","campus","home"].has(next_hub) else "market"
+	hub = next_hub if ["market","civic","campus","home","harbor","press"].has(next_hub) else "market"
 	if ambience != null:
 		ambience.stream = sounds[hub]
 		if enabled:
