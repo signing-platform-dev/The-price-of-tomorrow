@@ -38,7 +38,17 @@ func _verify() -> void:
 	var seed: int = int(world.life.s["seed"])
 	var yaw: float = real_person.rotation.y
 	var original_pitch: Vector3 = rig.head.rotation
+	var nameplate: Label3D
+	for node in real_person.get_children():
+		if node is Label3D:
+			nameplate = node
+	if nameplate == null or not nameplate.visible:
+		_fail("Real contact's navigation nameplate is missing before dialog")
+		return
 	world._open_actor_dialogue(vendor)
+	if nameplate.visible:
+		_fail("Oversized floating character nameplate still covers actual close-up")
+		return
 	var data: Dictionary = world.stage41_conversation_frame_diagnostics()
 	if not bool(data["focused"]) or not bool(data["real_subject_in_range"]) or \
 			not bool(data["gesture"]["active"]) or \
@@ -76,7 +86,7 @@ func _verify() -> void:
 	world._process(0.17)
 	if world.dialogue.visible or world.dialogue_framing_active or \
 			world.conversation_performance.active or \
-			world.conversation_camera.active or \
+			world.conversation_camera.active or not nameplate.visible or \
 			not is_equal_approx(world.camera.fov,54.0) or \
 			not is_equal_approx(real_person.rotation.y,yaw):
 		_fail("End of staff shift failed to close the no-longer-physical conversation")
