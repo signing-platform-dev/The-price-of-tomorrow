@@ -41,9 +41,9 @@ func _verify() -> void:
 			original_parts.append({"part":part,"scale":part.scale,
 				"rotation":part.rotation,"position":part.position})
 	if original_parts.size() != 5:
-		_fail("Adult face nodes missing expected distinct Eyes/Brows/Mouth; counted "+
-			str(original_parts.size())+" in "+str(model.head.get_children().map(
-			func(node: Node) -> String: return str(node.name))))
+		_fail("Adult face missing distinct Eyes/Brows/Mouth; counted "+
+			str(original_parts.size())+" relevant of "+
+			str(model.head.get_child_count())+" real mesh children")
 		return
 	var lids := 0
 	var ears := 0
