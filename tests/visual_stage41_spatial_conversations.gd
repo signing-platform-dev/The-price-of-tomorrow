@@ -43,8 +43,7 @@ func _verify() -> void:
 	for hub in ["market","civic"]:
 		var live := LifeState.new()
 		live.new_game("Stage41 Physical Interaction","working")
-		if hub != "market":
-			live.travel(hub)
+		live.travel(hub)
 		var path := "res://godot/scenes/free_roam.tscn" if hub == "market" else \
 			"res://godot/scenes/civic_roam.tscn"
 		var scene: PackedScene = load(path)
