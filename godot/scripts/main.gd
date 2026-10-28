@@ -237,6 +237,7 @@ func _show_city() -> void:
 	left.add_child(_button("ENTER 3D WORLD · EXPLORE OLD MARKET", _enter_3d_market))
 	left.add_child(_button("ENTER 3D WORLD · CIVIC SQUARE", _enter_3d_district.bind("civic")))
 	left.add_child(_button("ENTER 3D WORLD · LEARNING CENTRE", _enter_3d_district.bind("campus")))
+	left.add_child(_button("ENTER 3D WORLD · HOME & FAMILY", _enter_3d_district.bind("home")))
 	left.add_child(_label("First playable 3D neighborhood: character movement, camera and contextual interactions.",12,Muted))
 	left.add_child(_label("TRAVEL — walking costs time and energy; shared transport costs fare and time",12,Gold))
 	var districts := GridContainer.new()
@@ -292,9 +293,13 @@ func _enter_3d_market() -> void:
 func _enter_3d_district(id: String) -> void:
 	# Enter via ordinary travel rules: civic and campus are *not* free
 	# teleports. Existing life, active conversation and debt remain intact.
-	if not life.is_alive() or not ["civic","campus"].has(id):
+	if not life.is_alive() or not ["civic","campus","home"].has(id):
 		return
-	var route: String = "res://godot/scenes/civic_roam.tscn" if id == "civic" else "res://godot/scenes/campus_roam.tscn"
+	var routes := {
+		"civic":"res://godot/scenes/civic_roam.tscn",
+		"campus":"res://godot/scenes/campus_roam.tscn",
+		"home":"res://godot/scenes/home_roam.tscn"}
+	var route: String = str(routes[id])
 	if str(life.s.get("district","")) != id:
 		var outcome: String = life.travel_with_cost(id,true)
 		if not outcome.begins_with("Journey completed"):

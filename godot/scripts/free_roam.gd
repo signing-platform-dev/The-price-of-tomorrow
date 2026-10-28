@@ -71,6 +71,8 @@ var outcome_line: Label
 var selected_actor: Dictionary = {}
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
+var housing_dialogue_open := false
+var housing_last_outcome := ""
 var story_board_open := false
 var story_event_id := ""
 var story_outcome := ""
@@ -262,7 +264,8 @@ func _create_environment() -> void:
 	var palette := {
 		"market":Color("#789893"),
 		"civic":Color("#859fa0"),
-		"campus":Color("#8a9b88")
+		"campus":Color("#8a9b88"),
+		"home":Color("#918e7d")
 	}
 	environment.background_color = palette.get(hub_id,Color("#a2b9b0"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -295,6 +298,9 @@ func _create_environment() -> void:
 		_block("Boundary", Vector3(0, 0.55, z), Vector3(48, 1.1, 0.3), Color("#607362"), true)
 
 func _create_market() -> void:
+	if hub_id == "home":
+		_create_home_hub()
+		return
 	if hub_id != "market":
 		_create_district_hub()
 		return
@@ -338,6 +344,20 @@ func _create_market() -> void:
 	_hotspot("The city crossroads", Vector3(0, 0, -2.0), "city", Color("#c5cabb"))
 	_create_transit_points()
 
+func _create_home_hub() -> void:
+	kit = HomeKit.new()
+	kit.name = "WalkableHomeNeighborhood"
+	add_child(kit)
+	kit.construct()
+	for portal in kit.entrances:
+		hotspots.append(portal)
+	# This is also a physical library of local testimony, not a
+	# teleport to distant witnesses or instant family care.
+	_make_story_board_marker(Vector3(-3.0,0.0,2.0),
+		"Family testimonies · witnessed decisions")
+	_create_transit_points()
+
+
 func _create_district_hub() -> void:
 	var district_kit := DistrictKit.new()
 	district_kit.hub_id = hub_id
@@ -359,14 +379,14 @@ func _create_district_hub() -> void:
 func _create_transit_points() -> void:
 	# Passengers must stand at the physical shared-transport interchange.
 	# Fare, focus, and route connectivity are evaluated by LifeState.
-	var reachable := ["market","civic","campus"]
+	var reachable := ["market","civic","campus","home"]
 	var destinations: Array[String] = []
 	for id in reachable:
 		if id != hub_id:
 			destinations.append(id)
 	for i in range(destinations.size()):
 		var id: String = destinations[i]
-		var position_3d := Vector3(-1.8 if i == 0 else 1.8,0,11.8)
+		var position_3d := Vector3((float(i)-float(destinations.size()-1)*0.5)*3.5,0,11.8)
 		hotspots.append({"label":"Shared transport → " + district_label(id),
 			"kind":"district_travel","space":"outdoor","position":position_3d,
 			"destination":id})
@@ -385,7 +405,7 @@ func _create_transit_points() -> void:
 
 func district_label(id: String) -> String:
 	return {"market":"Old Market","civic":"Civic Square",
-		"campus":"Learning Centre"}.get(id,"Unknown place")
+		"campus":"Learning Centre","home":"Your Neighborhood"}.get(id,"Unknown place")
 
 func _scene_for_district(id: String) -> String:
 	if id == "market":
@@ -394,6 +414,8 @@ func _scene_for_district(id: String) -> String:
 		return "res://godot/scenes/civic_roam.tscn"
 	if id == "campus":
 		return "res://godot/scenes/campus_roam.tscn"
+	if id == "home":
+		return "res://godot/scenes/home_roam.tscn"
 	return ""
 
 func travel_to_3d_district(destination: String) -> String:
@@ -1106,6 +1128,8 @@ func _activate_closest() -> void:
 		_open_stall_desk()
 	elif kind == "story_board":
 		_open_world_story_board()
+	elif kind == "housing_desk":
+		_open_housing_desk()
 	elif kind == "stock_inspect" and market_stock_display != null:
 		market_stock_display.sync_state(life)
 		if outcome_line != null:
@@ -1589,6 +1613,8 @@ func _open_actor_dialogue(actor: Dictionary) -> void:
 	_render_actor_dialogue()
 
 func _close_actor_dialogue() -> void:
+	housing_dialogue_open = false
+	housing_last_outcome = ""
 	# Walking away from an unfinished conversation is permitted; it may
 	# not leave a hidden active_event blocking later weeks.
 	if story_board_open and story_event_id != "" and life != null and \
@@ -1606,6 +1632,114 @@ func _close_actor_dialogue() -> void:
 	if dialogue != null:
 		dialogue.visible = false
 
+func _at_housing_desk() -> bool:
+	if life == null or not life.is_alive() or explorer == null or \
+			hub_id != "home" or current_space != "household" or \
+			str(life.s.get("district","")) != "home":
+		return false
+	for point in hotspots:
+		if str(point.get("kind","")) != "housing_desk" or \
+				str(point.get("space","")) != current_space:
+			continue
+		var pos: Vector3 = point.get("position",Vector3.ZERO)
+		return Vector2(explorer.position.x,explorer.position.z).distance_to(
+			Vector2(pos.x,pos.z)) <= 2.6
+	return false
+
+
+func _open_housing_desk() -> void:
+	if not _at_housing_desk() or dialogue == null or dialogue.visible or \
+			str(life.s.get("active_event","")) != "" or \
+			(week_reckoning_panel != null and week_reckoning_panel.visible) or \
+			(stall_panel != null and stall_panel.visible) or \
+			(trade_panel != null and trade_panel.visible) or \
+			(supplier_panel != null and supplier_panel.visible):
+		return
+	if citizen_approach != null:
+		citizen_approach.clear("housing_desk")
+	if player_walk != null:
+		player_walk.stop("housing_desk")
+	selected_actor = {}
+	housing_dialogue_open = true
+	housing_last_outcome = ""
+	dialogue.visible = true
+	_render_housing_desk()
+
+
+func _render_housing_desk() -> void:
+	if not housing_dialogue_open or dialogue == null or not dialogue.visible:
+		return
+	for node in dialogue_body.get_children():
+		dialogue_body.remove_child(node)
+		node.queue_free()
+	_dialogue_label("A HOME WITH OBLIGATIONS",true)
+	var record: Dictionary = HouseholdHousing.record(life)
+	var mode: String = str(record.get("mode","shared"))
+	_dialogue_label("Your home: %s · unpaid rent NC %d · forced moves %d. Cash NC %d · time %d." % [
+		mode.to_upper(),int(record.get("arrears",0)),
+		int(record.get("evictions",0)),int(life.s["stats"]["money"]),
+		int(life.s["focus"])])
+	_dialogue_label("Living expenses already include ordinary shelter. Private rent is extra; family sharing lowers those costs but relatives may withdraw after repeated unmet care. Moving cannot erase debt.")
+	if mode == "family":
+		var contributed: bool = int(record.get("care_last_week",0)) > \
+			int(record.get("care_due_last_week",0))
+		_dialogue_label("Care this cycle: %s · missed care cycles: %d. An unchosen care action never takes your time." % [
+			"GIVEN" if contributed else "NOT YET GIVEN",
+			int(record.get("missed_care_cycles",0))])
+	if housing_last_outcome != "":
+		_dialogue_label("ACTUAL RECORDED RESULT\n"+housing_last_outcome)
+	for option in [
+		{"id":"move_private","caption":"Lease an independent room"},
+		{"id":"share_family","caption":"Ask relatives to share their household"},
+		{"id":"provide_care","caption":"Choose one genuine time of family care"},
+		{"id":"return_shared","caption":"Return to ordinary shared accommodation"},
+		{"id":"settle_arrears","caption":"Settle recorded overdue rent"}]:
+		var quote: Dictionary = life.housing_quote(str(option["id"]))
+		var caption: String = str(option["caption"])
+		if int(quote.get("cash_due_now",0)) > 0:
+			caption += " · NC %d today" % int(quote["cash_due_now"])
+		caption += " · 1 time"
+		if not bool(quote.get("allowed",false)):
+			caption += " — "+str(quote.get("reason","Unavailable"))
+		_story_button(caption,_commit_housing_decision.bind(str(option["id"])),
+			not bool(quote.get("allowed",false)))
+	_story_button("Close records / return to your household",_close_actor_dialogue)
+
+
+func _commit_housing_decision(action: String) -> void:
+	# Both the physical desk AND canonical housing eligibility are checked
+	# again. A stale UI cannot pay rent remotely or skip other obligations.
+	if not housing_dialogue_open or dialogue == null or not dialogue.visible or \
+			not _at_housing_desk():
+		return
+	var updated: Dictionary = life.housing_quote(action)
+	if not bool(updated.get("allowed",false)):
+		housing_last_outcome = str(updated.get("reason","Conditions changed."))
+		_render_housing_desk()
+		return
+	housing_last_outcome = life.housing_action(action)
+	if outcome_line != null:
+		outcome_line.text = housing_last_outcome
+	if soundtrack != null:
+		soundtrack.cue("confirm")
+	_refresh_resource_line()
+	_update_life_thread_hud()
+	_render_housing_desk()
+
+
+func stage40_home_diagnostics() -> Dictionary:
+	var installed := false
+	for point in hotspots:
+		if str(point.get("kind","")) == "housing_desk":
+			installed = true
+			break
+	return {"hub":hub_id,"interiors":interior_count(),
+		"has_housing_desk":installed,
+		"near_real_desk":_at_housing_desk(),
+		"opened":housing_dialogue_open,"read_only":true,
+		"mode":str(HouseholdHousing.record(life).get("mode","shared")) if life != null else ""}
+
+
 func _world_story_board_point() -> Vector3:
 	for point in hotspots:
 		if str(point.get("kind","")) == "story_board":
@@ -1617,7 +1751,7 @@ func _at_world_story_board() -> bool:
 	if life == null or not life.is_alive() or explorer == null or \
 			current_space != "outdoor" or str(life.s.get("district","")) != hub_id:
 		return false
-	if not ["market","civic"].has(hub_id):
+	if not ["market","civic","home"].has(hub_id):
 		return false
 	for point in hotspots:
 		if str(point.get("kind","")) != "story_board":

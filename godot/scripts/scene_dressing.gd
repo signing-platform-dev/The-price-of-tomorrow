@@ -28,6 +28,8 @@ func dress(district: String) -> void:
 		_market_character()
 	elif district == "civic":
 		_civic_character()
+	elif district == "home":
+		_home_character()
 	else:
 		_academic_character()
 
@@ -178,3 +180,29 @@ func _academic_character() -> void:
 			PALETTE["clay"] if j%2==0 else PALETTE["gold"])
 	_sign("EVENING CLASSES  •  PAID TUITION",Vector3(0,1.8,12.7),
 		PALETTE["stone"],29)
+
+
+func _home_character() -> void:
+	# Warm, lived-in residential infrastructure; ornamental meshes have
+	# no collision or fake contract/payment triggers. No imported artwork.
+	_sign("YOUR NEIGHBORHOOD  |  ROOTS • RENT • CARE",
+		Vector3(0,2.85,-6.3),PALETTE["gold"],35)
+	for side in [-1.0,1.0]:
+		var x: float = side*6.65
+		for z in [-12.0,-5.5,5.5,12.0]:
+			_cube("Home fence post",Vector3(x,0.60,z),
+				Vector3(0.10,1.2,0.10),PALETTE["iron"])
+			_cube("Dried garden vessel",Vector3(x+side*0.36,0.35,z+0.45),
+				Vector3(0.55,0.70,0.52),PALETTE["clay"])
+		for z in [-8.0,-4.0,4.0,8.0]:
+			_cube("Courtyard low fence",Vector3(x,0.85,z),
+				Vector3(0.12,0.05,3.2),PALETTE["shade"])
+	for i in range(4):
+		_cube("Public textile drying strip",
+			Vector3(-1.5+float(i),1.6,15.1),
+			Vector3(0.57,0.65,0.03),
+			PALETTE["stone"] if i%2==0 else PALETTE["fabric"])
+	_sign("HOUSEHOLD ACCOUNTS  •  RESPONSIBILITIES",
+		Vector3(-14.0,2.55,-9.1),PALETTE["stone"],29)
+	_sign("NEIGHBORHOOD HOUSING RECORDS",
+		Vector3(14.0,2.55,-9.1),PALETTE["stone"],29)

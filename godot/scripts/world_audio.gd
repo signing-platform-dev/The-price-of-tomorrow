@@ -26,6 +26,7 @@ func setup(district: String, allow_sound: bool = false) -> void:
 	sounds["market"] = _generate_clip("market",2.0,true)
 	sounds["civic"] = _generate_clip("civic",2.0,true)
 	sounds["campus"] = _generate_clip("campus",2.0,true)
+	sounds["home"] = _generate_clip("home",2.0,true)
 	sounds["footstep"] = _generate_clip("footstep",0.15,false)
 	sounds["confirm"] = _generate_clip("confirm",0.24,false)
 	sounds["decline"] = _generate_clip("decline",0.26,false)
@@ -53,6 +54,12 @@ func _generate_clip(kind: String, duration: float, looped: bool) -> AudioStreamW
 		elif kind == "campus":
 			sound = (0.28 * sin(phase * 110.0) + 0.18 * sin(phase * 165.0))
 			sound *= 0.34 + 0.07 * sin(phase * 0.5)
+		elif kind == "home":
+			# Modest, non-identifiable shared courtyard sounds. No spoken
+			# dialogue, stock recordings or synthetic story effects.
+			sound = 0.15 * sin(phase * 69.0) + 0.13 * sin(phase * 103.0)
+			sound += noise * 0.08
+			sound *= 0.27 + 0.08 * sin(phase * 0.5)
 		elif kind == "footstep":
 			sound = noise * 0.64 + sin(phase * 89.0) * 0.22
 			sound *= pow(maxf(0.0, 1.0 - t / duration),2.3)
@@ -104,7 +111,7 @@ func cue(kind: String) -> void:
 	played_effects += 1
 
 func change_hub(next_hub: String) -> void:
-	hub = next_hub if ["market","civic","campus"].has(next_hub) else "market"
+	hub = next_hub if ["market","civic","campus","home"].has(next_hub) else "market"
 	if ambience != null:
 		ambience.stream = sounds[hub]
 		if enabled:
