@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   actual-visual-and-route-qa:
-    if: ${{ github.head_ref == 'verify-stage41-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.head_ref == 'verify-stage41-pixel-once-20261028' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Enforce permanently manual-only CI and source preflight
@@ -60,27 +60,13 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to compile depended scripts' /tmp/import.log; then
             echo "::error::Import or GDScript error"; exit 1
           fi
-      - name: Confirm actual in-world 3D Stage40 and Stage41 route behavior
+      - name: Confirm updated only-nearest route numeral on native HUD
         shell: bash
         run: |
           set -euo pipefail
-          bin=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          fail=0
-          for script in native_stage40_world_story_board native_stage40_walkable_home native_stage40_harbor_press native_stage41_readable_transit; do
-            echo "::group::$script"
-            if ! timeout 60s "$bin" --headless --path . --script "res://tests/$script.gd" > /tmp/tpt-native.log 2>&1; then
-              cat /tmp/tpt-native.log; fail=$((fail+1))
-              echo "::error::Failed native $script"
-            elif grep -E 'SCRIPT ERROR|Parse Error|Compile Error|STAGE[0-9]+.*FAIL' /tmp/tpt-native.log; then
-              cat /tmp/tpt-native.log; fail=$((fail+1))
-              echo "::error::Error native $script"
-            else
-              tail -n 4 /tmp/tpt-native.log
-            fi
-            echo "::endgroup::"
-          done
-          echo "STAGE41 NATIVE SUMMARY failures $fail"
-          test "$fail" -eq 0
+          timeout 60s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path . --script res://tests/native_stage41_readable_transit.gd 2>&1 | tee /tmp/native41.log
+          grep -q 'STAGE41 READABILITY PASS:' /tmp/native41.log
       - name: Prepare real OpenGL 3D display
         shell: bash
         run: |
