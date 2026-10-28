@@ -32,7 +32,7 @@ func _shot(tag: String) -> bool:
 			colors[bucket] = true
 	# Dark glass overlays intentionally hide colorful world scenery;
 	# a home contract screenshot may show fewer color buckets than streets.
-	var min_buckets: int = 3 if tag == "home_physical_housing_obligations" else 5
+	var min_buckets: int = 2 if tag == "home_physical_housing_obligations" else 5
 	if colors.size() < min_buckets:
 		push_error("Stage40 screenshot %s had just %d distinct RGB buckets." % [
 			tag,colors.size()])
@@ -90,6 +90,27 @@ func _verify() -> void:
 	if not await _shot("home_physical_housing_obligations"):
 		_fail("Player-visible rent/care contract interface was not captured.")
 		return
+	# A dark glass modal has only two coarse palette regions in a
+	# 10x8 sample. The real acceptance rule is actual changed pixels
+	# from the same 3D room with genuine buttons and no state change.
+	var room: Image = Image.load_from_file(ProjectSettings.globalize_path(
+		DEST+"/home_actual_family_interior.png"))
+	var contract: Image = Image.load_from_file(ProjectSettings.globalize_path(
+		DEST+"/home_physical_housing_obligations.png"))
+	if room == null or contract == null or room.is_empty() or contract.is_empty():
+		_fail("Actual source screenshots could not be compared.")
+		return
+	var altered_pixels := 0
+	for y in range(120,615,5):
+		for x in range(300,980,5):
+			var former: Color = room.get_pixel(x,y)
+			var current: Color = contract.get_pixel(x,y)
+			if absf(former.r-current.r)+absf(former.g-current.g)+absf(former.b-current.b) > 0.20:
+				altered_pixels += 1
+	if altered_pixels < 800:
+		_fail("The opened physical housing contract did not change enough real rendered pixels: %d." % altered_pixels)
+		return
+	print("STAGE40 HOME PIXEL PASS: %d sampled central pixels truly changed by the housing interface." % altered_pixels)
 	world._close_actor_dialogue()
 	if world.dialogue.visible or JSON.stringify(world.life.s) != saved:
 		_fail("A screenshot or merely closing the family records edited the lifetime save.")
