@@ -207,3 +207,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage40_harbor_press.gd
       - name: Stage 41 physically approached transit HUD and no overlapping world-space labels
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_readable_transit.gd
+      - name: Stage 41 original six-district roofline visual identity and no new collisions
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_rooflines.gd
