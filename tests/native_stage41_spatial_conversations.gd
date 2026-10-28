@@ -17,6 +17,7 @@ func _find_vendor(world: Variant) -> Dictionary:
 func _verify() -> void:
 	var state := LifeState.new()
 	state.new_game("Physically Witnessed Conversation","working")
+	state.travel("market")
 	var packed: PackedScene = load("res://godot/scenes/free_roam.tscn")
 	if packed == null:
 		_fail("Original real 3D market scene missing")
