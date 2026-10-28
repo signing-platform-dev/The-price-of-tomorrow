@@ -201,3 +201,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage39_lifetime_continuation.gd
       - name: Stage 40 physical-market and civic testimony caseboards
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage40_world_story_board.gd
+      - name: Stage 40 walkable home, in-room rent/care ledger and actual family obligations
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage40_walkable_home.gd
