@@ -1,3 +1,9 @@
+## Real engine acceptance and merge — 28 October 2026
+
+The first native run found a genuine source defect: all sixteen authored scenes lacked the canonical `title` field and Godot raised `Invalid access to property 'title'` on `LifeState.event_choice`. The defect was fixed for every scene and the Python validator now explicitly requires all titles.
+
+A subsequent bounded official Godot 4.7.2 run succeeded: https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40606372033 . It passed the stdlib story integrity check, npm suite, strict real Godot parser/import, and native **STAGE38 PASS**, **STAGE39 PASS** and **STAGE40 PASS** on the combined code. The temporary automation trigger was removed and its test-only PR closed without merge. Stage 39's 16 stories/48 choices are **now merged to `main` through PR #58**; that does not mean the full commercial storyline is complete. Stage 40's world-space boards remain separate PR #61 pending rendered/human QA.
+
 # Stage 39 — The lives that continue after the harbor decision
 **Source implementation, not a complete commercial narrative.**
 27 October 2026 — This work is intentionally stacked on the draft Stage 38 named-family-NPC memory PR. All changed source is in GitHub; no GitHub Actions workflows were dispatched.
