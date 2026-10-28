@@ -41,7 +41,9 @@ func _verify() -> void:
 			original_parts.append({"part":part,"scale":part.scale,
 				"rotation":part.rotation,"position":part.position})
 	if original_parts.size() != 5:
-		_fail("Adult head does not contain two true eyes, two brows, real mouth")
+		_fail("Adult face nodes missing expected distinct Eyes/Brows/Mouth; counted "+
+			str(original_parts.size())+" in "+str(model.head.get_children().map(
+			func(node: Node) -> String: return str(node.name))))
 		return
 	var lids := 0
 	var ears := 0
@@ -70,9 +72,9 @@ func _verify() -> void:
 	var brow: MeshInstance3D
 	var mouth: MeshInstance3D
 	for part in model.head.get_children():
-		if part.name == "Eye" and eye == null:
+		if str(part.name).begins_with("Eye") and eye == null:
 			eye = part
-		if part.name == "Brow" and brow == null:
+		if str(part.name).begins_with("Brow") and brow == null:
 			brow = part
 		if part.name == "Mouth":
 			mouth = part
