@@ -49,7 +49,7 @@ func _verify() -> void:
 	if scene == null:
 		_fail("No real playable 3D home scene.")
 		return
-	var world: Node3D = scene.instantiate()
+	var world: Variant = scene.instantiate()
 	root.add_child(world)
 	if not world.has_method("enter_room") or world.kit == null or \
 			not world.kit.has_room("household"):
