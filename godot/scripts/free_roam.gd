@@ -2665,14 +2665,20 @@ func _update_route_directory() -> void:
 		route_index += 1
 		lines.append("%02d   %s" % [
 			route_index,district_label(str(marker.get("destination","")))])
-	route_directory_label.text = "\n".join(lines)
+	route_directory_label.text = "\n".join(PackedStringArray(lines))
+
+
+func _stage41_transit_count() -> int:
+	var count := 0
+	for marker in hotspots:
+		if str(marker.get("kind","")) == "district_travel":
+			count += 1
+	return count
 
 
 func stage41_readability_diagnostics() -> Dictionary:
 	return {"district":hub_id,
-		"physical_routes":hotspots.filter(
-			func(marker: Dictionary) -> bool:
-				return str(marker.get("kind","")) == "district_travel").size(),
+		"physical_routes":_stage41_transit_count(),
 		"visible_transit_directory":route_directory_visible,
 		"route_directory_control":route_directory_panel != null,
 		"route_directory_text":route_directory_label.text if route_directory_label != null else "",
