@@ -28,7 +28,7 @@ func refresh(state: LifeState) -> void:
 		_add_actor({"id":"municipal_supervisor","name":"Municipal liaison supervisor",
 			"role":"Employment & civic office","kind":"civic_job",
 			"space":"assembly","place":Vector3(102.0,0.15,-0.85),"tint":"#807b71"})
-	else:
+	elif hub_id == "campus":
 		_add_actor({"id":"registrar","name":"Evening course registrar",
 			"role":"Education & training","kind":"education",
 			"space":"classroom","place":Vector3(74.0,0.15,-0.85),"tint":"#657b66"})
