@@ -15,6 +15,13 @@ Stage 42 fixes the **actual source** in `godot/scripts/free_roam.gd`:
 - Enables ScrollContainer focus-following for long keyboard/controller-accessible decision lists. Retains existing scrolled narrative content, decision preconditions and canonical economic actions.
 - Does not change fares, route affordances, clock, cash, inventory, relationships, NPC location/agency, save format or the camera modes.
 
+## Second increment: actual choice legibility
+
+- The same original real choices and risk forecasts remain intact, but both **character options** and **narrative/press/archive buttons** now use Godot 4.7's native smart word wrapping, horizontal clipping protection, a narrower-layout-friendly full-width button and 64px minimum touch/focus target. This prevents exceptionally long consequence/restriction captions from forcing a too-wide panel or silently cutting the text.
+- Source-native dark evergreen/ivory/gold button states distinguish ordinary, hovered, pressed, unavailable and keyboard/gamepad focus, with clear left-aligned text. This is an original small UI treatment, not a replacement for professional environmental/character artwork.
+- A modest "AVAILABLE CHOICES" divider separates a person's lived context from decisions without moving, charging for or rewriting any genuine actions.
+- **Important limitation:** native properties are documented by Godot; final screen width, actual wrap height, controller focus order and aesthetics must still be checked in a real Godot build, not assumed from a source inspection.
+
 ## Verification
 
 `tests/native_stage42_conversation_readability.gd` instantiates the actual live 3D Market scene, moves beside the real vendor and opens the existing authentic perspective conversation, deliberately simulates the stale transit overlay seen in photos, verifies **same-frame** overlay and unrelated chrome suppression, tests restoration when expanded settings were previously visible, checks a generic story modal near the actual shared ride stop, and asserts the saved finite life remains identical. It also checks original travel legend behavior returns when dialogue closes.
@@ -24,10 +31,13 @@ The *permanent* `.github/workflows/godot-smoke.yml` now includes this test, **bu
 ```bash
 godot --headless --path . --import
 godot --headless --path . --script res://tests/native_stage42_conversation_readability.gd
+godot --headless --path . --script res://tests/native_stage42_choice_legibility.gd
 godot --headless --path . --script res://tests/native_stage41_readable_transit.gd
 godot --headless --path . --script res://tests/native_stage41_spatial_conversations.gd
 godot --headless --path . --script res://tests/native_stage41_conversation_performance.gd
 ```
+
+\`tests/native_stage42_choice_legibility.gd\` checks the actual Market vendor choices and a longer disabled story decision for native text wrap, disabled treatment, focus style and read-only state. It is authored but also **not yet executed**.
 
 Use the **official exact 4.7.2 engine** rather than a system 4.3–4.5 binary. The native test is authored and registered, **not yet executed in this development session**. An official engine import + native PASS + real 1280×800 Market/Civic Mesa conversation screenshots (before/during/after, particularly when the Market contact is near transport) and an actual keyboard/controller accessibility check are still required before approving a merge. Do not mistake source review for a passing Godot run or claim final visual quality.
 
