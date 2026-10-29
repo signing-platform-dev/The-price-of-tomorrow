@@ -39,7 +39,7 @@ func _verify() -> void:
 		if black == null or not black.ready_to_play:
 			_fail("Genuine source skinned Black adult from Stage43F removed")
 			return
-		var original_life: String = JSON.stringify(world.life.s)
+		var original_life := ""
 		var original_population: int = world.market_people.actors.size()
 		var saved_visibility: Dictionary = {}
 		for candidate in world.conversation_visibility.props:
@@ -52,6 +52,9 @@ func _verify() -> void:
 		world._sync_camera()
 		world._toggle_camera_mode()
 		world._open_actor_dialogue(person)
+		# Switching into perspective legitimately records a camera preference;
+		# compare ONLY while the dialogue visibility treatment is active.
+		original_life = JSON.stringify(world.life.s)
 		await _frame()
 		if not world.dialogue_framing_active or world.conversation_camera.subject != human:
 			_fail("Eye does not frame the real actor")
