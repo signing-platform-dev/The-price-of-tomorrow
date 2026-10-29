@@ -22,25 +22,46 @@ Stage 42 fixes the **actual source** in `godot/scripts/free_roam.gd`:
 - A modest "AVAILABLE CHOICES" divider separates a person's lived context from decisions without moving, charging for or rewriting any genuine actions.
 - **Important limitation:** native properties are documented by Godot; final screen width, actual wrap height, controller focus order and aesthetics must still be checked in a real Godot build, not assumed from a source inspection.
 
+## Third increment: responsive NPC framing without fabricated close-ups
+
+The original real 3D conversation is now laid out by a single native `_layout_dialogue_for_viewport()` routine, called on opening and closing a genuine character conversation and on the Godot Viewport `size_changed` signal:
+
+- **Wide (≥1180 × 680):** retain the Stage 41 existing 52%–98% right-hand character conversation panel with the real actor clearly visible on the left. Normal non-actor story panel retains the older 22%–78% anchors; no visual regression is intentionally introduced at the original **1280 × 800** screen size.
+- **Medium (≥1000 × 650):** physical character conversation panel occupies 46%–98%, with a slightly taller scrollable area; non-actor archive/newsroom choices use a centered 16%–84% panel.
+- **Narrow or short:** prioritize reading the full actual risks over maintaining a paper-thin right panel; use 6%–94% horizontal anchors with top and bottom margins that preserve the money/time strip and a visible border. Existing scrollable choices remain real and no new actions or rewards appear.
+- Reset stale Control offsets when switching modes/resizing; remove the fixed 470-pixel minimum from narrower screens; preserve the exact full desktop Stage 41 layout on closing dialogue.
+- The world, the physical citizen, prior story and economic state remain intact. Narrow screens deliberately show less uncovered 3D actor area, a trade-off requiring actual screenshot review.
+
+`tests/native_stage42_responsive_dialogue.gd` constructs a real 3D Market vendor encounter, checks **1280×800**, **1060×760**, **940×630**, **800×520** and **820×600** layout branches, verifies the actual NPC identity remains present and the saved life remains byte-for-byte unchanged, and tests exiting back to the old wide layout plus generic story modals. This test is authored, not run in this session.
+
 ## Verification
 
 `tests/native_stage42_conversation_readability.gd` instantiates the actual live 3D Market scene, moves beside the real vendor and opens the existing authentic perspective conversation, deliberately simulates the stale transit overlay seen in photos, verifies **same-frame** overlay and unrelated chrome suppression, tests restoration when expanded settings were previously visible, checks a generic story modal near the actual shared ride stop, and asserts the saved finite life remains identical. It also checks original travel legend behavior returns when dialogue closes.
 
-The *permanent* `.github/workflows/godot-smoke.yml` now includes this test, **but remains manual-dispatch only**, with no automatic PR-triggered GitHub Actions minutes. To validate on a local machine with official Godot 4.7.2 installed, from repository root:
+The *permanent* `.github/workflows/godot-smoke.yml` now includes all three Stage 42 native tests, **but remains manual-dispatch only**, with no automatic PR-triggered GitHub Actions minutes. To validate on a local machine with official Godot 4.7.2 installed, from repository root:
 
 ```bash
 godot --headless --path . --import
 godot --headless --path . --script res://tests/native_stage42_conversation_readability.gd
 godot --headless --path . --script res://tests/native_stage42_choice_legibility.gd
+godot --headless --path . --script res://tests/native_stage42_responsive_dialogue.gd
 godot --headless --path . --script res://tests/native_stage41_readable_transit.gd
 godot --headless --path . --script res://tests/native_stage41_spatial_conversations.gd
 godot --headless --path . --script res://tests/native_stage41_conversation_performance.gd
 ```
 
-\`tests/native_stage42_choice_legibility.gd\` checks the actual Market vendor choices and a longer disabled story decision for native text wrap, disabled treatment, focus style and read-only state. It is authored but also **not yet executed**.
+`tests/native_stage42_choice_legibility.gd` checks the actual Market vendor choices and a longer disabled story decision for native text wrap, disabled treatment, focus style and read-only state. It is authored but also **not yet executed**.
+
+One-command local opt-in path on Linux x86_64 from the complete checked-out PR branch (downloads a pinned SHA-256-verified Godot only if not already cached; **no GitHub Actions credits**):
+
+```bash
+bash tools/bootstrap_godot_472_local.sh --stage42
+```
+
+Or with an existing Godot 4.7.2 binary on another desktop OS: `GODOT_BIN=/path/to/godot bash tools/validate_stage28_local.sh --stage42`. The local mode runs all three new Stage 42 tests **plus seven inherited Stage 41 native checks** after strict editor import.
 
 Use the **official exact 4.7.2 engine** rather than a system 4.3–4.5 binary. The native test is authored and registered, **not yet executed in this development session**. An official engine import + native PASS + real 1280×800 Market/Civic Mesa conversation screenshots (before/during/after, particularly when the Market contact is near transport) and an actual keyboard/controller accessibility check are still required before approving a merge. Do not mistake source review for a passing Godot run or claim final visual quality.
 
 ## Next visual and story priorities
 
-A separate Stage 42 follow-up should judge actual right-hand dialogue typography, word wrapping, choice spacing, controller focus, character/world contrast and small-screen safe areas using real screenshots. Professional art/acting and complete-life campaign balancing remain later production work. No hidden automatic CI or fake claims of passed hardware testing.
+The next QA step must judge actual right-hand dialogue typography, wrapped choice height, controller focus, character/world contrast and narrow-window safe areas using real screenshots and a human playtest. Professional art/acting and complete-life campaign balancing remain later production work. No hidden automatic CI or fake claims of passed hardware testing.
