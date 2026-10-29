@@ -2084,6 +2084,13 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 		return
 	if not conversation_camera.begin(actor,explorer,hub_id,current_space):
 		return
+	# The original NPC's walking scheduler pauses during dialogue; its
+	# imported skinned human also has to stop the WALK clip explicitly.
+	# Otherwise the real person moonwalks in place while speaking.
+	var source_actor: SourceBlackAdultRig = conversation_camera.subject.get_node_or_null(
+		"BlackAdultRig") as SourceBlackAdultRig
+	if source_actor != null and source_actor.ready_to_play:
+		source_actor.locomotion(false)
 	dialogue_framing_active = true
 	conversation_performance.begin(actor)
 	camera.fov = 57.0
