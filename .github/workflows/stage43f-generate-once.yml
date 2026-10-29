@@ -1,5 +1,5 @@
 name: TEMP Stage43F source-real Black adults (licensed MakeHuman)
-# One bounded opt-in draft-PR trial. Delete after acceptance/failure.
+# One bounded opt-in draft-PR trial. Exact two adult prototypes; delete trigger after completion.
 on:
   pull_request:
     types: [synchronize]
