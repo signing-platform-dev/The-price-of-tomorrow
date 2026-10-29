@@ -82,6 +82,9 @@ var conversation_camera := SpatialConversationCamera.new()
 var conversation_performance := ConversationPerformance.new()
 var dialogue_framing_active := false
 var conversation_frame_elapsed := 0.0
+# UI-only visibility snapshot. Closing any dialogue restores exactly the prior
+# visible controls, including an already-open settings stack.
+var conversation_ui_snapshot: Array[Dictionary] = []
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
 var archive_dialogue_open := false
@@ -845,6 +848,7 @@ func _create_hud() -> void:
 	canvas.add_child(title)
 	_refresh_space_title()
 	var detail := Label.new()
+	detail.name = "WorldMovementHint"
 	detail.position = Vector2(26, 43)
 	detail.add_theme_font_size_override("font_size", 14)
 	detail.add_theme_color_override("font_color", Color.WHITE)
@@ -886,6 +890,7 @@ func _create_hud() -> void:
 	canvas.add_child(city_echo_panel)
 	city_echo_panel.update_entries(social_aftermath)
 	var exit_button := Button.new()
+	exit_button.name = "WorldExitShortcut"
 	exit_button.text = "Back to life dashboard  [Esc / B]"
 	exit_button.anchor_left = 1.0
 	exit_button.anchor_right = 1.0
@@ -1023,6 +1028,7 @@ func _create_hud() -> void:
 	_update_options_visibility()
 	_create_route_directory(canvas)
 	var panel := PanelContainer.new()
+	panel.name = "WorldInteractionHint"
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
 	panel_style.border_color = Color("#d7bc83")
@@ -1535,14 +1541,65 @@ func _create_actor_dialogue(canvas: Control) -> void:
 	dialogue.offset_bottom = 0
 	dialogue.visible = false
 	canvas.add_child(dialogue)
+	# This fires synchronously for ALL actor, evidence and newsroom dialogues.
+	# Do not wait for an 85ms walking/proximity tick to conceal transport UI.
+	dialogue.visibility_changed.connect(_sync_conversation_ui)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dialogue.add_child(scroll)
 	dialogue_body = VBoxContainer.new()
 	dialogue_body.custom_minimum_size = Vector2(470,0)
 	dialogue_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dialogue_body.add_theme_constant_override("separation", 9)
 	scroll.add_child(dialogue_body)
+
+
+func _conversation_chrome_nodes() -> Array[Control]:
+	var nodes: Array[Control] = []
+	for ui in [thread_button,city_echo_button,week_button,shift_button,
+			settings_toggle,sound_button,graphics_button,metrics_button,
+			motion_button,wardrobe_button,playtest_button,camera_mode_button,
+			close_follow_button,metrics_line,outcome_line]:
+		if ui is Control and is_instance_valid(ui):
+			nodes.append(ui)
+	for name in ["WorldMovementHint","WorldExitShortcut","WorldInteractionHint"]:
+		var ui: Control = get_node_or_null("FreeRoamHUD/Interface/"+name) as Control
+		if ui != null:
+			nodes.append(ui)
+	return nodes
+
+
+func _sync_conversation_ui() -> void:
+	if dialogue == null:
+		return
+	if dialogue.visible:
+		if conversation_ui_snapshot.is_empty():
+			for ui in _conversation_chrome_nodes():
+				conversation_ui_snapshot.append({"node":ui,"was_visible":ui.visible})
+				ui.visible = false
+	else:
+		for entry in conversation_ui_snapshot:
+			var ui: Variant = entry.get("node")
+			if ui is Control and is_instance_valid(ui):
+				ui.visible = bool(entry.get("was_visible",false))
+		conversation_ui_snapshot.clear()
+	# A transit overlay is not part of a face-to-face conversation.
+	# Enforce suppression/restoration in the same frame, even if movement
+	# is paused by the modal. No routes or money/time state are changed.
+	_update_route_directory()
+
+
+func stage42_conversation_ui_diagnostics() -> Dictionary:
+	var panel: Control = get_node_or_null(
+		"FreeRoamHUD/Interface/WorldInteractionHint") as Control
+	return {"dialogue_open":dialogue != null and dialogue.visible,
+		"hidden_chrome":conversation_ui_snapshot.size(),
+		"transit_overlay_visible":route_directory_panel != null and route_directory_panel.visible,
+		"interaction_hint_visible":panel != null and panel.visible,
+		"real_hub":hub_id,"read_only":true}
+
 
 func _dialogue_label(body: String, heading: bool = false) -> void:
 	var label := Label.new()
