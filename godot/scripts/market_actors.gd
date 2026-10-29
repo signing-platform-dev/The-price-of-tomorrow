@@ -108,6 +108,19 @@ func _add_actor(info: Dictionary) -> void:
 		center.add_child(licensed)
 		if licensed.construct():
 			person_art.visible = false
+	# Stage43F: two ORIGINAL live staff now wear distinctive Black/African
+	# human geometry and photographic textures with true skinned motion.
+	# Never create extra people; keep original CharacterArt as fallback.
+	if ["supervisor","municipal_supervisor"].has(str(info["id"])):
+		var black := SourceBlackAdultRig.new()
+		black.name = "BlackAdultRig"
+		black.configure(str(info["id"]))
+		center.add_child(black)
+		if black.construct():
+			person_art.visible = false
+		else:
+			center.remove_child(black)
+			black.queue_free()
 	# Original primitive character proxy until a licensed animated model ships.
 	_part(center,"Body",_capsule(0.30, 0.92),Vector3(0,1.00,0),tint)
 	_part(center,"Head",_sphere(0.24),Vector3(0,1.74,0),Color("#795941"))
