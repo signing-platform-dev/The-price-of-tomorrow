@@ -79,6 +79,7 @@ var resource_line: Label
 var outcome_line: Label
 var selected_actor: Dictionary = {}
 var conversation_camera := SpatialConversationCamera.new()
+var conversation_visibility := ConversationHumanVisibility.new()
 var conversation_performance := ConversationPerformance.new()
 var dialogue_framing_active := false
 var conversation_frame_elapsed := 0.0
@@ -200,6 +201,8 @@ func _ready() -> void:
 		get_node("Sun") as DirectionalLight3D)
 	_create_explorer()
 	_create_camera()
+	# Stage43G only caches eligible NONCOLLIDING decorative street furniture.
+	conversation_visibility.bind(dressing,market_quality)
 	player_walk = PlayerWalkNavigator.new()
 	player_walk.name = "OutdoorPhysicalClickToWalk"
 	add_child(player_walk)
@@ -2070,6 +2073,8 @@ func _refresh_conversation_eye() -> void:
 		return
 	var target_eye := Vector3(0.54,2.45,4.70)
 	camera_clearance.update(camera_pivot,camera,explorer,target_eye)
+	# Stage43G: never obscure the real source human behind decorative posts.
+	conversation_visibility.update()
 
 
 func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
@@ -2079,11 +2084,19 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 		return
 	if not conversation_camera.begin(actor,explorer,hub_id,current_space):
 		return
+	# The original NPC's walking scheduler pauses during dialogue; its
+	# imported skinned human also has to stop the WALK clip explicitly.
+	# Otherwise the real person moonwalks in place while speaking.
+	var source_actor: SourceBlackAdultRig = conversation_camera.subject.get_node_or_null(
+		"BlackAdultRig") as SourceBlackAdultRig
+	if source_actor != null and source_actor.ready_to_play:
+		source_actor.locomotion(false)
 	dialogue_framing_active = true
 	conversation_performance.begin(actor)
 	camera.fov = 57.0
 	camera.rotation_degrees = Vector3(-19.0,-5.0,0)
 	_refresh_conversation_eye()
+	conversation_visibility.begin(conversation_camera.subject,camera)
 	# Adapt the source-backed choices to the live viewport while preserving
 	# the same real-world person and camera on wide screens.
 	_apply_dialogue_layout()
@@ -2091,6 +2104,7 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 
 func _end_spatial_dialogue_frame() -> void:
 	var had_frame: bool = dialogue_framing_active
+	conversation_visibility.clear()
 	conversation_performance.end()
 	conversation_camera.end()
 	dialogue_framing_active = false
