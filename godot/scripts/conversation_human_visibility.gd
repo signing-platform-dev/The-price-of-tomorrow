@@ -1,0 +1,111 @@
+extends RefCounted
+class_name ConversationHumanVisibility
+## Stage 43G: protect the ACTUAL photographed human in a conversation.
+## Only opt-in, nonblocking decorative marker meshes may fade between
+## the real Camera3D and the actual NPC's head/torso. No x-ray walls,
+## furniture, physics collision, NPC motion, player travel or life edits.
+
+const ALLOWED_DECOR := ["Street Marker Post","Street Marker Globe",
+	"Market signage pole"]
+const TRANSPARENCY := 0.88
+const EXTRA_RADIUS := 0.18
+
+var props: Array[MeshInstance3D] = []
+var changed: Dictionary = {}
+var active_subject: Node3D
+var active_camera: Camera3D
+var frame_checks := 0
+var transitions := 0
+var last_faded: Array[String] = []
+
+func bind(scene_dressing: Node3D, market_quality: Node3D = null) -> void:
+	clear()
+	props.clear()
+	for parent in [scene_dressing,market_quality]:
+		if not is_instance_valid(parent):
+			continue
+		for child in parent.get_children():
+			if child is MeshInstance3D and ALLOWED_DECOR.has(str(child.name)):
+				props.append(child as MeshInstance3D)
+
+func begin(person: Node3D, eye: Camera3D) -> void:
+	clear()
+	if not is_instance_valid(person) or not is_instance_valid(eye):
+		return
+	active_subject = person
+	active_camera = eye
+	update()
+
+func _between_person_and_eye(prop: MeshInstance3D) -> bool:
+	if not is_instance_valid(prop) or not prop.visible or \
+			not is_instance_valid(active_subject) or \
+			not is_instance_valid(active_camera):
+		return false
+	var start: Vector3 = active_camera.global_position
+	var target: Vector3 = active_subject.global_position
+	var horizontal: Vector2 = Vector2(target.x-start.x,target.z-start.z)
+	var length_squared: float = horizontal.length_squared()
+	if length_squared < 0.1:
+		return false
+	var lo: Vector3 = Vector3(INF,INF,INF)
+	var hi: Vector3 = Vector3(-INF,-INF,-INF)
+	for endpoint in range(8):
+		var corner: Vector3 = prop.to_global(prop.get_aabb().get_endpoint(endpoint))
+		lo = Vector3(minf(lo.x,corner.x),minf(lo.y,corner.y),minf(lo.z,corner.z))
+		hi = Vector3(maxf(hi.x,corner.x),maxf(hi.y,corner.y),maxf(hi.z,corner.z))
+	var center: Vector3 = (lo+hi)*0.5
+	var point: Vector2 = Vector2(center.x-start.x,center.z-start.z)
+	var along: float = point.dot(horizontal)/length_squared
+	if along <= 0.06 or along >= 0.98:
+		return false
+	var closest: Vector2 = Vector2(start.x,start.z)+horizontal*along
+	var lateral: float = closest.distance_to(Vector2(center.x,center.z))
+	var radius: float = maxf((hi.x-lo.x)*0.5,(hi.z-lo.z)*0.5)+EXTRA_RADIUS
+	if lateral > radius:
+		return false
+	# Look at the real person's body and head: geometry must overlap
+	# at least one of those rays. Avoid fade for roofs/props above face.
+	for height in [0.85,1.24,1.69]:
+		var ray_y: float = lerpf(start.y,target.y+height,along)
+		if ray_y >= lo.y-0.26 and ray_y <= hi.y+0.26:
+			return true
+	return false
+
+func update() -> void:
+	if not is_instance_valid(active_subject) or \
+			not is_instance_valid(active_camera):
+		clear()
+		return
+	frame_checks += 1
+	last_faded.clear()
+	for prop in props:
+		if not is_instance_valid(prop):
+			continue
+		var should_fade: bool = _between_person_and_eye(prop)
+		if should_fade:
+			last_faded.append(str(prop.name))
+			if not changed.has(prop):
+				changed[prop] = prop.transparency
+				prop.transparency = maxf(prop.transparency,TRANSPARENCY)
+				transitions += 1
+		elif changed.has(prop):
+			prop.transparency = float(changed[prop])
+			changed.erase(prop)
+
+func clear() -> void:
+	for item in changed:
+		if is_instance_valid(item):
+			(item as MeshInstance3D).transparency = float(changed[item])
+	changed.clear()
+	active_subject = null
+	active_camera = null
+	last_faded.clear()
+
+func diagnostics() -> Dictionary:
+	return {"active":is_instance_valid(active_subject) and
+		is_instance_valid(active_camera),
+		"tracked_decor":props.size(),"currently_faded":changed.size(),
+		"last_faded_names":last_faded.duplicate(),
+		"geometry_checks":frame_checks,"fade_transitions":transitions,
+		"changes_collision":false,"moves_actor":false,"edits_life":false,
+		"allowed_decor_only":true}
