@@ -121,14 +121,18 @@ func _add_actor(info: Dictionary) -> void:
 		if proxy is MeshInstance3D:
 			proxy.visible = false
 	var label := Label3D.new()
+	label.name = "CitizenNameplate"
 	label.text = str(info["name"]) + "\n" + str(info["role"])
-	label.position = Vector3(0,2.32,0)
-	label.font_size = 38
-	label.pixel_size = 0.006
-	label.outline_size = 7
-	label.modulate = Color("#fff1d8")
+	label.position = Vector3(0,2.20,0)
+	label.font_size = 32
+	label.pixel_size = 0.0048
+	label.outline_size = 9
+	label.modulate = Color("#f1e5c8")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
+	# Never paint floating civilian names THROUGH the actual buildings.
+	# A physically approached person remains discoverable using the HUD
+	# prompt and existing source-backed interaction, not a giant overlay.
+	label.no_depth_test = false
 	center.add_child(label)
 	var actor := info.duplicate()
 	actor["node"] = center
@@ -181,6 +185,50 @@ func advance(delta: float) -> void:
 		if displacement.length_squared() > 0.00005:
 			actor_node.rotation.y = atan2(-displacement.x,-displacement.z)
 		FigureMotion.animate(actor_node,t,true)
+
+func update_nameplates(observer: Vector3, occupied_space: String,
+		conversation_open: bool = false) -> void:
+	# Stage43B: real-person wayfinding, intentionally near-only and
+	# occluded by buildings. These are actual existing citizens, not
+	# invented ambient NPCs. The Stage41 conversation camera may also
+	# temporarily hide the SAME label, and must still restore it.
+	for entry in actors:
+		var person: Node3D = entry.get("node")
+		if not is_instance_valid(person):
+			continue
+		var nameplate: Label3D = person.get_node_or_null("CitizenNameplate") as Label3D
+		if nameplate == null:
+			continue
+		var distance: float = Vector2(observer.x,observer.z).distance_to(
+			Vector2(person.global_position.x,person.global_position.z))
+		var relevant: bool = str(entry.get("space","outdoor")) == occupied_space
+		nameplate.visible = relevant and distance <= 7.0 and not conversation_open
+		if nameplate.visible:
+			# Reduce tiny distant lettering; focus strongly on actual
+			# approach rather than billboard walls of floating words.
+			var fade: float = clampf((7.0-distance)/2.7,0.0,1.0)
+			nameplate.modulate = Color(0.945,0.895,0.784,fade)
+
+
+func stage43_nameplate_diagnostics(observer: Vector3, space: String) -> Dictionary:
+	var nearby := 0
+	var hidden := 0
+	for entry in actors:
+		var node: Node3D = entry.get("node")
+		if not is_instance_valid(node):
+			continue
+		var label: Label3D = node.get_node_or_null("CitizenNameplate") as Label3D
+		if label == null:
+			continue
+		if label.visible:
+			nearby += 1
+		else:
+			hidden += 1
+	return {"visible_nearby":nearby,"hidden_distant":hidden,
+		"person_count":nearby+hidden,"physical_space":space,
+		"reference":observer,"source_character_only":true,
+		"alters_game_state":false}
+
 
 func moving_count() -> int:
 	var tally := 0
