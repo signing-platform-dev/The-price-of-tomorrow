@@ -40,6 +40,19 @@ def face_material(material, image, opaque=True):
     node = nodes.new("ShaderNodeTexImage")
     node.image = image
     material.node_tree.links.new(node.outputs["Color"], color_socket)
+    if not opaque:
+        # Microsoft source opacity_color.tga is the actual creator-supplied
+        # hair/eyelash material. The imported FBX used a magenta placeholder.
+        # Use true source RGBA, not a synthetic dark patch or fixed tint.
+        alpha = bsdf.inputs.get("Alpha")
+        if alpha is not None:
+            for link in list(alpha.links):
+                material.node_tree.links.remove(link)
+            material.node_tree.links.new(node.outputs["Alpha"], alpha)
+        if hasattr(material,"blend_method"):
+            material.blend_method="CLIP"
+        if hasattr(material,"alpha_threshold"):
+            material.alpha_threshold=0.42
     if "Roughness" in bsdf.inputs:
         bsdf.inputs["Roughness"].default_value = 0.78
     if "Metallic" in bsdf.inputs:
@@ -119,10 +132,11 @@ for source in manifest["avatars"]:
     textures = sorted(path.glob("Textures/*.tga"))
     head = next((p for p in textures if "head_color" in p.name),None)
     body = next((p for p in textures if "body_color" in p.name),None)
-    if head is None or body is None:
-        raise RuntimeError("No pinned photographic face/body texture")
+    opacity = next((p for p in textures if "opacity_color" in p.name),None)
+    if head is None or body is None or opacity is None:
+        raise RuntimeError("No pinned photographic face/body/transparency texture")
     images = {}
-    for name,file in [("head",head),("body",body)]:
+    for name,file in [("head",head),("body",body),("opacity",opacity)]:
         image = bpy.data.images.load(str(file),check_existing=False)
         image.scale(1024,1024)
         image.filepath_raw=str(qa/(source["id"]+"_"+name+".png"))
@@ -136,7 +150,9 @@ for source in manifest["avatars"]:
     material_assignments = []
     for mat in bpy.data.materials:
         label = mat.name.lower()
-        if any(token in label for token in ["head","face","eyelid","ear","nose","lip"]):
+        if "opacity" in label or "hair" in label or "lash" in label:
+            key="opacity"
+        elif any(token in label for token in ["head","face","eyelid","ear","nose","lip"]):
             key="head"
         elif any(token in label for token in ["body","skin","hand","arm","leg","torso"]):
             key="body"
@@ -145,7 +161,7 @@ for source in manifest["avatars"]:
             # never dye clothing as skin or invent an image selection.
             key=None
         if key:
-            face_material(mat,images[key])
+            face_material(mat,images[key], opaque=(key!="opacity"))
         material_assignments.append({"material":mat.name,"image":key})
     bpy.context.view_layer.update()
     lower,upper=bounds_world(meshes)
