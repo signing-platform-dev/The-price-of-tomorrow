@@ -73,6 +73,10 @@ func _cube(title: String, pos: Vector3, dim: Vector3, col: Color, metallic: bool
 		box_cache[id] = cube
 	var mesh := MeshInstance3D.new()
 	mesh.name = title
+	if title == "Street Marker Post":
+		# Godot may auto-rename repeated mesh nodes. Use a precise semantic
+		# marker instead of an unreliable text-name match at camera time.
+		mesh.set_meta("safe_conversation_decor",true)
 	mesh.mesh = cube
 	mesh.position = pos
 	mesh.material_override = _mat(col, metallic)
@@ -82,6 +86,8 @@ func _cube(title: String, pos: Vector3, dim: Vector3, col: Color, metallic: bool
 func _rounded(title: String, pos: Vector3, radius: float, col: Color) -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.name = title
+	if title == "Street Marker Globe":
+		mesh.set_meta("safe_conversation_decor",true)
 	var ball := SphereMesh.new()
 	ball.radius = radius
 	ball.height = radius * 2.0
