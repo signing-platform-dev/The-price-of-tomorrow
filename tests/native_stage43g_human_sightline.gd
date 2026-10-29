@@ -44,7 +44,7 @@ func _verify() -> void:
 		var saved_visibility: Dictionary = {}
 		for candidate in world.conversation_visibility.props:
 			saved_visibility[candidate] = candidate.transparency
-			if not ConversationHumanVisibility.ALLOWED_DECOR.has(str(candidate.name)):
+			if not ConversationHumanVisibility.approved_decoration(str(candidate.name)):
 				_fail("Dangerous arbitrary geometry allowed to disappear")
 				return
 		world.explorer.position = human.position+Vector3(0.78,0,0.64)
