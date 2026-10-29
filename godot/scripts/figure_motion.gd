@@ -11,6 +11,11 @@ static func animate(figure: Node3D, elapsed: float, walking: bool, speed: float 
 	var licensed: RiggedCharacter = figure.get_node_or_null("RiggedHumanoid")
 	if licensed != null:
 		licensed.locomotion(walking,speed > 1.1)
+	# Keep the original real-source Black adult's imported bone animation
+	# synchronized with existing NPC route/walk scheduler. No copied NPC.
+	var black: SourceBlackAdultRig = figure.get_node_or_null("BlackAdultRig") as SourceBlackAdultRig
+	if black != null:
+		black.locomotion(walking,speed > 1.1)
 	var art_rig: Node = figure.get_node_or_null("ArtRig")
 	if art_rig != null and art_rig.has_method("pose"):
 		art_rig.call("pose",elapsed,walking,speed)
