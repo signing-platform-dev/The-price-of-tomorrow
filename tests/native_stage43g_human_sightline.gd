@@ -1,0 +1,91 @@
+extends SceneTree
+## Stage43G: dialogue-only sightline visibility on an actual Black adult
+## Market employee, not an invented studio person or a disabled collision.
+func _initialize() -> void:
+	call_deferred("_verify")
+
+func _fail(why: String) -> void:
+	push_error("STAGE43G REAL HUMAN SIGHTLINE FAIL: "+why)
+	quit(1)
+
+func _frame(n: int = 26) -> void:
+	for i in range(n):
+		await process_frame
+
+func _verify() -> void:
+	for hub in ["market","civic"]:
+		var state := LifeState.new()
+		state.new_game("Stage43G camera makes genuine people visible","working")
+		state.travel(hub)
+		var file: String = "free_roam" if hub == "market" else "civic_roam"
+		var scene: PackedScene = load("res://godot/scenes/"+file+".tscn")
+		var world: Variant = scene.instantiate()
+		root.add_child(world)
+		var space: String = "outdoor" if hub == "market" else "assembly"
+		if space != "outdoor" and not world.enter_room(space):
+			_fail("Could not enter actual Civic Assembly")
+			return
+		var person_id: String = "supervisor" if hub == "market" else "municipal_supervisor"
+		var person: Dictionary = {}
+		for actor in world.market_people.visible_contacts(space):
+			if str(actor.get("id","")) == person_id:
+				person = actor
+				break
+		if person.is_empty():
+			_fail("Canonical real Black worker missing "+hub)
+			return
+		var human: Node3D = person["node"]
+		var black: SourceBlackAdultRig = human.get_node_or_null("BlackAdultRig") as SourceBlackAdultRig
+		if black == null or not black.ready_to_play:
+			_fail("Genuine source skinned Black adult from Stage43F removed")
+			return
+		var original_life: String = JSON.stringify(world.life.s)
+		var original_population: int = world.market_people.actors.size()
+		var saved_visibility: Dictionary = {}
+		for candidate in world.conversation_visibility.props:
+			saved_visibility[candidate] = candidate.transparency
+			if not ConversationHumanVisibility.ALLOWED_DECOR.has(str(candidate.name)):
+				_fail("Dangerous arbitrary geometry allowed to disappear")
+				return
+		world.explorer.position = human.position+Vector3(0.78,0,0.64)
+		world._sync_camera()
+		world._toggle_camera_mode()
+		world._open_actor_dialogue(person)
+		await _frame()
+		if not world.dialogue_framing_active or world.conversation_camera.subject != human:
+			_fail("Eye does not frame the real actor")
+			return
+		var diag: Dictionary = world.conversation_visibility.diagnostics()
+		if not bool(diag["active"]) or bool(diag["moves_actor"]) or \
+				bool(diag["changes_collision"]) or bool(diag["edits_life"]):
+			_fail("Visual-only clearance violated source constraints "+str(diag))
+			return
+		if hub == "market" and int(diag["currently_faded"]) < 1:
+			_fail("Actual Market human still obscured by unfaded street post: "+str(diag))
+			return
+		for prop in world.conversation_visibility.changed:
+			if not saved_visibility.has(prop):
+				_fail("Changed a mesh not among cached decorative architecture")
+				return
+			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY:
+				_fail("Foreground marker was not actually faded")
+				return
+		if JSON.stringify(world.life.s) != original_life or \
+				world.market_people.actors.size() != original_population or \
+				black.active_clip != black.idle_clip:
+			_fail("Camera changed economy, autonomous people or source motion")
+			return
+		world._close_actor_dialogue()
+		for item in saved_visibility:
+			if absf(float(item.transparency)-float(saved_visibility[item])) > 0.0001:
+				_fail("Street furniture NOT exactly restored after closing "+hub)
+				return
+		if bool(world.conversation_visibility.diagnostics()["active"]):
+			_fail("Visibility treatment leaked after source human dialog")
+			return
+		print("STAGE43G REAL SIGHTLINE "+hub+" "+str(diag))
+		world.free()
+	print("STAGE43G NATIVE PASS: only real decorative Market foreground")
+	print("faded while actual Black adult speaks; exact pixel object restore")
+	print("and no life/NPC/collision/camera-mode or actor position changed.")
+	quit(0)
