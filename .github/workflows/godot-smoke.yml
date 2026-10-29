@@ -225,3 +225,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage42_choice_legibility.gd
       - name: Stage 42 responsive NPC/story dialogue across physical viewport sizes
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage42_responsive_dialogue.gd
+      - name: Stage 43 human-scale six-district facades with no new physical or economic state
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43_facade_realism.gd
