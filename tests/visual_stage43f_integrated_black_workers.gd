@@ -104,15 +104,14 @@ func _verify() -> void:
 		if JSON.stringify(world.life.s) != original_state:
 			_fail("Original Black person's art changed economy/focus/calendar/NPCs")
 			return
+		print("STAGE43F REAL SOURCE BLACK "+hub+": visible-vs-empty "+str(proof)+
+			" changed-vs-original "+str(change)+
+			" real source animation "+black.active_clip)
 		black.visible = true
 		fallback.visible = false
 		world._close_actor_dialogue()
 		world.free()
 		await _settle(4)
-		print("STAGE43F REAL SOURCE BLACK "+hub+": visible-vs-empty "+str(proof)+
-			" changed-vs-original "+str(change)+
-			" source animated "+str(black.active_clip) if is_instance_valid(black) else
-			"STAGE43F after source cleaned")
 	print("STAGE43F INTEGRATION PIXEL PASS: authentic BLACK Market and Civic")
 	print("worker in real game, original people and original life unchanged,")
 	print("4 source screenshots, explicit no-human negative controls.")
