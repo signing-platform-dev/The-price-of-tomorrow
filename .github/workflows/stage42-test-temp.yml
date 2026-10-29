@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/stage42-test-temp.yml'
       - 'docs/STAGE_42_CONVERSATION_CLARITY.md'
+      - 'tests/visual_stage42_dialogue_qa.gd'
 permissions:
   contents: read
 concurrency:
