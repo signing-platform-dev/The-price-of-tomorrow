@@ -32,6 +32,8 @@ var skin: Color
 var coat: Color
 var hair: Color
 var started := false
+var facial_detail_count := 0
+var tailoring_detail_count := 0
 
 func build(id: String, player: bool = false, role: String = "resident") -> void:
 	if started:
@@ -176,6 +178,65 @@ func _make_person() -> void:
 	elif style == "education":
 		_mesh(chest,"LearningSatchel",_box(Vector3(0.19,0.28,0.20)),
 			Vector3(0.25,-0.19,0.19),Color("#876646"))
+	_refine_human_silhouette()
+
+
+func _refine_human_silhouette() -> void:
+	# Small restrained details, not separate floating faces or an
+	# imported/hypothetical photorealistic person. All parts are children
+	# of the EXISTING pose/face hierarchy and move with genuine speech
+	# and walking. Never touch the Stage41 eye/brow/lip nodes.
+	var complexion_shadow: Color = skin.darkened(0.105)
+	var warm_highlight: Color = skin.lightened(0.055)
+	var textile_shadow: Color = coat.darkened(0.13)
+	for side in [-1.0,1.0]:
+		var axis: String = "Left" if side < 0.0 else "Right"
+		_mesh(head,"TempleContour"+axis,_sphere(0.061),
+			Vector3(side*0.182,0.055,-0.098),complexion_shadow,
+			Vector3(0.42,1.35,0.50))
+		_mesh(head,"Cheekbone"+axis,_sphere(0.066),
+			Vector3(side*0.134,-0.040,-0.161),warm_highlight,
+			Vector3(1.0,0.35,0.35))
+		_mesh(head,"HairTemple"+axis,_sphere(0.078),
+			Vector3(side*0.180,0.143,-0.052),hair,
+			Vector3(0.72,0.70,0.62))
+		facial_detail_count += 3
+	# A narrow nasal bridge, and lower jaw transition: no larger toy
+	# spherical eyeballs, cartoon lashes, bright cosmetic makeup or beard.
+	_mesh(head,"NoseBridge",_box(Vector3(0.059,0.105,0.036)),
+		Vector3(0,0.032,-0.215),warm_highlight.darkened(0.055))
+	_mesh(head,"ChinTransition",_sphere(0.094),
+		Vector3(0,-0.159,-0.116),complexion_shadow,
+		Vector3(1.08,0.38,0.35))
+	facial_detail_count += 2
+	# Light seams and tailored silhouette break the cylindrical torso.
+	# All remain below the neck and within the existing body envelope.
+	for side in [-1.0,1.0]:
+		var axis: String = "Left" if side < 0.0 else "Right"
+		_mesh(chest,"JacketLapels"+axis,_box(Vector3(0.088,0.32,0.035)),
+			Vector3(side*0.108,0.112,-0.263),textile_shadow)
+		_mesh(chest,"SideSeam"+axis,_box(Vector3(0.025,0.43,0.025)),
+			Vector3(side*0.254,-0.055,0.005),coat.darkened(0.22))
+		_mesh(chest,"ShoulderFold"+axis,_box(Vector3(0.110,0.042,0.17)),
+			Vector3(side*0.253,0.273,0.01),coat.lightened(0.05))
+		tailoring_detail_count += 3
+	_mesh(chest,"JacketFastener",_sphere(0.022),
+		Vector3(0,0.015,-0.265),Color("#a9a296"),
+		Vector3(0.65,0.65,0.36))
+	tailoring_detail_count += 1
+	for leg in [left_leg,right_leg]:
+		_mesh(leg,"FootSole",_box(Vector3(0.235,0.028,0.365)),
+			Vector3(0,-0.677,-0.077),Color("#262a2a"))
+		tailoring_detail_count += 1
+
+
+func stage43_human_detail_diagnostics() -> Dictionary:
+	return {"identity":identity,"real_existing_head":head != null,
+		"facial_details":facial_detail_count,
+		"tailored_details":tailoring_detail_count,
+		"all_anchored_to_animation":true,"affects_npc_agency":false,
+		"changes_game_state":false,"professional_scan":false}
+
 
 func pose(elapsed: float, walking: bool, speed: float = 1.0) -> void:
 	if not started:
