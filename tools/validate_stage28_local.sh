@@ -7,7 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 mode="${1:---stage28}"
 case "$mode" in
-  --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--stage42|--stage43|--stage43c|--both|--through31|--pair32-33|--pair34-35|--through33|--through34|--through35|--through37|--through38|--through39|--through40|--through41|--full|--list) ;;
+  --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--stage42|--stage43|--stage43c|--stage43d|--both|--through31|--pair32-33|--pair34-35|--through33|--through34|--through35|--through37|--through38|--through39|--through40|--through41|--full|--list) ;;
   *) printf 'Usage: %s [--pair34-35|--through37|--through35|--stage34|--stage35|--pair32-33|--through33|--full|--list]\n' "$0" >&2; exit 2 ;;
 esac
 
@@ -43,13 +43,14 @@ stage42_responsive_test=res://tests/native_stage42_responsive_dialogue.gd
 stage43_facade_test=res://tests/native_stage43_facade_realism.gd
 stage43b_human_test=res://tests/native_stage43b_human_presence.gd
 stage43c_anatomy_test=res://tests/native_stage43c_anatomical_character.gd
-if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" || ! -f "${stage41_follow_test#res://}" || ! -f "${stage41_conversation_test#res://}" || ! -f "${stage41_performance_test#res://}" || ! -f "${stage41_face_test#res://}" || ! -f "${stage42_screen_test#res://}" || ! -f "${stage42_choices_test#res://}" || ! -f "${stage42_responsive_test#res://}" || ! -f "${stage43_facade_test#res://}" || ! -f "${stage43b_human_test#res://}" || ! -f "${stage43c_anatomy_test#res://}" ]]; then
-  printf 'Missing one or more Stage 28–43C native acceptance sources.\n' >&2
+stage43d_realstaff_test=res://tests/native_stage43d_real_skinned_staff.gd
+if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" || ! -f "${stage41_follow_test#res://}" || ! -f "${stage41_conversation_test#res://}" || ! -f "${stage41_performance_test#res://}" || ! -f "${stage41_face_test#res://}" || ! -f "${stage42_screen_test#res://}" || ! -f "${stage42_choices_test#res://}" || ! -f "${stage42_responsive_test#res://}" || ! -f "${stage43_facade_test#res://}" || ! -f "${stage43b_human_test#res://}" || ! -f "${stage43c_anatomy_test#res://}" || ! -f "${stage43d_realstaff_test#res://}" ]]; then
+  printf 'Missing one or more Stage 28–43D native acceptance sources.\n' >&2
   exit 2
 fi
 
 if [[ "$mode" == --list ]]; then
-  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test" "$stage41_follow_test" "$stage41_conversation_test" "$stage41_performance_test" "$stage41_face_test" "$stage42_screen_test" "$stage42_choices_test" "$stage42_responsive_test" "$stage43_facade_test" "$stage43b_human_test" "$stage43c_anatomy_test"
+  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test" "$stage41_follow_test" "$stage41_conversation_test" "$stage41_performance_test" "$stage41_face_test" "$stage42_screen_test" "$stage42_choices_test" "$stage42_responsive_test" "$stage43_facade_test" "$stage43b_human_test" "$stage43c_anatomy_test" "$stage43d_realstaff_test"
   printf 'FULL native smoke test list from the repository workflow:\n'
   grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
   exit 0
@@ -174,6 +175,13 @@ else
     run native-stage41-performance "$engine" --headless --path . --script "$stage41_performance_test"
     run native-stage43b-human "$engine" --headless --path . --script "$stage43b_human_test"
     run native-stage43c-anatomy "$engine" --headless --path . --script "$stage43c_anatomy_test"
+  fi
+  if [[ "$mode" == --stage43d ]]; then
+    run native-stage11-real-glb "$engine" --headless --path . --script res://tests/native_stage11_skinned_humanoid.gd
+    run native-stage13-skinned-clothes "$engine" --headless --path . --script res://tests/native_stage13_skinned_clothes.gd
+    run native-stage41-faces "$engine" --headless --path . --script "$stage41_face_test"
+    run native-stage43b-street "$engine" --headless --path . --script "$stage43b_human_test"
+    run native-stage43d-workers "$engine" --headless --path . --script "$stage43d_realstaff_test"
   fi
 fi
 

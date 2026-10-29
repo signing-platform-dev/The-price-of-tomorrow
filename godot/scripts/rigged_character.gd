@@ -19,6 +19,9 @@ var mesh_count := 0
 var anim_names: Dictionary = {}
 var ready_to_play := false
 var model_scale := 1.0
+# Optional new existing-citizen variance, independent of job/sex/ethnicity.
+var individual_stature := false
+var visual_height := HEIGHT
 var axis_correction := 0.0
 var costume: CharacterWardrobe
 var character_id := "resident"
@@ -59,7 +62,12 @@ func construct() -> bool:
 		original_scene.queue_free()
 		original_scene = null
 		return false
-	model_scale = clampf(HEIGHT/stature,0.00001,20.0)
+	visual_height = HEIGHT
+	if individual_stature:
+		# ±5.6 cm across five stable identities, without changing the
+		# actual collision/approach/navigation of an existing citizen.
+		visual_height += float(posmod(character_id.hash(),5)-2)*0.028
+	model_scale = clampf(visual_height/stature,0.00001,20.0)
 	original_scene.scale = Vector3.ONE * model_scale
 	original_scene.position.y = -float(inspector["height_min"])*model_scale
 	# The CC0 mesh glTF faces +Z. Our original play scene faces -Z.
@@ -163,5 +171,6 @@ func animation_info() -> Dictionary:
 		"mesh_nodes":mesh_count,"clips":anim_names.duplicate(),
 		"current":current_state,"active_clip":current_clip,
 		"switches":switches,"model_scale":model_scale,
+		"visual_height":visual_height,"identity_only_stature":individual_stature,
 		"activity":activity_name,"activity_count":activity_count,
 		"outfit":costume.info() if costume != null else {}}
