@@ -24,8 +24,9 @@ jobs:
       - name: Install official Ubuntu Blender and software rendering
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq blender xvfb libgl1-mesa-dri
+          sudo apt-get install -y -qq blender python3-numpy xvfb libgl1-mesa-dri
           blender --version | head -3
+          /usr/bin/python3 -c 'import numpy; print("Verified system NumPy for Blender FBX", numpy.__version__)'
       - name: Fetch and verify pinned upstream Microsoft MIT avatars
         run: python3 tools/stage43e_fetch_sources.py
       - name: Build real skinned FBX into glTF and render two studio previews
