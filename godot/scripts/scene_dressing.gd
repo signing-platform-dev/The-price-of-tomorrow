@@ -20,6 +20,7 @@ var hub := "market"
 var material_cache: Dictionary = {}
 var box_cache: Dictionary = {}
 var roofline: DistrictRoofline
+var facade_detail: DistrictFacadeDetail
 
 func dress(district: String) -> void:
 	hub = district
@@ -31,6 +32,12 @@ func dress(district: String) -> void:
 	roofline.name = "DistrictSpecificRoofSilhouettes"
 	add_child(roofline)
 	roofline.build(district)
+	# Stage43's optional facade layer is parented to the existing quality-
+	# controlled SceneDressing: Low profile hides all its nonblocking art.
+	facade_detail = DistrictFacadeDetail.new()
+	facade_detail.name = "HumanScaleFacadeWeathering"
+	add_child(facade_detail)
+	facade_detail.build(district)
 	if district == "market":
 		_market_character()
 	elif district == "civic":
