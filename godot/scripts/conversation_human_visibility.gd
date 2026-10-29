@@ -14,6 +14,7 @@ var props: Array[MeshInstance3D] = []
 var changed: Dictionary = {}
 var active_subject: Node3D
 var active_camera: Camera3D
+var aid_enabled := true
 var frame_checks := 0
 var transitions := 0
 var last_faded: Array[String] = []
@@ -34,6 +35,7 @@ func begin(person: Node3D, eye: Camera3D) -> void:
 		return
 	active_subject = person
 	active_camera = eye
+	aid_enabled = true
 	update()
 
 func _between_person_and_eye(prop: MeshInstance3D) -> bool:
@@ -71,7 +73,21 @@ func _between_person_and_eye(prop: MeshInstance3D) -> bool:
 			return true
 	return false
 
+func set_visual_aid_enabled(enabled: bool) -> void:
+	# Narrow deterministic A/B validation; not an economic or NPC setting.
+	aid_enabled = enabled
+	if not aid_enabled:
+		for item in changed:
+			if is_instance_valid(item):
+				(item as MeshInstance3D).transparency = float(changed[item])
+		changed.clear()
+		last_faded.clear()
+	else:
+		update()
+
 func update() -> void:
+	if not aid_enabled:
+		return
 	if not is_instance_valid(active_subject) or \
 			not is_instance_valid(active_camera):
 		clear()
@@ -99,6 +115,7 @@ func clear() -> void:
 	changed.clear()
 	active_subject = null
 	active_camera = null
+	aid_enabled = true
 	last_faded.clear()
 
 func diagnostics() -> Dictionary:
@@ -107,5 +124,6 @@ func diagnostics() -> Dictionary:
 		"tracked_decor":props.size(),"currently_faded":changed.size(),
 		"last_faded_names":last_faded.duplicate(),
 		"geometry_checks":frame_checks,"fade_transitions":transitions,
+		"aid_enabled":aid_enabled,
 		"changes_collision":false,"moves_actor":false,"edits_life":false,
 		"allowed_decor_only":true}
