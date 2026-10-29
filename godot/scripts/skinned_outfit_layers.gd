@@ -20,8 +20,12 @@ uniform float upper_band = 1.0;
 uniform float rest_min = 0.0;
 uniform float rest_height = 1.0;
 uniform float shell_offset = 0.006;
+uniform float fabric_grain = 0.035;
 varying float band_y;
+varying vec3 undistorted_garment_pos;
 void vertex() {
+	// Material pattern follows the original SKINNED mesh, not the street.
+	undistorted_garment_pos = VERTEX;
 	band_y = (VERTEX.y-rest_min)/max(rest_height,0.00001);
 	VERTEX += NORMAL * shell_offset;
 }
@@ -29,8 +33,13 @@ void fragment() {
 	if (band_y < lower_band || band_y > upper_band) {
 		discard;
 	}
-	ALBEDO = outfit_color.rgb;
-	ROUGHNESS = 0.92;
+	// Subtle matte woven-fabric response; no downloaded textures, noise
+	// dependency or false claim of tailored garment topology.
+	float fiber = sin(undistorted_garment_pos.x*175.0) *
+		sin(undistorted_garment_pos.y*190.0);
+	float weave = 1.0 - fabric_grain*0.6 + fabric_grain*fiber*0.4;
+	ALBEDO = outfit_color.rgb * weave;
+	ROUGHNESS = clamp(0.88 + 0.03*abs(fiber),0.0,1.0);
 	METALLIC = 0.0;
 }
 """
@@ -97,6 +106,8 @@ func build(source_parts: Array[MeshInstance3D]) -> bool:
 		material.set_shader_parameter("rest_height",source_height)
 		material.set_shader_parameter("shell_offset",source_height*(
 			0.013 if region == "UpperGarment" else 0.018))
+		material.set_shader_parameter("fabric_grain",
+			0.035 if region == "UpperGarment" else 0.024)
 		layer.material_override = material
 		garments[region] = layer
 		# Source topology is reused as skin-weighted material layers,
@@ -143,4 +154,5 @@ func diagnostics() -> Dictionary:
 		"source_height":source_height,
 		"modeling_method":"CC0 original skinned mesh reused with shader anatomical bands, NOT professional garment topology",
 		"extra_source_mesh_copies":0,
+		"stage43d_matte_fabric_weave":true,
 		"warnings":warnings.duplicate()}
