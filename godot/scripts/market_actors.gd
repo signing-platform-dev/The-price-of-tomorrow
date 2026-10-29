@@ -9,6 +9,15 @@ var nav: MarketNavigation
 var shift_index := 0
 const SHIFTS := ["Opening", "Midday", "Dusk"]
 const WALK_SPEED := 1.18
+# Stage43D: conservative, named source-character pilot. Actual already
+# installed CC0 human.glb with a genuine skin and imported animation clips.
+# A single repeated GLB is NOT presented as a finished, diverse NPC cast.
+# All named staff are existing autonomous/institutional characters.
+const RIGGED_SOURCE_PILOT := [
+	"nia","tarek", # The original licensed two-citizen pilot.
+	"supervisor","cooperative_clerk", # Actual Market employees.
+	"municipal_supervisor","registrar","accounts_supervisor" # Civic/Campus.
+]
 const GOAL_BY_ID := {
 	"nia":Vector3(-5.15,0.15,-5.0), "tarek":Vector3(5.50,0.15,-4.2),
 	"mira":Vector3(5.2,0.15,15.5), "bako":Vector3(-5.0,0.15,15.4),
@@ -98,16 +107,25 @@ func _add_actor(info: Dictionary) -> void:
 	var person_art := CharacterArt.new()
 	person_art.build(str(info["id"]),false,str(info["kind"]))
 	center.add_child(person_art)
-	# A small pilot subset deliberately reuses the authentic imported
-	# skin/animation rig; the wider cast keeps varied original clothing.
-	# This avoids pretending one generic imported mesh depicts all citizens.
-	if ["nia","tarek"].has(str(info["id"])):
+	# Stage43D upgrades a bounded set of EXISTING citizens to the actual
+	# Quaternius CC0 glTF animated humanoid, preserving the original custom
+	# adult as fallback (source import or licence asset missing).
+	var citizen_id: String = str(info["id"])
+	if RIGGED_SOURCE_PILOT.has(citizen_id):
 		var licensed := RiggedCharacter.new()
 		licensed.name = "RiggedHumanoid"
-		licensed.configure(str(info["id"]),str(info.get("kind","resident")))
+		licensed.configure(citizen_id,str(info.get("kind","resident")))
+		# The old pair keeps its original model height for save/test stability.
+		# New licensed staff receive very small, deterministic stature changes
+		# based ONLY on fictional source id, never class, job, race or sex.
+		licensed.individual_stature = not ["nia","tarek"].has(citizen_id)
 		center.add_child(licensed)
 		if licensed.construct():
 			person_art.visible = false
+		else:
+			# Failed asset import must not create an invisible or headless human.
+			center.remove_child(licensed)
+			licensed.queue_free()
 	# Original primitive character proxy until a licensed animated model ships.
 	_part(center,"Body",_capsule(0.30, 0.92),Vector3(0,1.00,0),tint)
 	_part(center,"Head",_sphere(0.24),Vector3(0,1.74,0),Color("#795941"))
@@ -228,6 +246,26 @@ func stage43_nameplate_diagnostics(observer: Vector3, space: String) -> Dictiona
 		"person_count":nearby+hidden,"physical_space":space,
 		"reference":observer,"source_character_only":true,
 		"alters_game_state":false}
+
+
+func stage43d_rigged_people() -> Dictionary:
+	var imported := 0
+	var original := 0
+	var ids: Array[String] = []
+	for actor in actors:
+		var center: Node3D = actor.get("node")
+		if not is_instance_valid(center):
+			continue
+		var real: RiggedCharacter = center.get_node_or_null("RiggedHumanoid") as RiggedCharacter
+		var fallback: CharacterArt = center.get_node_or_null("ArtRig") as CharacterArt
+		if real != null and real.ready_to_play and real.visible:
+			imported += 1
+			ids.append(str(actor.get("id","")))
+		elif fallback != null and fallback.visible:
+			original += 1
+	return {"loaded_source_rigged":imported,"original_stylized":original,
+		"authentic_source_ids":ids,"total_actors":actors.size(),
+		"license":"CC0-1.0","unchanged_npc_population":true}
 
 
 func moving_count() -> int:
