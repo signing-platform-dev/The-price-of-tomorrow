@@ -8,6 +8,7 @@ on:
       - '.github/workflows/stage43b-test-once.yml'
       - 'godot/scripts/character_art.gd'
       - 'godot/scripts/market_actors.gd'
+      - 'godot/scripts/free_roam.gd'
       - 'tests/native_stage43b_human_presence.gd'
       - 'tests/visual_stage43b_human_presence.gd'
 permissions:
