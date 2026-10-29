@@ -72,9 +72,22 @@ func _scan(node: Node,stats: Dictionary) -> void:
 func _play_source_idle(node: Node) -> bool:
 	if node is AnimationPlayer:
 		var player: AnimationPlayer = node
+		# Real generator exports a STANDING "Idle" plus "Crouch idle" and
+		# "Sit idle (chair)". Substring-matching used to pick Crouch first,
+		# causing crouched adults in the original real Godot QA screenshots.
+		# An exact clip name (including Godot's optional -loop suffix) is
+		# essential before judging adult stature/pose quality.
 		for clip in player.get_animation_list():
-			if str(clip).to_lower().contains("idle"):
+			var label: String = str(clip).to_lower()
+			if ["idle","idle-loop"].has(label):
 				player.play(clip)
+				print("STAGE43F confirmed STANDING original clip: "+str(clip))
+				return true
+	for clip in player.get_animation_list():
+			var label: String = str(clip).to_lower()
+			if label.ends_with("/idle") or label.ends_with("|idle"):
+				player.play(clip)
+				print("STAGE43F confirmed STANDING imported clip: "+str(clip))
 				return true
 	for child in node.get_children():
 		if _play_source_idle(child):
