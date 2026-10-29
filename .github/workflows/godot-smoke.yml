@@ -233,3 +233,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43c_anatomical_character.gd
       - name: Stage 43F actual Black adult original NPCs, 69-bone CC0 animation and immutable life
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43f_black_adult_staff.gd
+      - name: Stage 43G real 3D subject sightline and decorative foreground exact restore
+        run: timeout --signal=TERM 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43g_human_sightline.gd
