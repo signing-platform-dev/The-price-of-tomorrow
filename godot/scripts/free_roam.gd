@@ -1554,6 +1554,78 @@ func _create_actor_dialogue(canvas: Control) -> void:
 	dialogue_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dialogue_body.add_theme_constant_override("separation", 9)
 	scroll.add_child(dialogue_body)
+	# Real viewport resize updates both the regular story layout and the
+	# actual nearby-citizen camera panel, without changing a saved life.
+	get_viewport().size_changed.connect(_apply_dialogue_layout)
+	_apply_dialogue_layout()
+
+
+func _apply_dialogue_layout() -> void:
+	_layout_dialogue_for_viewport(get_viewport().get_visible_rect().size)
+
+
+func _layout_dialogue_for_viewport(screen: Vector2) -> void:
+	if dialogue == null or dialogue_body == null:
+		return
+	# On wide desktop displays retain the Stage41 verified real-actor/
+	# right-side choice composition exactly. As space contracts, favour
+	# complete readable decisions over a tiny panel or missing consequences.
+	# These branches change presentation ONLY; the 3D citizen, camera,
+	# actual actor/choice and canonical life continue to exist.
+	var wide: bool = screen.x >= 1180.0 and screen.y >= 680.0
+	var medium: bool = screen.x >= 1000.0 and screen.y >= 650.0
+	if dialogue_framing_active and wide:
+		dialogue.anchor_left = 0.52
+		dialogue.anchor_right = 0.98
+		dialogue.anchor_top = 0.15
+		dialogue.anchor_bottom = 0.85
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	elif dialogue_framing_active and medium:
+		dialogue.anchor_left = 0.46
+		dialogue.anchor_right = 0.98
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.91
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	elif wide:
+		dialogue.anchor_left = 0.22
+		dialogue.anchor_right = 0.78
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.78
+		dialogue_body.custom_minimum_size = Vector2(470,0)
+	elif medium:
+		dialogue.anchor_left = 0.16
+		dialogue.anchor_right = 0.84
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.90
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	else:
+		# Narrow viewports still display the actual world behind the dialog;
+		# reserve the top cash/time strip and a visible outer screen margin.
+		dialogue.anchor_left = 0.06
+		dialogue.anchor_right = 0.94
+		dialogue.anchor_top = 0.0
+		dialogue.anchor_bottom = 1.0
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	# Reset stale offsets after a mode/viewport change before applying
+	# narrow-screen safe areas. The ScrollContainer remains vertical.
+	dialogue.offset_left = 0.0
+	dialogue.offset_right = 0.0
+	dialogue.offset_top = 0.0
+	dialogue.offset_bottom = 0.0
+	if not wide and not medium:
+		dialogue.offset_top = maxf(104.0,minf(132.0,screen.y*0.19))
+		dialogue.offset_bottom = -20.0
+
+
+func stage42_responsive_dialogue_diagnostics() -> Dictionary:
+	return {"focused":dialogue_framing_active,
+		"anchors":Vector4(dialogue.anchor_left,dialogue.anchor_top,
+			dialogue.anchor_right,dialogue.anchor_bottom),
+		"top_margin":dialogue.offset_top,
+		"bottom_margin":dialogue.offset_bottom,
+		"body_min_width":dialogue_body.custom_minimum_size.x,
+		"viewport":get_viewport().get_visible_rect().size,
+		"read_only":true}
 
 
 func _conversation_chrome_nodes() -> Array[Control]:
@@ -2000,13 +2072,9 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 	camera.fov = 57.0
 	camera.rotation_degrees = Vector3(-19.0,-5.0,0)
 	_refresh_conversation_eye()
-	# Preserve the real conversation choices while moving the panel to
-	# one side so the physically present people remain visible.
-	dialogue.anchor_left = 0.52
-	dialogue.anchor_right = 0.98
-	dialogue.anchor_top = 0.15
-	dialogue.anchor_bottom = 0.85
-	dialogue_body.custom_minimum_size = Vector2.ZERO
+	# Adapt the source-backed choices to the live viewport while preserving
+	# the same real-world person and camera on wide screens.
+	_apply_dialogue_layout()
 
 
 func _end_spatial_dialogue_frame() -> void:
@@ -2016,13 +2084,8 @@ func _end_spatial_dialogue_frame() -> void:
 	dialogue_framing_active = false
 	if had_frame and camera != null:
 		_apply_camera_mode()
-	if dialogue != null:
-		dialogue.anchor_left = 0.22
-		dialogue.anchor_right = 0.78
-		dialogue.anchor_top = 0.17
-		dialogue.anchor_bottom = 0.78
-	if dialogue_body != null:
-		dialogue_body.custom_minimum_size = Vector2(470,0)
+	if dialogue != null and dialogue_body != null:
+		_apply_dialogue_layout()
 
 
 func stage41_conversation_frame_diagnostics() -> Dictionary:
