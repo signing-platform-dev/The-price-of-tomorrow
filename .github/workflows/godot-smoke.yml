@@ -221,3 +221,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage41_facial_performance.gd
       - name: Stage 42 same-frame dialogue focus, real HUD restoration and no invented travel
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage42_conversation_readability.gd
+      - name: Stage 42 long wrapped options and keyboard/gamepad focus design contract
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage42_choice_legibility.gd
