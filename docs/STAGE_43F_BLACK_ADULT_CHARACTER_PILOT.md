@@ -1,6 +1,6 @@
 # Stage 43F — Black adult characters for a believable West African setting
 
-**Status:** two real Black adults sourced, verified and imported in Godot; standing-person preview passed. Limited integration into two original source NPCs is implemented in this branch but **native gameplay and final real-scene integration QA are still pending**. Do not merge until those pass.
+**Status:** two real Black adults sourced, verified and imported into the ACTUAL game; the original Market shift supervisor and Civic municipal supervisor were upgraded. **Official 4.7.2 strict import, inherited original facial & NPC tests, original economic-state checks and authentic Mesa game screenshots have all PASSED**. See final acceptance below.
 
 ## Non-negotiable direction
 
@@ -41,3 +41,19 @@ Do not reproduce Stage43E's false-positive: screenshot pixel differences caused 
 - `tests/visual_stage43f_integrated_black_workers.gd` requires **actual real scene** source-vs-old 4 PNG screenshots, with separately sampled **EMPTY person** negative controls, so disappearance of the old actor cannot pass the test. Original game-finance state stays byte-identical.
 
 **Acceptance rules:** strict official Godot 4.7.2 native parsing, inherited Stage41/43B/43C test regression, new real two-worker source test, 4 actual Mesa framebuffer frames with real PERSON visibility against EMPTY, independent screenshot art review, no permanent CI trigger, no merge before all pass.
+
+## Stage43F integrated game acceptance — 29 October 2026
+
+[**Fully successful official Godot 4.7.2 run #40827866368**](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40827866368) — **PASS**:
+
+- Strict project source import and both source-animated Black humanoid GLBs: PASS.
+- Inherited Stage41 facial eyelid/brow/lip animation: PASS.
+- Inherited Stage43B original Market vendor / Civic petitions clerk real-world conversation and near person labels: PASS. Both keep their existing working original appearance.
+- Inherited Stage43C original adult animation rig and source-mesh body sculpture: PASS.
+- New Stage43F **real playable Market and Civic source workers** instantiate the originally employed Market supervisor and civic municipal liaison supervisor (not duplicated). Real source **69 bones** per model, 13 and 10 original textured skin/clothing surfaces, visually verified metre-height 1.803m and 1.775m. Both original Identity-safe true source Idle/Walk/Run AnimationPlayer clips work, actual source staff nameplates and dialogue options remain unchanged, original animated fallback available if imported GLB fails, no new collision or saved data: PASS.
+- Real Mesa/OpenGL 3.3 **four 1280×800 PNGs** captured from the genuine Market and Civic Assembly conversations, with each original worker shown in the actual game alongside a same-camera prior procedural fallback. The critical third **EMPTY** reference was also sampled (not counted as a saved screenshot), to prevent a disappearing person from counting as a successful visual improvement. Actual human-model pixels vs empty: **939 Market**, **1408 Civic**; source model vs original: **1547 Market**, **2118 Civic**. **PASS**.
+- [Original four screenshot artifact](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40827866368/artifacts/12877765724) (GitHub retention 4 days).
+
+**Independent visual review:** new Black adult person is visible and standing in both actual game scenes. The Civic official has visible dark skin, braids, a modern jacket and skirt, with more natural body geometry. The Market worker has dark skin and ordinary tunic/trousers, but a nearby lamppost/market booth **partly occludes their face/body in the real conversation camera**. That framing remains a separate important next art/UI stage. The game and older non-upgraded NPCs remain low-poly; two authentic Black characters do **not** equal a globally finished, realistic Black African cast, nor does this test establish mobile/low-end GPU performance.
+
+**Approval:** source models, gameplay integration and two original NPC replacements are accepted as a contained **Stage43F increment**. Not photorealistic game release signoff, not entire cast. Additional culturally varied individual African adults, grounded street environments and better source-level conversation camera framing are required in future work. Temporary automated source-generation, asset-recovery, source art-preview and final integration workflows have **all been removed**; five permanent repo workflows remain manual-only. GH Actions compute was used, precise billable minutes unverified.
