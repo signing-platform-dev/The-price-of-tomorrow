@@ -42,8 +42,10 @@ func _verify() -> void:
 		var original_life := ""
 		var original_population: int = world.market_people.actors.size()
 		var saved_visibility: Dictionary = {}
+		var saved_materials: Dictionary = {}
 		for candidate in world.conversation_visibility.props:
 			saved_visibility[candidate] = candidate.transparency
+			saved_materials[candidate] = candidate.material_override
 			if not bool(candidate.get_meta("safe_conversation_decor",false)) and \
 				not ConversationHumanVisibility.approved_decoration(str(candidate.name)):
 				_fail("Dangerous arbitrary geometry allowed to disappear")
@@ -71,8 +73,10 @@ func _verify() -> void:
 			if not saved_visibility.has(prop):
 				_fail("Changed a mesh not among cached decorative architecture")
 				return
-			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY-0.005:
-				_fail("Foreground marker was not actually faded")
+			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY-0.005 or \
+					not (prop.material_override is StandardMaterial3D) or \
+					(prop.material_override as StandardMaterial3D).albedo_color.a > 0.15:
+				_fail("Approved post lacks actual transparent alpha material")
 				return
 		if JSON.stringify(world.life.s) != original_life:
 			_fail("Human camera touched canonical saved economy and finite life")
@@ -86,8 +90,9 @@ func _verify() -> void:
 			return
 		world._close_actor_dialogue()
 		for item in saved_visibility:
-			if absf(float(item.transparency)-float(saved_visibility[item])) > 0.0001:
-				_fail("Street furniture NOT exactly restored after closing "+hub)
+			if absf(float(item.transparency)-float(saved_visibility[item])) > 0.0001 or \
+					item.material_override != saved_materials[item]:
+				_fail("Street transparency/material reference NOT exactly restored "+hub)
 				return
 		if bool(world.conversation_visibility.diagnostics()["active"]):
 			_fail("Visibility treatment leaked after source human dialog")
