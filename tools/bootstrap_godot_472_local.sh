@@ -8,8 +8,8 @@ set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mode="${1:---pair34-35}"
 case "$mode" in
-  --pair32-33|--pair34-35|--through33|--through35|--through37|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--stage42|--stage43|--stage43c|--through38|--through39|--through40|--through41|--full|--list) ;;
-  *) printf 'Usage: bash tools/bootstrap_godot_472_local.sh [--stage43c|--stage43|--stage42|--stage41|--through41|--full|--list]\n' >&2; exit 2 ;;
+  --pair32-33|--pair34-35|--through33|--through35|--through37|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--stage42|--stage43|--stage43c|--stage43d|--through38|--through39|--through40|--through41|--full|--list) ;;
+  *) printf 'Usage: bash tools/bootstrap_godot_472_local.sh [--stage43d|--stage43c|--stage43|--stage42|--stage41|--through41|--full|--list]\n' >&2; exit 2 ;;
 esac
 if [[ "$mode" == --list ]]; then
   exec bash tools/validate_stage28_local.sh --list
