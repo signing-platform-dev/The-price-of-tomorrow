@@ -231,3 +231,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43b_human_presence.gd
       - name: Stage 43C source-authored anatomical adult meshes on original animated NPCs
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43c_anatomical_character.gd
+      - name: Stage 43F actual Black adult original NPCs, 69-bone CC0 animation and immutable life
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43f_black_adult_staff.gd
