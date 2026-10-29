@@ -19,6 +19,15 @@ var frame_checks := 0
 var transitions := 0
 var last_faded: Array[String] = []
 
+static func approved_decoration(name_value: String) -> bool:
+	# Godot auto-numbers repeated meshes (Street Marker Post2, Post3…).
+	# Prefixes are safe only because this exact allowlist contains no
+	# general-purpose wall, citizen, architecture or desk token.
+	for title in ALLOWED_DECOR:
+		if name_value == title or name_value.begins_with(title):
+			return true
+	return false
+
 func bind(scene_dressing: Node3D, market_quality: Node3D = null) -> void:
 	clear()
 	props.clear()
@@ -26,7 +35,7 @@ func bind(scene_dressing: Node3D, market_quality: Node3D = null) -> void:
 		if not is_instance_valid(parent):
 			continue
 		for child in parent.get_children():
-			if child is MeshInstance3D and ALLOWED_DECOR.has(str(child.name)):
+			if child is MeshInstance3D and approved_decoration(str(child.name)):
 				props.append(child as MeshInstance3D)
 
 func begin(person: Node3D, eye: Camera3D) -> void:
