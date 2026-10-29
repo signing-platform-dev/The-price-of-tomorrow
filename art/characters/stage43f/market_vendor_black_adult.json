@@ -1,0 +1,58 @@
+{
+  "name": "TPT_Market_Black_Adult",
+  "seed": 4316001,
+  "gender": 0.94,
+  "age": 0.68,
+  "muscle": 0.54,
+  "weight": 0.58,
+  "height": 0.49,
+  "proportions": 0.56,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "skin": "auto",
+  "skinTint": "#ffffff",
+  "eyes": "blackbrown",
+  "eyebrows": "eyebrow001",
+  "eyelashes": "eyelashes01",
+  "hair": "buzz",
+  "hairColor": "#181310",
+  "hairTint": "#ffffff",
+  "facialHair": "stubble",
+  "beardColor": "#19140f",
+  "earrings": "none",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "underwear": true,
+  "shoes": "sandals",
+  "hat": "none",
+  "accessories": [],
+  "garmentStyles": {
+    "tunic": {
+      "pattern": "solid",
+      "color": "#8f987e",
+      "color2": "#768372"
+    },
+    "trousers": {
+      "pattern": "solid",
+      "color": "#3f4039"
+    }
+  },
+  "detail": "medium",
+  "rig": "game",
+  "restPose": "A",
+  "faceBones": true,
+  "animations": true,
+  "faceShapes": true,
+  "speechShapes": true,
+  "expression": "neutral",
+  "weapon": "none",
+  "carry": "none",
+  "vehicle": "none",
+  "tattoos": [],
+  "modifiers": {
+    "head/head-fat": 0.17,
+    "chin/chin-width": 0.13
+  }
+}
