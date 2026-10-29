@@ -14,8 +14,25 @@
 
 `tests/visual_stage43c_anatomical_character.gd` screenshots actual Market vendor and Civic Registry clerk at **1280×800** using Mesa with 3D conversation camera and switches *only* the six replacement meshes, producing four real PNGs and requiring genuine changed framebuffer pixels at the same viewpoint.
 
-This source is only accepted after official Godot 4.7.2 **strict project import + native regressions** and actual **Mesa/real Godot framebuffer A/B**. The permanent GitHub smoke workflow is **manual-only**. Temporary capped CI used to validate must be deleted before merging.
+**Verified in official Godot 4.7.2 native and real software Mesa render:** [focused acceptance run #40820309293](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40820309293) (details below). The permanent GitHub smoke workflow stays **manual-only**. Temporary capped CI is removed before merging.
 
 ## Art scope remaining
 
 Actual adult facial sculpting (ears, skin deformation, jaw and expressive muscles), clothing topology and believable tailored garments, outdoor human motion, rich scene material maps and creator-approved 3D art are still major production requirements. Preserve finite lives, autonomous morally complicated NPCs, career opportunity costs and realistic institutional consequences as gameplay foundations.
+
+## Verified native and visual results — 29 October 2026
+
+**Official Godot 4.7.2 source and genuine Mesa rendering: PASS**, [Actions run #40820309293](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40820309293).
+
+- Strict full-editor GDScript parsing and asset import — **PASS**.
+- Inherited Stage41 face/blink, brow and expression compatibility — **PASS**.
+- Inherited Stage43B Market/Civic actor, nameplate and appearance regression — **PASS**.
+- Stage43C authentic source ArrayMesh triangle normals/indices, six animated body part replacements, ID-only proportion variations, reversible old exact original mesh references, physical Market and Civic NPC and unchanged finite-life save — **PASS**.
+- Mesa llvmpipe OpenGL 3.3 real 1280×800 screen captures: **4 genuine frames**, same camera, same real living Market vendor and Civic Registry clerk, each with/without only the six new model surface shapes — **PASS**. Source-computed pixel differences are **2,830 sampled pixels (Market)** and **2,758 (Civic)**; this proves a change in rendered geometry, *not* perceived beauty or anatomical correctness.
+- [Short-lived real-render artifact](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40820309293/artifacts/12874641151) (four source PNGs; 3-day GitHub artifact retention).
+
+**Human review of the real screenshots:** the original cylindrical/spherical bodies have genuinely been replaced with wider shoulder-and-waist profiles, a more shaped head silhouette, curved limbs and simpler contour shading. The figures remain distinctly stylized, with a constructed head/hair and boxy facial detail. In the real Market/Civic close-up they can still look cartoon-like, and the environment itself is low-poly. Further substantial art production is needed before a convincing grounded 3D society or release quality can be claimed.
+
+The brief opt-in local native command on a fully checked-out branch is `bash tools/bootstrap_godot_472_local.sh --stage43c`; it runs inherited Stage41/43B regressions and the new true anatomy test, with no Actions minutes. For genuine 3D A/B on a PC with a working Mesa/X11 display, use the complete repo, Godot 4.7.2 and `tests/visual_stage43c_anatomical_character.gd`.
+
+The focused hosted validation did use GitHub Actions compute (11-minute job cap); exact billable minutes were not independently retrieved. The temporary PR-triggered workflow is deleted after successful verification, and all permanent workflows remain manual-only.
