@@ -35,7 +35,13 @@ func bind(scene_dressing: Node3D, market_quality: Node3D = null) -> void:
 		if not is_instance_valid(parent):
 			continue
 		for child in parent.get_children():
-			if child is MeshInstance3D and approved_decoration(str(child.name)):
+			if not (child is MeshInstance3D):
+				continue
+			# The real SceneDressing marks source-generated harmless props
+			# with semantic metadata BEFORE Godot auto-renames duplicate nodes.
+			# The narrow optional source name remains for MarketQuality.
+			if bool(child.get_meta("safe_conversation_decor",false)) or \
+					approved_decoration(str(child.name)):
 				props.append(child as MeshInstance3D)
 
 func begin(person: Node3D, eye: Camera3D) -> void:
