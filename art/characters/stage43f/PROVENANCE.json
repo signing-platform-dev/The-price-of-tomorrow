@@ -1,0 +1,16 @@
+{
+  "upstream_repo": "olatunde85/3d-gen",
+  "upstream_commit": "cbb1abac9dce239af2cfacb26826bb0032f4d7a9",
+  "generator_license": "MIT",
+  "base_mesh_and_skins": "MakeHuman CC0 1.0",
+  "motion_capture": "CMU Graphics Lab use in commercial productions permitted; raw motion data may not be resold",
+  "profiles": [
+    "market_vendor_black_adult.json",
+    "civic_clerk_black_adult.json"
+  ],
+  "export_format": "glb",
+  "rig": "game (65 bone requested)",
+  "require_real_godot_render_and_animation": true,
+  "explicit_project_rule": "Black adult characters with believable range of appearances and ordinary clothes; never replace original mainline until physical presence, skin textures, skeletal gait and visual review pass",
+  "status": "UNVERIFIED SOURCE CONFIG ONLY, no assets generated yet"
+}
