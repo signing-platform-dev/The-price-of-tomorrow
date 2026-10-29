@@ -73,7 +73,8 @@ def camera_preview(meshes, target_file):
         bg.inputs["Color"].default_value = (0.18,0.20,0.23,1.0)
         bg.inputs["Strength"].default_value = 0.65
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types,"ShaderNodeBsdfPrincipled") and bpy.app.version[0] >= 4 else "BLENDER_EEVEE"
+    # Ubuntu Blender 4.0.2 uses BLENDER_EEVEE; NEXT is only in newer builds.
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x=840
     scene.render.resolution_y=1000
     scene.render.resolution_percentage=100
