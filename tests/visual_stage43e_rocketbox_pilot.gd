@@ -124,12 +124,24 @@ func _verify() -> void:
         old.visible = false
         var info: Dictionary = _data(avatar)
         var extent: float = float(info["high"])-float(info["low"])
-        if extent < 0.1 or int(info["bones"]) < 20 or int(info["textured_surfaces"]) < 1:
+        # Rocketbox FBX uses centimeter-oriented nested transform units.
+        # The first true Godot run showed 80 real bones and 3 photographic
+        # materials but 0.018m visual bounds BEFORE adjusting source scale.
+        # Do not mistake that valid native unit mismatch for absent rigging.
+        if extent < 0.0001 or int(info["bones"]) < 20 or int(info["textured_surfaces"]) < 1:
             _fail("Real source lacks valid human skeleton or photographic texture: "+str(info))
             return
-        avatar.scale = Vector3.ONE * (1.72/extent)
+        var normalization: float = 1.72/extent
+        if normalization < 0.001 or normalization > 1000.0:
+            _fail("FBX-to-GLB scale outside sensible source model bounds: "+str(info))
+            return
+        avatar.scale = Vector3.ONE * normalization
         await _settle(3)
         info = _data(avatar)
+        if float(info["high"])-float(info["low"]) < 1.60 or \
+                float(info["high"])-float(info["low"]) > 1.83:
+            _fail("Source actor did not normalize to an adult height: "+str(info))
+            return
         avatar.global_position.y += actor.global_position.y-float(info["low"])
         await _settle()
         var after: Image = await _photo(district+"_original_microsoft_rocketbox_rig")
