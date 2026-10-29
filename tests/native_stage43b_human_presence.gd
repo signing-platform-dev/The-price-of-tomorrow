@@ -66,7 +66,6 @@ func _verify() -> void:
 				nameplate.font_size > 34 or nameplate.pixel_size > 0.005:
 			_fail("Citizen's label still ghosting through walls / over-scale")
 			return
-		var before: String = JSON.stringify(world.life.s)
 		world.explorer.position = person.position + Vector3(0.7,0.0,0.6)
 		world._sync_camera()
 		world._update_proximity()
@@ -83,6 +82,9 @@ func _verify() -> void:
 			_fail("Approach nameplate did not restore to real citizen")
 			return
 		world._toggle_camera_mode()
+		# Switching projection deliberately saves user camera preference.
+		# Snapshot AFTER that allowed UI change, before the cosmetic dialog.
+		var before: String = JSON.stringify(world.life.s)
 		world._open_actor_dialogue(contact)
 		if not world.dialogue.visible or nameplate.visible:
 			_fail("Character close-up still obstructed by hover text")
