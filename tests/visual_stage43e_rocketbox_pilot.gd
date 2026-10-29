@@ -161,7 +161,12 @@ func _verify() -> void:
             " textured surfaces: "+str(info["textured_surfaces"]))
         world.free()
         await _settle(4)
-    print("STAGE43E ORIGINAL GODOT PREVIEW PASS: source-licensed distinct GLB")
-    print("workers in real locations; 4 real frames; NEVER switch production")
-    print("NPCs until art approval AND imported animation retarget tests pass.")
+    # A source image differing from the old one can mean the old actor
+    # simply disappeared. This test checks engine import, rig and framebuffer
+    # evidence ONLY. A visible, believable human must be manually reviewed.
+    print("STAGE43E TECHNICAL IMPORT / FRAME CAPTURE PASS: original GLB")
+    print("has real bones/materials; screen-pixel delta is NOT proof that")
+    print("the human appears correctly. Manual art QA currently REJECTED.")
+    print("No production person was changed; never merge without visible")
+    print("source person plus animation/rig retarget, in-world art approval.")
     quit(0)
