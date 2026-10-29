@@ -34,6 +34,9 @@ var hair: Color
 var started := false
 var facial_detail_count := 0
 var tailoring_detail_count := 0
+var sculpt_entries: Array[Dictionary] = []
+var sculpt_enabled := false
+var sculpt_profile := 0
 
 func build(id: String, player: bool = false, role: String = "resident") -> void:
 	if started:
@@ -179,6 +182,48 @@ func _make_person() -> void:
 		_mesh(chest,"LearningSatchel",_box(Vector3(0.19,0.28,0.20)),
 			Vector3(0.25,-0.19,0.19),Color("#876646"))
 	_refine_human_silhouette()
+	_apply_anatomical_sculpt()
+
+
+func _apply_anatomical_sculpt() -> void:
+	# Replace only the six very primitive parent meshes. Preserve the
+	# original animated pivots, eyebrow/eyelid/mouth nodes, clothing details,
+	# body proportions, and references used in all prior native tests.
+	sculpt_profile = posmod(identity.hash(),3)
+	for config in [
+		[head,"Face","skull"],
+		[chest,"Coat","torso"],
+		[left_arm,"Sleeve","sleeve"],
+		[right_arm,"Sleeve","sleeve"],
+		[left_leg,"Trouser","trouser"],
+		[right_leg,"Trouser","trouser"]]:
+		var parent: Node3D = config[0]
+		var child: MeshInstance3D = parent.get_node_or_null(str(config[1])) as MeshInstance3D
+		var anatomical: ArrayMesh = CharacterBodySculpt.mesh_for(str(config[2]),sculpt_profile)
+		if child == null or anatomical == null:
+			push_error("Stage43C missing real adult geometry: "+str(config[2]))
+			continue
+		sculpt_entries.append({"node":child,"original":child.mesh,
+			"smooth":anatomical,"part":str(config[2])})
+	set_sculpt_enabled(true)
+
+
+func set_sculpt_enabled(enabled: bool) -> void:
+	if sculpt_entries.size() != 6:
+		return
+	sculpt_enabled = enabled
+	for entry in sculpt_entries:
+		var item: MeshInstance3D = entry["node"]
+		if is_instance_valid(item):
+			item.mesh = entry["smooth"] if enabled else entry["original"]
+
+
+func stage43c_sculpt_info() -> Dictionary:
+	return {"source_id":identity,"anatomical_shapes":sculpt_entries.size(),
+		"active":sculpt_enabled,"variation":sculpt_profile,
+		"old_animation_pivots_preserved":rig_ready(),
+		"original_mesh_reversible":true,"changes_life":false,
+		"mesh_cache":CharacterBodySculpt.info()}
 
 
 func _refine_human_silhouette() -> void:
