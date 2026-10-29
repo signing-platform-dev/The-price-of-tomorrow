@@ -1,5 +1,6 @@
 name: TEMP Stage43E real MIT human asset conversion and art review
-# One-shot; remove after QA. No production NPC replacements or main merge.
+# One-shot PR art gate, intentionally triggered for two pinned MIT adult sources.
+# Remove after QA. No production NPC replacements or main merge.
 on:
   pull_request:
     types: [synchronize]
