@@ -1454,6 +1454,11 @@ func leave_room() -> bool:
 func _sync_camera() -> void:
 	if camera_pivot != null:
 		camera_pivot.position = explorer.position + Vector3(0, 0.45, 0)
+	# Match nameplate visibility to an actual newly positioned avatar even
+	# before the slower proximity loop; restores Stage41 close-up behavior.
+	if explorer != null and market_people != null:
+		market_people.update_nameplates(explorer.global_position,current_space,
+			dialogue != null and dialogue.visible)
 
 func _refresh_space_title() -> void:
 	if space_title == null:
