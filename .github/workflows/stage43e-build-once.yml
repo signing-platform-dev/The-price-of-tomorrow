@@ -1,0 +1,64 @@
+name: TEMP Stage43E real MIT human asset conversion and art review
+# One-shot; remove after QA. No production NPC replacements or main merge.
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths:
+      - '.github/workflows/stage43e-build-once.yml'
+permissions:
+  contents: write
+concurrency:
+  group: tpt-rocketbox-art-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  convert-real-humans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
+      - name: Install official Ubuntu Blender and software rendering
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb libgl1-mesa-dri
+          blender --version | head -3
+      - name: Fetch and verify pinned upstream Microsoft MIT avatars
+        run: python3 tools/stage43e_fetch_sources.py
+      - name: Build real skinned FBX into glTF and render two studio previews
+        run: |
+          timeout 300s xvfb-run -a -s "-screen 0 1280x1024x24" \
+            blender --background --threads 2 --python tools/stage43e_convert_rocketbox.py
+      - name: Validate genuine glTF files are binary assets, not placeholders
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, struct
+          p=pathlib.Path("godot/assets/rocketbox_pilot")
+          for ident in ("Male_Adult_07","Business_Female_01"):
+              b=(p/(ident+".glb")).read_bytes()
+              assert b[:4]==b'glTF' and struct.unpack('<I',b[8:12])[0]==len(b), ident
+              assert len(b)>100000, ident
+              m=json.loads((pathlib.Path("artifacts/stage43e_rocketbox_preview")/(ident+"_qa.json")).read_text())
+              assert m["mesh_nodes"]>0 and m["armatures"]>0 and m["export_sha256"], ident
+              print("VERIFIED_REAL_SKINNED_AVATAR",ident,len(b),"bytes",m["armatures"],"armatures")
+          PY
+      - name: Retain authentic Blender character renders and source metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage43e-genuine-microsoft-mit-human-art-qa
+          path: |
+            artifacts/stage43e_rocketbox_preview/
+            godot/assets/rocketbox_pilot/*.glb
+          if-no-files-found: warn
+          retention-days: 4
+      - name: Commit only compressed authentic model assets to draft branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/rocketbox_pilot/Male_Adult_07.glb godot/assets/rocketbox_pilot/Business_Female_01.glb
+          git commit -m "Stage43E: genuine MIT Rocketbox rigged adult GLBs from verified FBX, draft art QA only"
+          git push origin HEAD:${{ github.head_ref }}
