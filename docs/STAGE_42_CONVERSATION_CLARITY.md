@@ -62,6 +62,23 @@ Or with an existing Godot 4.7.2 binary on another desktop OS: `GODOT_BIN=/path/t
 
 Use the **official exact 4.7.2 engine** rather than a system 4.3–4.5 binary. The native test is authored and registered, **not yet executed in this development session**. An official engine import + native PASS + real 1280×800 Market/Civic Mesa conversation screenshots (before/during/after, particularly when the Market contact is near transport) and an actual keyboard/controller accessibility check are still required before approving a merge. Do not mistake source review for a passing Godot run or claim final visual quality.
 
+## Fourth increment: true framebuffer evidence gate (not yet run)
+
+`tests/visual_stage42_dialogue_qa.gd` now creates actual Godot framebuffer screenshots for **two real places** (the Old Market vendor and the Civic Registry clerk) at both the canonical **1280×800** and a compact **900×620** viewport. Its 12 requested PNG frames capture the authentic 3D world **before, during and after** each genuine NPC conversation; this is not an illustrative image or a claim that pixels have already been captured.
+
+The render acceptance checks that the underlying real 3D scene is nonblank; that the NPC is physically present, the correct camera mode is active, the real dialogue panel remains within viewport margins, the stale route panel and unrelated controls are not visible during conversation, and the left-hand camera view **actually changes pixels** on the wide-screen case. It also checks the entire saved life remains unchanged after mere viewing/resizing.
+
+To execute deliberately on a machine with the complete private branch and official Godot 4.7.2, Mesa OpenGL, and either an X11 display or `xvfb-run`:
+
+```bash
+GODOT_BIN=/absolute/path/to/Godot_v4.7.2-stable_linux.x86_64 \
+  bash tools/validate_stage42_visual_local.sh
+```
+
+This explicitly invoked local runner imports source, uses software-Mesa rather than headless/no-image testing, removes **only prior Stage 42 test frames**, and requires all **12 nonempty real PNGs** under `artifacts/stage42_dialogue/`. No GitHub Actions/Codespaces dispatch, license purchases or remote automation. The output remains local and is **not** proof of artistic adequacy, long-campaign stability or actual hardware/controller usability.
+
+**Status:** visual acceptance source and runner created, not executed. An engine, 3D render, all twelve frame files, screenshot inspection and human QA are still required to approve merging PR #89.
+
 ## Next visual and story priorities
 
 The next QA step must judge actual right-hand dialogue typography, wrapped choice height, controller focus, character/world contrast and narrow-window safe areas using real screenshots and a human playtest. Professional art/acting and complete-life campaign balancing remain later production work. No hidden automatic CI or fake claims of passed hardware testing.
