@@ -7,7 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 mode="${1:---stage28}"
 case "$mode" in
-  --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--both|--through31|--pair32-33|--pair34-35|--through33|--through34|--through35|--through37|--through38|--through39|--through40|--through41|--full|--list) ;;
+  --stage28|--stage29|--stage30|--stage31|--stage32|--stage33|--stage34|--stage35|--stage37|--stage38|--stage39|--stage40|--stage41|--stage42|--both|--through31|--pair32-33|--pair34-35|--through33|--through34|--through35|--through37|--through38|--through39|--through40|--through41|--full|--list) ;;
   *) printf 'Usage: %s [--pair34-35|--through37|--through35|--stage34|--stage35|--pair32-33|--through33|--full|--list]\n' "$0" >&2; exit 2 ;;
 esac
 
@@ -37,13 +37,16 @@ stage41_follow_test=res://tests/native_stage41_close_follow.gd
 stage41_conversation_test=res://tests/native_stage41_spatial_conversations.gd
 stage41_performance_test=res://tests/native_stage41_conversation_performance.gd
 stage41_face_test=res://tests/native_stage41_facial_performance.gd
-if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" || ! -f "${stage41_follow_test#res://}" || ! -f "${stage41_conversation_test#res://}" || ! -f "${stage41_performance_test#res://}" || ! -f "${stage41_face_test#res://}" ]]; then
-  printf 'Missing one or more Stage 28–41 native acceptance sources.\n' >&2
+stage42_screen_test=res://tests/native_stage42_conversation_readability.gd
+stage42_choices_test=res://tests/native_stage42_choice_legibility.gd
+stage42_responsive_test=res://tests/native_stage42_responsive_dialogue.gd
+if [[ ! -f "${stage28_test#res://}" || ! -f "${stage29_test#res://}" || ! -f "${stage30_test#res://}" || ! -f "${stage31_test#res://}" || ! -f "${stage32_test#res://}" || ! -f "${stage33_test#res://}" || ! -f "${stage34_test#res://}" || ! -f "${stage35_test#res://}" || ! -f "${stage37_test#res://}" || ! -f "${stage38_test#res://}" || ! -f "${stage39_test#res://}" || ! -f "${stage40_test#res://}" || ! -f "${stage40_home_test#res://}" || ! -f "${stage40_industry_test#res://}" || ! -f "${stage41_test#res://}" || ! -f "${stage41_roof_test#res://}" || ! -f "${stage41_camera_test#res://}" || ! -f "${stage41_follow_test#res://}" || ! -f "${stage41_conversation_test#res://}" || ! -f "${stage41_performance_test#res://}" || ! -f "${stage41_face_test#res://}" || ! -f "${stage42_screen_test#res://}" || ! -f "${stage42_choices_test#res://}" || ! -f "${stage42_responsive_test#res://}" ]]; then
+  printf 'Missing one or more Stage 28–42 native acceptance sources.\n' >&2
   exit 2
 fi
 
 if [[ "$mode" == --list ]]; then
-  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test" "$stage41_follow_test" "$stage41_conversation_test" "$stage41_performance_test" "$stage41_face_test"
+  printf 'QUICK native acceptance: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s\n' "$stage28_test" "$stage29_test" "$stage30_test" "$stage31_test" "$stage32_test" "$stage33_test" "$stage34_test" "$stage35_test" "$stage37_test" "$stage38_test" "$stage39_test" "$stage40_test" "$stage40_home_test" "$stage40_industry_test" "$stage41_test" "$stage41_roof_test" "$stage41_camera_test" "$stage41_follow_test" "$stage41_conversation_test" "$stage41_performance_test" "$stage41_face_test" "$stage42_screen_test" "$stage42_choices_test" "$stage42_responsive_test"
   printf 'FULL native smoke test list from the repository workflow:\n'
   grep -oE 'res://tests/[[:alnum:]_./-]+\.gd' "$smoke" | sort -u
   exit 0
@@ -142,7 +145,7 @@ else
     run native-stage40-home "$engine" --headless --path . --script "$stage40_home_test"
     run native-stage40-industry "$engine" --headless --path . --script "$stage40_industry_test"
   fi
-  if [[ "$mode" == --stage41 || "$mode" == --through41 ]]; then
+  if [[ "$mode" == --stage41 || "$mode" == --through41 || "$mode" == --stage42 ]]; then
     run native-stage41 "$engine" --headless --path . --script "$stage41_test"
     run native-stage41-roofline "$engine" --headless --path . --script "$stage41_roof_test"
     run native-stage41-camera "$engine" --headless --path . --script "$stage41_camera_test"
@@ -151,11 +154,16 @@ else
     run native-stage41-performance "$engine" --headless --path . --script "$stage41_performance_test"
     run native-stage41-face "$engine" --headless --path . --script "$stage41_face_test"
   fi
+  if [[ "$mode" == --stage42 ]]; then
+    run native-stage42-screen "$engine" --headless --path . --script "$stage42_screen_test"
+    run native-stage42-choices "$engine" --headless --path . --script "$stage42_choices_test"
+    run native-stage42-responsive "$engine" --headless --path . --script "$stage42_responsive_test"
+  fi
 fi
 
 printf '\nNative suite: %d passed, %d failed. Logs: %s\n' "$passed" "$failed" "$log_dir"
 if [[ "$failed" -ne 0 ]]; then
-  printf 'NOT VERIFIED — do not merge the Stage 28 PR as if tests passed.\n' >&2
+  printf 'NOT VERIFIED — do not merge unverified development changes.\n' >&2
   exit 1
 fi
 printf 'Native checks passed on this machine. Rendered visual and desktop export QA are SEPARATE gates.\n'

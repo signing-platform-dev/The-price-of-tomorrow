@@ -82,6 +82,9 @@ var conversation_camera := SpatialConversationCamera.new()
 var conversation_performance := ConversationPerformance.new()
 var dialogue_framing_active := false
 var conversation_frame_elapsed := 0.0
+# UI-only visibility snapshot. Closing any dialogue restores exactly the prior
+# visible controls, including an already-open settings stack.
+var conversation_ui_snapshot: Array[Dictionary] = []
 # A physical noticeboard is an encounter, not a fast-travel menu. Its
 # live narrative remains in the canonical finite-life event engine.
 var archive_dialogue_open := false
@@ -845,6 +848,7 @@ func _create_hud() -> void:
 	canvas.add_child(title)
 	_refresh_space_title()
 	var detail := Label.new()
+	detail.name = "WorldMovementHint"
 	detail.position = Vector2(26, 43)
 	detail.add_theme_font_size_override("font_size", 14)
 	detail.add_theme_color_override("font_color", Color.WHITE)
@@ -886,6 +890,7 @@ func _create_hud() -> void:
 	canvas.add_child(city_echo_panel)
 	city_echo_panel.update_entries(social_aftermath)
 	var exit_button := Button.new()
+	exit_button.name = "WorldExitShortcut"
 	exit_button.text = "Back to life dashboard  [Esc / B]"
 	exit_button.anchor_left = 1.0
 	exit_button.anchor_right = 1.0
@@ -1023,6 +1028,7 @@ func _create_hud() -> void:
 	_update_options_visibility()
 	_create_route_directory(canvas)
 	var panel := PanelContainer.new()
+	panel.name = "WorldInteractionHint"
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.08,0.14,0.13,0.93)
 	panel_style.border_color = Color("#d7bc83")
@@ -1535,14 +1541,137 @@ func _create_actor_dialogue(canvas: Control) -> void:
 	dialogue.offset_bottom = 0
 	dialogue.visible = false
 	canvas.add_child(dialogue)
+	# This fires synchronously for ALL actor, evidence and newsroom dialogues.
+	# Do not wait for an 85ms walking/proximity tick to conceal transport UI.
+	dialogue.visibility_changed.connect(_sync_conversation_ui)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dialogue.add_child(scroll)
 	dialogue_body = VBoxContainer.new()
 	dialogue_body.custom_minimum_size = Vector2(470,0)
 	dialogue_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dialogue_body.add_theme_constant_override("separation", 9)
 	scroll.add_child(dialogue_body)
+	# Real viewport resize updates both the regular story layout and the
+	# actual nearby-citizen camera panel, without changing a saved life.
+	get_viewport().size_changed.connect(_apply_dialogue_layout)
+	_apply_dialogue_layout()
+
+
+func _apply_dialogue_layout() -> void:
+	_layout_dialogue_for_viewport(get_viewport().get_visible_rect().size)
+
+
+func _layout_dialogue_for_viewport(screen: Vector2) -> void:
+	if dialogue == null or dialogue_body == null:
+		return
+	# On wide desktop displays retain the Stage41 verified real-actor/
+	# right-side choice composition exactly. As space contracts, favour
+	# complete readable decisions over a tiny panel or missing consequences.
+	# These branches change presentation ONLY; the 3D citizen, camera,
+	# actual actor/choice and canonical life continue to exist.
+	var wide: bool = screen.x >= 1180.0 and screen.y >= 680.0
+	var medium: bool = screen.x >= 1000.0 and screen.y >= 650.0
+	if dialogue_framing_active and wide:
+		dialogue.anchor_left = 0.52
+		dialogue.anchor_right = 0.98
+		dialogue.anchor_top = 0.15
+		dialogue.anchor_bottom = 0.85
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	elif dialogue_framing_active and medium:
+		dialogue.anchor_left = 0.46
+		dialogue.anchor_right = 0.98
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.91
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	elif wide:
+		dialogue.anchor_left = 0.22
+		dialogue.anchor_right = 0.78
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.78
+		dialogue_body.custom_minimum_size = Vector2(470,0)
+	elif medium:
+		dialogue.anchor_left = 0.16
+		dialogue.anchor_right = 0.84
+		dialogue.anchor_top = 0.17
+		dialogue.anchor_bottom = 0.90
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	else:
+		# Narrow viewports still display the actual world behind the dialog;
+		# reserve the top cash/time strip and a visible outer screen margin.
+		dialogue.anchor_left = 0.06
+		dialogue.anchor_right = 0.94
+		dialogue.anchor_top = 0.0
+		dialogue.anchor_bottom = 1.0
+		dialogue_body.custom_minimum_size = Vector2.ZERO
+	# Reset stale offsets after a mode/viewport change before applying
+	# narrow-screen safe areas. The ScrollContainer remains vertical.
+	dialogue.offset_left = 0.0
+	dialogue.offset_right = 0.0
+	dialogue.offset_top = 0.0
+	dialogue.offset_bottom = 0.0
+	if not wide and not medium:
+		dialogue.offset_top = maxf(104.0,minf(132.0,screen.y*0.19))
+		dialogue.offset_bottom = -20.0
+
+
+func stage42_responsive_dialogue_diagnostics() -> Dictionary:
+	return {"focused":dialogue_framing_active,
+		"anchors":Vector4(dialogue.anchor_left,dialogue.anchor_top,
+			dialogue.anchor_right,dialogue.anchor_bottom),
+		"top_margin":dialogue.offset_top,
+		"bottom_margin":dialogue.offset_bottom,
+		"body_min_width":dialogue_body.custom_minimum_size.x,
+		"viewport":get_viewport().get_visible_rect().size,
+		"read_only":true}
+
+
+func _conversation_chrome_nodes() -> Array[Control]:
+	var nodes: Array[Control] = []
+	for ui in [thread_button,city_echo_button,week_button,shift_button,
+			settings_toggle,sound_button,graphics_button,metrics_button,
+			motion_button,wardrobe_button,playtest_button,camera_mode_button,
+			close_follow_button,metrics_line,outcome_line]:
+		if ui is Control and is_instance_valid(ui):
+			nodes.append(ui)
+	for name in ["WorldMovementHint","WorldExitShortcut","WorldInteractionHint"]:
+		var ui: Control = get_node_or_null("FreeRoamHUD/Interface/"+name) as Control
+		if ui != null:
+			nodes.append(ui)
+	return nodes
+
+
+func _sync_conversation_ui() -> void:
+	if dialogue == null:
+		return
+	if dialogue.visible:
+		if conversation_ui_snapshot.is_empty():
+			for ui in _conversation_chrome_nodes():
+				conversation_ui_snapshot.append({"node":ui,"was_visible":ui.visible})
+				ui.visible = false
+	else:
+		for entry in conversation_ui_snapshot:
+			var ui: Variant = entry.get("node")
+			if ui is Control and is_instance_valid(ui):
+				ui.visible = bool(entry.get("was_visible",false))
+		conversation_ui_snapshot.clear()
+	# A transit overlay is not part of a face-to-face conversation.
+	# Enforce suppression/restoration in the same frame, even if movement
+	# is paused by the modal. No routes or money/time state are changed.
+	_update_route_directory()
+
+
+func stage42_conversation_ui_diagnostics() -> Dictionary:
+	var panel: Control = get_node_or_null(
+		"FreeRoamHUD/Interface/WorldInteractionHint") as Control
+	return {"dialogue_open":dialogue != null and dialogue.visible,
+		"hidden_chrome":conversation_ui_snapshot.size(),
+		"transit_overlay_visible":route_directory_panel != null and route_directory_panel.visible,
+		"interaction_hint_visible":panel != null and panel.visible,
+		"real_hub":hub_id,"read_only":true}
+
 
 func _dialogue_label(body: String, heading: bool = false) -> void:
 	var label := Label.new()
@@ -1552,10 +1681,39 @@ func _dialogue_label(body: String, heading: bool = false) -> void:
 	label.add_theme_color_override("font_color", Color("#f2e4c6"))
 	dialogue_body.add_child(label)
 
+func _style_dialogue_choice(button: Button) -> void:
+	# Long NPC forecasts and contractual restrictions must be readable inside
+	# the narrow perspective panel, not force horizontal overflow or silently
+	# truncate consequences. These are cosmetic changes to real choices.
+	button.clip_text = true
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(0, 64)
+	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_color_override("font_color", Color("#f5ead7"))
+	button.add_theme_color_override("font_disabled_color", Color("#b9b6ac"))
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#263d37") if state == "normal" else (
+			Color("#35564a") if state == "hover" else (
+			Color("#182c28") if state == "pressed" else (
+			Color("#293431") if state == "disabled" else Color.TRANSPARENT)))
+		style.border_color = Color("#d8bd87") if state == "focus" else (
+			Color("#957f5e") if state != "disabled" else Color("#626862"))
+		style.set_border_width_all(2 if state == "focus" else 1)
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 12.0
+		style.content_margin_right = 12.0
+		style.content_margin_top = 10.0
+		style.content_margin_bottom = 10.0
+		button.add_theme_stylebox_override(state,style)
+
+
 func _dialogue_button(body: String, action: String, disabled: bool = false) -> void:
 	var button := Button.new()
 	button.text = body
-	button.custom_minimum_size = Vector2(0, 43)
+	_style_dialogue_choice(button)
 	button.disabled = disabled
 	if action == "supplier_desk":
 		button.pressed.connect(_open_supplier_desk)
@@ -1914,13 +2072,9 @@ func _begin_spatial_dialogue_frame(actor: Dictionary) -> void:
 	camera.fov = 57.0
 	camera.rotation_degrees = Vector3(-19.0,-5.0,0)
 	_refresh_conversation_eye()
-	# Preserve the real conversation choices while moving the panel to
-	# one side so the physically present people remain visible.
-	dialogue.anchor_left = 0.52
-	dialogue.anchor_right = 0.98
-	dialogue.anchor_top = 0.15
-	dialogue.anchor_bottom = 0.85
-	dialogue_body.custom_minimum_size = Vector2.ZERO
+	# Adapt the source-backed choices to the live viewport while preserving
+	# the same real-world person and camera on wide screens.
+	_apply_dialogue_layout()
 
 
 func _end_spatial_dialogue_frame() -> void:
@@ -1930,13 +2084,8 @@ func _end_spatial_dialogue_frame() -> void:
 	dialogue_framing_active = false
 	if had_frame and camera != null:
 		_apply_camera_mode()
-	if dialogue != null:
-		dialogue.anchor_left = 0.22
-		dialogue.anchor_right = 0.78
-		dialogue.anchor_top = 0.17
-		dialogue.anchor_bottom = 0.78
-	if dialogue_body != null:
-		dialogue_body.custom_minimum_size = Vector2(470,0)
+	if dialogue != null and dialogue_body != null:
+		_apply_dialogue_layout()
 
 
 func stage41_conversation_frame_diagnostics() -> Dictionary:
@@ -2291,7 +2440,7 @@ func _open_world_story_board() -> void:
 func _story_button(label: String, action: Callable, disabled: bool = false) -> void:
 	var button := Button.new()
 	button.text = label
-	button.custom_minimum_size = Vector2(0,48)
+	_style_dialogue_choice(button)
 	button.disabled = disabled
 	button.pressed.connect(action)
 	dialogue_body.add_child(button)
@@ -2457,6 +2606,8 @@ func _render_actor_dialogue() -> void:
 		_dialogue_label("Each approach has different risks. Their words are not a promise of cooperation.")
 	else:
 		_dialogue_label("No service is available from this contact.")
+	if not actions.is_empty():
+		_dialogue_label("AVAILABLE CHOICES  /  Check the costs and restrictions")
 	for action in actions:
 		var label_text := _action_display(action)
 		var reason := ""
@@ -2485,7 +2636,7 @@ func _render_actor_dialogue() -> void:
 		_dialogue_button(label_text + (" — " + reason if reason != "" else ""),action,reason != "")
 	var close := Button.new()
 	close.text = "Finish conversation / return to walking"
-	close.custom_minimum_size = Vector2(0, 42)
+	_style_dialogue_choice(close)
 	close.pressed.connect(_close_actor_dialogue)
 	dialogue_body.add_child(close)
 
