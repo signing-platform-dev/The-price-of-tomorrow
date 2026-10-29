@@ -65,6 +65,19 @@ func _verify() -> void:
 			_fail("Source animation/real skeleton or fitted cloth absent "+actor_id+
 				": "+str(diag))
 			return
+		var jacket: MeshInstance3D = licensed.costume.true_garments.garments.get(
+			"UpperGarment") as MeshInstance3D
+		var trouser: MeshInstance3D = licensed.costume.true_garments.garments.get(
+			"LowerGarment") as MeshInstance3D
+		if jacket == null or trouser == null or \
+				not (jacket.material_override is ShaderMaterial) or \
+				not (trouser.material_override is ShaderMaterial) or \
+				float((jacket.material_override as ShaderMaterial).get_shader_parameter(
+					"fabric_grain")) < 0.02 or \
+				float((trouser.material_override as ShaderMaterial).get_shader_parameter(
+					"fabric_grain")) < 0.015:
+			_fail("Genuine animated worker lost matte real-source garment shader")
+			return
 		if licensed.original_scene.get_node_or_null("QuaterniusSkinnedSource") != null:
 			_fail("Duplicated a source actor model inside another source model")
 			return
