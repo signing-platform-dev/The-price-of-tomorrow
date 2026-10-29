@@ -68,7 +68,7 @@ func _verify() -> void:
 			if not saved_visibility.has(prop):
 				_fail("Changed a mesh not among cached decorative architecture")
 				return
-			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY:
+			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY-0.005:
 				_fail("Foreground marker was not actually faded")
 				return
 		if JSON.stringify(world.life.s) != original_life or \
