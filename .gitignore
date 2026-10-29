@@ -11,3 +11,7 @@ Thumbs.db
 .idea/
 # runtime logs
 *.log
+
+# Gigabyte-scale MIT upstream model source inputs: pin SHA in manifest, never commit raw TGA.
+.cache/stage43e_raw/
+artifacts/stage43e_rocketbox_preview/
