@@ -34,7 +34,7 @@ func _verify() -> void:
 			return
 		var signature_seen := false
 		for detail in source.get_children():
-			if not detail is MeshInstance3D:
+			if detail is not MeshInstance3D:
 				_fail("Added collision, trigger, light or script-bearing object")
 				return
 			var mesh: MeshInstance3D = detail
