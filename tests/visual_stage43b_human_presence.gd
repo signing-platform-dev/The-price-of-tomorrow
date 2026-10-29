@@ -47,8 +47,8 @@ func _changed_pixels(a: Image,b: Image) -> int:
 		for x in range(25,690,2):
 			var before: Color = a.get_pixel(x,y)
 			var after: Color = b.get_pixel(x,y)
-			if absf(before.r-after.r)+absf(before.g-after.g)+
-					absf(before.b-after.b) > 0.12:
+			if (absf(before.r-after.r)+absf(before.g-after.g)+
+					absf(before.b-after.b)) > 0.12:
 				total += 1
 	return total
 
