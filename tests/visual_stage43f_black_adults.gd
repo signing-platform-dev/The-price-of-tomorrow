@@ -122,7 +122,7 @@ func _verify() -> void:
 		old.visible = false
 		await _settle(4)
 		var empty: Image = await _image()
-		var asset_path: String = "res://godot/assets/black_adults_stage43f/"+str(item["asset"])+".glb"
+		var asset_path: String = "res://godot/assets/african_adults_stage43f/"+str(item["asset"])+".glb"
 		var resource: Resource = load(asset_path)
 		if not (resource is PackedScene):
 			_fail("Authentic generator rig missing from imported Godot project "+asset_path)
