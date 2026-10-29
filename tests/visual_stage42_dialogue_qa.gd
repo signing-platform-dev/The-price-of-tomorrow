@@ -44,7 +44,7 @@ func _changed_world_pixels(before: Image, during: Image, size: Vector2i) -> int:
 	# The pre/post viewpoint changes in the left-hand ACTUAL 3D scene,
 	# independent from the UI panel on the right of a wide viewport.
 	for y in range(165,mini(size.y-80,540),6):
-		for x in range(28,mini(size.x/2-35,530),6):
+		for x in range(28,mini(int(float(size.x)*0.5)-35,530),6):
 			var a: Color = before.get_pixel(x,y)
 			var b: Color = during.get_pixel(x,y)
 			if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b) > 0.23:
