@@ -1,4 +1,4 @@
-name: TEMP Stage43G real Black NPC conversation sightline (numbered posts)
+name: TEMP Stage43G real Black NPC conversation sightline (marked decor)
 on:
   pull_request:
     types: [synchronize]
