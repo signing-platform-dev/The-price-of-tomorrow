@@ -23,6 +23,9 @@ func _photo(name: String, expected_size: Vector2i) -> Image:
 	await RenderingServer.frame_post_draw
 	var frame: Image = root.get_texture().get_image()
 	if frame == null or frame.is_empty() or frame.get_size() != expected_size:
+		push_warning("Actual framebuffer mismatch for "+name+": requested "+str(expected_size)+
+			" received "+str(frame.get_size() if frame != null else Vector2i.ZERO)+
+			" window "+str(root.size)+" canvas base "+str(root.content_scale_size))
 		return null
 	var palette := {}
 	for x in range(13):
@@ -88,7 +91,13 @@ func _verify() -> void:
 			_fail("Stage41 genuine third-person 3D camera missing")
 			return
 		for size in SCREENS:
+			# Both the top-level Window's displayed size and its canvas
+			# content-scale basis must change under project stretch=canvas_items.
+			# Merely assigning root.size left the old 1280x800 framebuffer
+			# behind at a nominal 900x620, caught by genuine pixel QA.
+			root.content_scale_size = size
 			root.size = size
+			DisplayServer.window_set_size(size)
 			await _settle()
 			world._apply_dialogue_layout()
 			var saved: String = JSON.stringify(world.life.s)
