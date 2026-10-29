@@ -1609,10 +1609,39 @@ func _dialogue_label(body: String, heading: bool = false) -> void:
 	label.add_theme_color_override("font_color", Color("#f2e4c6"))
 	dialogue_body.add_child(label)
 
+func _style_dialogue_choice(button: Button) -> void:
+	# Long NPC forecasts and contractual restrictions must be readable inside
+	# the narrow perspective panel, not force horizontal overflow or silently
+	# truncate consequences. These are cosmetic changes to real choices.
+	button.clip_text = true
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(0, 64)
+	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_color_override("font_color", Color("#f5ead7"))
+	button.add_theme_color_override("font_disabled_color", Color("#b9b6ac"))
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#263d37") if state == "normal" else (
+			Color("#35564a") if state == "hover" else (
+			Color("#182c28") if state == "pressed" else (
+			Color("#293431") if state == "disabled" else Color.TRANSPARENT)))
+		style.border_color = Color("#d8bd87") if state == "focus" else (
+			Color("#957f5e") if state != "disabled" else Color("#626862"))
+		style.set_border_width_all(2 if state == "focus" else 1)
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 12.0
+		style.content_margin_right = 12.0
+		style.content_margin_top = 10.0
+		style.content_margin_bottom = 10.0
+		button.add_theme_stylebox_override(state,style)
+
+
 func _dialogue_button(body: String, action: String, disabled: bool = false) -> void:
 	var button := Button.new()
 	button.text = body
-	button.custom_minimum_size = Vector2(0, 43)
+	_style_dialogue_choice(button)
 	button.disabled = disabled
 	if action == "supplier_desk":
 		button.pressed.connect(_open_supplier_desk)
@@ -2348,7 +2377,7 @@ func _open_world_story_board() -> void:
 func _story_button(label: String, action: Callable, disabled: bool = false) -> void:
 	var button := Button.new()
 	button.text = label
-	button.custom_minimum_size = Vector2(0,48)
+	_style_dialogue_choice(button)
 	button.disabled = disabled
 	button.pressed.connect(action)
 	dialogue_body.add_child(button)
@@ -2514,6 +2543,8 @@ func _render_actor_dialogue() -> void:
 		_dialogue_label("Each approach has different risks. Their words are not a promise of cooperation.")
 	else:
 		_dialogue_label("No service is available from this contact.")
+	if not actions.is_empty():
+		_dialogue_label("AVAILABLE CHOICES  /  Check the costs and restrictions")
 	for action in actions:
 		var label_text := _action_display(action)
 		var reason := ""
@@ -2542,7 +2573,7 @@ func _render_actor_dialogue() -> void:
 		_dialogue_button(label_text + (" — " + reason if reason != "" else ""),action,reason != "")
 	var close := Button.new()
 	close.text = "Finish conversation / return to walking"
-	close.custom_minimum_size = Vector2(0, 42)
+	_style_dialogue_choice(close)
 	close.pressed.connect(_close_actor_dialogue)
 	dialogue_body.add_child(close)
 
