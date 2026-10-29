@@ -1,0 +1,22 @@
+# Stage 43D — Actual source-skinned staff, not further cylinder polish
+
+## What changed in the actual Godot 4.7.2 game
+
+The existing **698,560-byte, CC0-1.0 Quaternius humanoid GLB** already contains a genuine Skeleton3D, full body skin binding and source animation clips; provenance and license were documented in `docs/3D_STAGE_11_RIGGED_ASSET_LICENSE.md` long before this stage. The player and the two people Nia and Tarek already reuse it. This stage gives the same genuine 3D rig to **five additional, existing and canonical workers** across three real districts: Market supervisor, Market cooperative clerk, Municipal liaison supervisor, Campus registrar and Campus accounts supervisor.
+
+This is a deliberately **bounded source-asset pilot**, not a wholesale conversion of every NPC to the same identical cloned human. Every actor keeps their existing saved identity, current district/room, profession, dialogue opportunities and wages/requirements. In `MarketActors._add_actor`, the original procedurally sculpted `ArtRig` remains present as a **fully functional fallback** if the CC0 asset is missing or fails to initialize. We reuse the existing `RiggedCharacter` import, real 41-bone skeleton, genuine imported Idle/Walk/Run/Working clips, actual source-weighted mesh jacket/trouser shells and deterministic per-person wardrobe material settings. No duplicate silent NPCs are created.
+
+For the five new pilot workers only, source actor identity yields a restrained 1.644–1.756 meter visual stature variation. It does **not** come from a person's race, occupation or gender, is not a new trait in the life simulation and does not change collision geometry, scene waypoints, pathfinding, social class, player approach or crowd size. The player and earlier two license-pilot NPCs retain the previous body height.
+
+Stage43D also extends the **existing true skinned-clothing ShaderMaterial** with a muted local-space matte woven texture response. The material still deforms through the original GLB's actual bone-weighted skin, not a new rigid box. The effect is intentionally subtle and does not imply hand-tailored PBR clothing or a scanned human.
+
+## Acceptance gates — authored, but NOT yet run at the time of this document creation
+
+- `tests/native_stage43d_real_skinned_staff.gd`: instantiate the actual Market, Civic and Campus Godot scenes and physically enter their existing outdoor, cooperative, assembly, classroom and accounts areas. Check all five genuine staff objects, CC0 provenance, imported Skeleton3D/skin and original Idle/Walk/Run clips, independent active upper/lower source-weighted clothing and matte fabric shader, the real existing nameplate and unchanged canonical `LifeState`.
+- `tests/visual_stage43d_real_skinned_staff.gd`: **four genuine 1280×800 Godot framebuffer screenshots**, matching camera and real physical actor, comparing the actual source GLB to that exact citizen's previous saved procedural visual in the actual Market and Civic scenes. No mock scene, detached portrait or generated picture; require significant genuine framebuffer pixel differences and no economic changes.
+- The permanent `.github/workflows/godot-smoke.yml` remains **manual-only**. Reproducible, deliberately invoked official source and inherited skin/face/wardrobe acceptance is `bash tools/bootstrap_godot_472_local.sh --stage43d` from an intact checkout with the official pinned and checksum-verified Godot 4.7.2. Local runs do not use GitHub Actions minutes.
+- A temporary, bounded PR-only test may be used to validate the exact engine and actual Mesa pixel output, but **it must be deleted** after completion and before merge. Do not count source authored or canceled Actions as successful engine QA.
+
+## Limitations / work remaining
+
+The GLB is one reusable, publicly licensed, modest-quality 3D adult. Reusing it for five more existing workers improves skeletal fidelity and actual animated gait compared with the source-authored primitive models, but **does not make the cast facially distinctive, culturally researched, photorealistic, or commercially art-approved**. Clothing remains a shader-based source mesh shell rather than professional individually modeled garments. We still need independent licensed/commissioned adult model variation, better hairstyles, cloth topology, richer material maps and real device performance and user testing. Prioritize cultural and individual authenticity rather than one uniform clone aesthetic. Finite life and moral/economic agency take precedence over superficial surface polish.
