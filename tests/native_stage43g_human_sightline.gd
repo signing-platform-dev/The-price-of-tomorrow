@@ -71,10 +71,15 @@ func _verify() -> void:
 			if float(prop.transparency) < ConversationHumanVisibility.TRANSPARENCY-0.005:
 				_fail("Foreground marker was not actually faded")
 				return
-		if JSON.stringify(world.life.s) != original_life or \
-				world.market_people.actors.size() != original_population or \
-				black.active_clip != black.idle_clip:
-			_fail("Camera changed economy, autonomous people or source motion")
+		if JSON.stringify(world.life.s) != original_life:
+			_fail("Human camera touched canonical saved economy and finite life")
+			return
+		if world.market_people.actors.size() != original_population:
+			_fail("Human camera changed existing autonomous cast size")
+			return
+		if black.active_clip != black.idle_clip:
+			_fail("Real human continues walking while frozen in conversation: "+
+				black.active_clip+" expected "+black.idle_clip)
 			return
 		world._close_actor_dialogue()
 		for item in saved_visibility:
