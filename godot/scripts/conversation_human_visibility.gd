@@ -88,14 +88,40 @@ func _between_person_and_eye(prop: MeshInstance3D) -> bool:
 			return true
 	return false
 
+func _restore_piece(prop: MeshInstance3D) -> void:
+	if not changed.has(prop):
+		return
+	var previous: Dictionary = changed[prop]
+	if is_instance_valid(prop):
+		prop.material_override = previous["material"]
+		prop.transparency = float(previous["transparency"])
+	changed.erase(prop)
+
+func _soften_piece(prop: MeshInstance3D) -> void:
+	if changed.has(prop):
+		return
+	var source: Material = prop.material_override
+	if not (source is StandardMaterial3D):
+		return
+	# GL Compatibility does not reliably show per-instance transparency.
+	# Preserve the exact original material reference and use a PRIVATE
+	# copy with genuine alpha blending. Never mutate cached shared materials.
+	var glass: StandardMaterial3D = (source as StandardMaterial3D).duplicate() as StandardMaterial3D
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var tint: Color = glass.albedo_color
+	tint.a = 0.07
+	glass.albedo_color = tint
+	changed[prop] = {"transparency":prop.transparency,"material":source}
+	prop.material_override = glass
+	prop.transparency = maxf(prop.transparency,TRANSPARENCY)
+	transitions += 1
+
 func set_visual_aid_enabled(enabled: bool) -> void:
-	# Narrow deterministic A/B validation; not an economic or NPC setting.
+	# Exact same-camera A/B verification, no saved preference or story edit.
 	aid_enabled = enabled
 	if not aid_enabled:
-		for item in changed:
-			if is_instance_valid(item):
-				(item as MeshInstance3D).transparency = float(changed[item])
-		changed.clear()
+		for item in changed.keys():
+			_restore_piece(item as MeshInstance3D)
 		last_faded.clear()
 	else:
 		update()
@@ -114,20 +140,15 @@ func update() -> void:
 			continue
 		var should_fade: bool = _between_person_and_eye(prop)
 		if should_fade:
-			last_faded.append(str(prop.name))
-			if not changed.has(prop):
-				changed[prop] = prop.transparency
-				prop.transparency = maxf(prop.transparency,TRANSPARENCY)
-				transitions += 1
+			_soften_piece(prop)
+			if changed.has(prop):
+				last_faded.append(str(prop.name))
 		elif changed.has(prop):
-			prop.transparency = float(changed[prop])
-			changed.erase(prop)
+			_restore_piece(prop)
 
 func clear() -> void:
-	for item in changed:
-		if is_instance_valid(item):
-			(item as MeshInstance3D).transparency = float(changed[item])
-	changed.clear()
+	for item in changed.keys():
+		_restore_piece(item as MeshInstance3D)
 	active_subject = null
 	active_camera = null
 	aid_enabled = true
