@@ -69,6 +69,19 @@ func _scan(node: Node,stats: Dictionary) -> void:
 	for child in node.get_children():
 		_scan(child,stats)
 
+func _play_source_idle(node: Node) -> bool:
+	if node is AnimationPlayer:
+		var player: AnimationPlayer = node
+		for clip in player.get_animation_list():
+			if str(clip).to_lower().contains("idle"):
+				player.play(clip)
+				return true
+	for child in node.get_children():
+		if _play_source_idle(child):
+			return true
+	return false
+
+
 func _stats(root_node: Node3D) -> Dictionary:
 	var data: Dictionary = {"meshes":0,"low":INF,"high":-INF,
 		"textured":0,"skeletons":0,"bones":0,"clips":[]}
@@ -152,6 +165,9 @@ func _verify() -> void:
 			_fail("Adult remains wrong stature "+str(data))
 			return
 		candidate.global_position.y += person.global_position.y-float(data["low"])
+		if not _play_source_idle(candidate):
+			_fail("Real exported source Idle clip missing despite generated animation library")
+			return
 		await _settle()
 		var with_human: Image = await _image(hub+"_actual_black_adult_in_playable_scene")
 		if with_human == null:
