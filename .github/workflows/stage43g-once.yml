@@ -1,4 +1,4 @@
-name: TEMP Stage43G real Black NPC conversation sightline (stable-state)
+name: TEMP Stage43G real Black NPC conversation sightline (material-alpha)
 on:
   pull_request:
     types: [synchronize]
