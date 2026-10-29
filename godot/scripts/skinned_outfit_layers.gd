@@ -7,13 +7,13 @@ class_name SkinnedOutfitLayers
 ## professional garment topology. Avoid CPU mesh rebuilding at every scene.
 
 const REGIONS := {
-	"UpperGarment": Vector2(0.43,0.78),
-	"LowerGarment": Vector2(0.06,0.46)
+	"UpperGarment": Vector2(0.48,0.79),
+	"LowerGarment": Vector2(0.08,0.465)
 }
 
 const LAYER_SHADER := """
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_back, depth_draw_opaque;
 uniform vec4 outfit_color : source_color = vec4(0.30,0.49,0.40,1.0);
 uniform float lower_band = 0.0;
 uniform float upper_band = 1.0;
@@ -105,7 +105,7 @@ func build(source_parts: Array[MeshInstance3D]) -> bool:
 		material.set_shader_parameter("rest_min",minimum)
 		material.set_shader_parameter("rest_height",source_height)
 		material.set_shader_parameter("shell_offset",source_height*(
-			0.013 if region == "UpperGarment" else 0.018))
+			0.023 if region == "UpperGarment" else 0.026))
 		material.set_shader_parameter("fabric_grain",
 			0.035 if region == "UpperGarment" else 0.024)
 		layer.material_override = material
