@@ -1,0 +1,67 @@
+name: TEMP Stage43F actual Black adult Godot in-world art gate
+# One bounded same-camera Market/Civic review; delete after acceptance or rejection.
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths:
+      - '.github/workflows/stage43f-godot-once.yml'
+permissions:
+  contents: read
+concurrency:
+  group: stage43f-real-black-adults-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  actual-black-adults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot.zip
+            /tmp/godot
+          key: tpt-godot-4.7.2-x86_64-cadd3204e728a35d
+      - name: Pin official Godot 4.7.2 SHA256
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/godot.zip ]; then
+            curl --fail --location --retry 3 --silent --show-error \
+              https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip" | sha256sum --check
+          mkdir -p /tmp/godot
+          if [ ! -x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 ]; then
+            unzip -oq /tmp/godot.zip -d /tmp/godot
+            chmod u+x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          fi
+      - name: Actual engine strict source + animated textured Black adult import
+        run: timeout 170s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
+      - name: Preserve accepted Stage43C game person/economy
+        run: timeout 100s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43c_anatomical_character.gd
+      - name: Install Mesa original OpenGL 3D framebuffer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils
+      - name: Require original Black adults VISIBLE versus EMPTY on real cameras
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: '3.3'
+          GODOT_DISABLE_CRASH_HANDLER: '1'
+        run: |
+          timeout 210s xvfb-run -a -s "-screen 0 1280x800x24" \
+            /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --rendering-method gl_compatibility \
+            --path . --script res://tests/visual_stage43f_black_adults.gd
+          test "$(find artifacts/stage43f_black_adult_proof -maxdepth 1 -name '*.png' | wc -l)" -eq 4
+      - name: Keep REAL source camera frames even if visual test blocks merge
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage43f-real-black-adults-source-vs-existing
+          path: artifacts/stage43f_black_adult_proof/
+          if-no-files-found: warn
+          retention-days: 4
