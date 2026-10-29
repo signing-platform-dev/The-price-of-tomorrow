@@ -1,6 +1,6 @@
 # Stage 43 — lived-in six-district exterior architecture, first increment
 
-**Source status:** Stage 43 development branch only. No native Godot or actual rendered QA has been run yet for this increment at the time of authorship. Keep this PR in draft until the exact engine validates.
+**Status:** Stage 43 first architectural increment implemented and **verified** with official Godot 4.7.2 native/strict import and genuine Mesa OpenGL render in [focused verification #40815268028](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40815268028). Visual art still intentionally modest; this does not certify a completed photorealistic game.
 
 ## Why this small, real implementation
 
@@ -34,7 +34,22 @@ LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
   --path . --script res://tests/visual_stage43_facade_realism.gd
 ```
 
-Success must verify 8 images in `artifacts/stage43_facades`. Before any merge, inspect real screenshot differences for façade depth, street cleanliness, legibility, style consistency and visible actual humans. Avoid equating color differences with photorealism.
+**Actual result:** all eight 1280×800 PNGs were produced, verified and reviewed; the four source city views changed from the same camera with the façade pass hidden/restored. The test reported **454** sampled changed pixels in Market, **321** Civic, **279** Home and **352** Harbor (sample threshold 180 per hub). This is measurable geometry/render change, **not** a claim of photorealism, higher character fidelity or a player-perceived improvement of that exact magnitude. The captures still show conspicuous low-poly geometry and some tiny background UI text. Actual storefront scale, lights, weathering and 3D NPC presentation require additional art direction.
+
+## Official acceptance evidence — 29 October 2026
+
+[Focused Godot 4.7.2 native + real Mesa run #40815268028](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40815268028): **PASS**.
+
+- Strict project editor asset import and actual GDScript parse: PASS.
+- Inherited Stage41 roofline six-district regression: PASS.
+- Inherited Stage42 real NPC, transit directory and HUD-conversation regression: PASS.
+- New Stage43 six genuinely instantiated world scenes, original building locations, finite-life state, no physics body/trigger and cached drawing resource budget: PASS.
+- OpenGL 3.3 Mesa llvmpipe original screenshots, actual 3D A/B in Market/Civic/Home/Harbor, 8 real frames and saved economy unchanged: PASS.
+- Original 8-frame ephemeral run artifact: [Stage43 architecture A/B](https://github.com/signing-platform-dev/The-price-of-tomorrow/actions/runs/40815268028/artifacts/12872086534), expires after 3 days under CI retention policy.
+
+All screenshots were checked visually against the source-only baseline; the detail is real but **subtle**, more like good early environmental dressing than the polished architecture of a production 3D game. This checkpoint does not claim realistic skin/shaders, high-resolution photogrammetry, genuine full PC controller review, performance on low-end hardware or complete campaign consistency.
+
+The temporary PR-triggered focused test workflow is deleted after passing. Permanent CI remains opt-in/manual-only. The bounded hosted verification used GitHub Actions compute; exact billed minutes not independently calculated.
 
 ## Explicitly deferred
 
