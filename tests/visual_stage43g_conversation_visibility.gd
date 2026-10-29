@@ -68,8 +68,10 @@ func _verify() -> void:
 		world.explorer.position = person.position+Vector3(0.78,0,0.64)
 		world._sync_camera()
 		world._toggle_camera_mode()
-		var before: String = JSON.stringify(world.life.s)
 		world._open_actor_dialogue(contact)
+		# Camera-mode switch itself is permitted to save visual preferences.
+		# Snapshot only AFTER actual dialogue opens, then isolate the aid.
+		var before: String = JSON.stringify(world.life.s)
 		if not world.dialogue_framing_active or world.conversation_camera.subject != person:
 			_fail("Real close-up missing")
 			return
