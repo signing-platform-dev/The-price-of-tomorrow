@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/stage43e-godot-once.yml'
+      - 'tests/visual_stage43e_rocketbox_pilot.gd'
 permissions:
   contents: read
 concurrency:
