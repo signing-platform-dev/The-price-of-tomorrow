@@ -229,3 +229,5 @@ jobs:
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43_facade_realism.gd
       - name: Stage 43B adult face, clothing and depth-aware citizen street nameplates
         run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43b_human_presence.gd
+      - name: Stage 43C source-authored anatomical adult meshes on original animated NPCs
+        run: timeout --signal=TERM 155s /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/native_stage43c_anatomical_character.gd
