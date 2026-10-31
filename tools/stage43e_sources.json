@@ -1,0 +1,61 @@
+{
+  "source": "microsoft/Microsoft-Rocketbox",
+  "upstream_ref": "master",
+  "license": "MIT",
+  "license_url": "https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md",
+  "decision": "VISUAL_QA_REQUIRED_NEVER_AUTOMATICALLY_REPLACE_PRODUCTION_NPCS",
+  "avatars": [
+    {
+      "id": "Male_Adult_07",
+      "source_path": "Assets/Avatars/Adults/Male_Adult_07",
+      "files": [
+        {
+          "name": "Export/Male_Adult_07.fbx",
+          "sha": "58490c5a1483e873c00ad9114ebef5b5eff3eab6",
+          "size": 516064
+        },
+        {
+          "name": "Textures/m013_body_color.tga",
+          "sha": "cc86e5dd5fd1247fc15b6965c7e95876ae4074ac",
+          "size": 12582956
+        },
+        {
+          "name": "Textures/m013_head_color.tga",
+          "sha": "3a4039e40d02b39fe4de0321d597b3cea42d7556",
+          "size": 12582956
+        },
+        {
+          "name": "Textures/m013_opacity_color.tga",
+          "sha": "5885f9f683f682ab666290503b3503010fbab8aa",
+          "size": 16777260
+        }
+      ]
+    },
+    {
+      "id": "Business_Female_01",
+      "source_path": "Assets/Avatars/Professions/Business_Female_01",
+      "files": [
+        {
+          "name": "Export/Business_Female_01.fbx",
+          "sha": "408977c02f0ccc970cbac76137d966569cb63914",
+          "size": 616576
+        },
+        {
+          "name": "Textures/f014_body_color.tga",
+          "sha": "0af4f272bb58a0108eb5b67fca27a4529be9bc46",
+          "size": 12582956
+        },
+        {
+          "name": "Textures/f014_head_color.tga",
+          "sha": "e9c636056a5c8414347653757656f8af4b102b88",
+          "size": 12582956
+        },
+        {
+          "name": "Textures/f014_opacity_color.tga",
+          "sha": "6b87a2b0f9e53a843a39112013ef9785e0110742",
+          "size": 16777260
+        }
+      ]
+    }
+  ]
+}
